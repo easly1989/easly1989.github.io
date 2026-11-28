@@ -31,8 +31,8 @@ const toward = (a, b) => (Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / Math.
 const norm = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 // How long a jump takes in the air: the same, over steps and ledges; longer for a long fall or climb, as there is further to go
-export const airOf = (j) => AIR * (1 + Math.max(0, Math.abs(j.to[2] - j.from[2]) - 300) / 700);
-const FAR = 200; // a jump over this much in height, as off a desk to the floor, is shaped differently (below)
+export const airOf = (j) => (j.long ? AIR * (1 + Math.max(0, Math.abs(j.to[2] - j.from[2]) - 300) / 700) : AIR);
+const FAR = 200; // a jump of the long kind (j.long) over this much in height, as off a desk to the floor, is shaped differently (below)
 
 // the point of a jump at f (0 to 1) of the way: x, y, z and heading. A curve through a point
 // above the higher end: going up he rises first and comes over the edge from above; going
@@ -41,7 +41,7 @@ const FAR = 200; // a jump over this much in height, as off a desk to the floor,
 // curve the other way round).
 export function arc(j, f) {
   const up = j.to[2] > j.from[2];
-  if (Math.abs(j.to[2] - j.from[2]) > FAR) {
+  if (j.long && Math.abs(j.to[2] - j.from[2]) > FAR) {
     const u = up ? 1 - f : f,
       [hi, lo] = up ? [j.to, j.from] : [j.from, j.to],
       a = 3 * (1 - u) * (1 - u) * u,
@@ -264,8 +264,10 @@ export function planner({ surfaces, jumps, fits }) {
     return found.get(k);
   }
   // the same, a jump at a time, the page having its frames between (a room of many jumps takes a second to work out)
+  let gone = 0; // forget()s so far: a search that began before one is of a room that has changed
   async function hopsLater(a, b) {
-    const k = a.name + ">" + b.name;
+    const k = a.name + ">" + b.name,
+      then = gone;
     if (!found.has(k)) {
       const out = [];
       for (const j of jumps) {
@@ -274,12 +276,14 @@ export function planner({ surfaces, jumps, fits }) {
         await pause();
         out.push(...(down ? hop(j, b, a, false) : hop(j, a, b, true)));
       }
+      if (then !== gone) return out;
       found.set(k, out);
     }
     return found.get(k);
   }
   function hop(j, lo, hi, up) {
-    const lead = j.off ?? j.heading;
+    const lead = j.off ?? j.heading,
+      long = j.off !== undefined; // (a jump that names how he leaps off is one of the long ones, off the desk's edge: shaped for the fall)
     // (down, first a landing he can turn all the way round in: one he fits only as he lands, as
     // in a corner by the computer's case, is a pocket no walk leaves; then any, as before)
     for (const open of up ? [false] : [true, false])
@@ -299,12 +303,12 @@ export function planner({ surfaces, jumps, fits }) {
             const g = ahead((up ? j.heading + 180 : lead) + turn);
             const bottom = [top[0] + g[0] * d, top[1] + g[1] * d, lo.z];
             if (up) {
-              const one = { a: lo.name, b: hi.name, from: bottom, to: top, h0: toward(bottom, top), h1: j.heading };
+              const one = { a: lo.name, b: hi.name, from: bottom, to: top, h0: toward(bottom, top), h1: j.heading, long };
               if (works(one, lo, hi, up)) return [one];
             } else if (!open || [...Array(DIRS).keys()].every((k) => fit(lo, bottom[0], bottom[1], k * ARC, "turn")))
               // and he may twist in the air, landing facing some other way than he flew
               for (const twist of [0, 30, -30, 60, -60, 90, -90]) {
-                const one = { a: hi.name, b: lo.name, from: top, to: bottom, h0: lead, h1: toward(top, bottom) + twist };
+                const one = { a: hi.name, b: lo.name, from: top, to: bottom, h0: lead, h1: toward(top, bottom) + twist, long };
                 if (works(one, lo, hi, up)) return [one];
               }
           }
@@ -343,6 +347,8 @@ export function planner({ surfaces, jumps, fits }) {
     for (const name of next.get(a.name) || []) {
       const last = name === to.surface;
       if (seen.includes(name) || (!last && seen.length + 1 >= SURFACES_AT_MOST)) continue;
+      // (and a surface between must lead on to one he has not been on, or looking at its jumps is for nothing)
+      if (!last && ![...next.get(name)].some((n) => n !== a.name && !seen.includes(n))) continue;
       const b = named[name];
       let list = await hopsLater(a, b);
       if (!last) list = list.slice().sort((p, q) => Math.hypot(p.from[0] - from.x, p.from[1] - from.y) - Math.hypot(q.from[0] - from.x, q.from[1] - from.y)).slice(0, NEAREST);
@@ -366,6 +372,7 @@ export function planner({ surfaces, jumps, fits }) {
     forget() {
       Object.keys(memo).forEach((k) => delete memo[k]);
       found.clear();
+      gone++;
     },
     walk: (s, from, to) => walk(named[s], from, to),
     // from { surface, x, y, heading } to { surface, x, y, heading? }: a list of legs, each

@@ -1,7 +1,7 @@
 // node checks/willy-paths.test.mjs: Willy's ways round a made-up room, with no page. He is a
 // box 120 x 40; a wall stands across the desk with a gap at its back; a perch is up behind.
 import assert from "node:assert/strict";
-import { planner, arc } from "../willy-paths.js";
+import { planner, arc, airOf, AIR } from "../willy-paths.js";
 
 const desk = { name: "desk", z: 0, x0: 0, y0: 0, x1: 1000, y1: 600 };
 const perch = { name: "perch", z: 300, x0: 300, y0: -200, x1: 700, y1: -40 };
@@ -147,7 +147,8 @@ for (const j of out) for (let q = 0.05; q < 0.96; q += 0.05) {
 // up the other way, and the arc comes over the edge from above
 const up = down.hops("floor", "desk");
 assert.ok(up.length);
-assert.ok(arc(up[0], 0.95)[2] > -20, "lands from above");
+assert.ok(arc(up[0], 0.95)[2] > up[0].to[2] + 5, "lands from above");
+assert.ok(airOf(up[0]) > AIR, "and a long jump takes longer in the air");
 // from the floor to the perch: up to the desk, directly or by the stool, and up again
 const far = await down.route({ surface: "floor", x: 300, y: 900, heading: 90 }, { surface: "perch", x: 400, y: -120, heading: 180 });
 assert.ok(far, "a way from the floor to the perch");
@@ -156,5 +157,12 @@ assert.ok(jumpsOf.length >= 2 && jumpsOf[0].startsWith("floor>") && jumpsOf.at(-
 // and from the desk to the stool and the floor beyond it: another way down, the long way round
 const longer = await down.route({ surface: "desk", x: 700, y: 300, heading: 270 }, { surface: "floor", x: 100, y: 900, heading: 270 });
 assert.ok(longer && longer.some((l) => l.jump));
+// (rand picks among the ways: some pick goes by the stool, and some goes straight down)
+const via = new Set();
+for (let r = 0; r < 1; r += 0.1) for (const l of (await down.route({ surface: "desk", x: 700, y: 300, heading: 270 }, { surface: "floor", x: 100, y: 900, heading: 270 }, () => r)) || []) if (l.jump) via.add(l.jump.a + ">" + l.jump.b);
+assert.ok(via.has("desk>stool") && via.has("stool>floor") && via.has("desk>floor"), "by the stool and straight down: " + [...via]);
+// a jump that does not name how he leaps off is not of the long kind, whatever its height (the perch, 300 over the desk): the arc and the time in the air are what they were
+const perchHop = down.hops("desk", "perch")[0];
+assert.ok(perchHop && !perchHop.long && airOf(perchHop) === AIR, "a jump over the desk to the perch is as it was");
 
 console.log("willy-paths: ok");

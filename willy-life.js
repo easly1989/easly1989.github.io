@@ -924,8 +924,8 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       w: 10,
       where: ["desk"],
       run: async (at) => {
-        const hop = P.hops("desk", "shelf")[0];
-        const to = hop && xyh("shelf", [hop.to[0], hop.to[1], hop.h1]);
+        // (a landing he can look down from: the clip is wider than the idle he lands in, and near the plant it may not fit)
+        const to = P.hops("desk", "shelf").map((hop) => xyh("shelf", [hop.to[0], hop.to[1], hop.h1])).find((t) => fits(t, "look-down"));
         return to && going(at, to, "walk", (to) => [cue(stay("look-down", to, between([3, 7])), { look: "reader" })]);
       },
     },
@@ -934,12 +934,13 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
     // Down on the floor, which is his too: the room goes on past the frame, and he is mostly somewhere it does not show. Off the desk to the floor, on to
     // somewhere, and to another, there to sit and look about; from the floor he goes up again a while after (by whichever lane the planner finds, up the desk's
     // front edge). He prefers the desk: now and then.
+    // (the old room has no floor of his)
+    ...(SURF.floor ? [
     {
       n: "explore the floor",
       w: 2,
       cool: 150,
       where: ["desk", "floor"],
-      when: () => !!SURF.floor, // (the old room has no floor of his)
       run: async (at) => {
         const near = (p, r) => {
           for (let n = 0; n < 60; n++) {
@@ -968,6 +969,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
         return null;
       },
     },
+    ] : []),
     // now and then, off the desk's front edge and out of the frame a while, and back
     { n: "leave", w: 2, cool: 120, where: ["desk"], run: (at) => leaving(at, between([15, 35]), ["Willy leaves for a while.", "Willy is back."]) },
     // The computer and the desk's front edge (#71). On the keyboard he sits along it, and with

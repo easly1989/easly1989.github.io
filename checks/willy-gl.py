@@ -197,7 +197,8 @@ try:
     check(moved > 80, f"he moves about, {moved:.0f} px between where he was at most")
     off = [s for s in seen if min(abs(s[2] - z) for z in zs) > 25 and not s[3].startswith("jump")]
     check(not off, f"and he is always on a surface or over a low thing, or in a jump ({off[:2]})")
-    inside = [(round(s_[0]), round(s_[1]), s_[3], s_[4]) for s_ in seen if s_[4] and not s_[3].startswith("jump")]
+    # (his box is one he goes into, on purpose, and sits in)
+    inside = [(round(s_[0]), round(s_[1]), s_[3], s_[4]) for s_ in seen if [n for n in (s_[4] or []) if n != "Willy's box"] and not s_[3].startswith("jump")]
     check(not inside, f"he never goes into anything solid: the outlines of the scene's things are the boundaries he keeps out of ({len(seen)} samples; into: {inside[:3]})")
 
     # ---- the floor: down the desk's front edge and back up, by jumps that clear the desk, and on the floor he keeps out of the chair, the wastebasket and the legs ----
