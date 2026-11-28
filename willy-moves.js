@@ -2,7 +2,7 @@
 // so that the review shows what the reader sees. A show is a list of moments, each { dur, at(t) }
 // where at gives where he is and what clip shows at what time of it: a route turned into
 // moments, a clip held somewhere, and him put at a moment of a show.
-import { arc, AIR } from "./willy-paths.js";
+import { arc, airOf } from "./willy-paths.js";
 
 // each gait: px a second, and px of ground one of its cycles covers (cat-src/build.py prints
 // those); a little under the clip's own pace, and the sneak slow, as stalking is
@@ -68,7 +68,8 @@ export function moves(w, P, surfaces) {
   }
   function jumping(j) {
     const up = dur("jump-up"),
-      land = dur("jump-land");
+      land = dur("jump-land"),
+      AIR = airOf(j);
     return [
       { dur: up, at: (t) => ({ x: j.from[0], y: j.from[1], z: j.from[2], h: j.h0, clip: "jump-up", time: t }) },
       { dur: AIR, at: (t) => { const p = arc(j, t / AIR); return { x: p[0], y: p[1], z: p[2], h: p[3], clip: "jump-air", time: (t / AIR) * dur("jump-air") }; } },

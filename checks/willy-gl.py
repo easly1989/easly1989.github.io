@@ -116,7 +116,7 @@ try:
     check(b.js("document.querySelectorAll('canvas.willy, canvas.willy-low, canvas.willy-shadow').length") == 0, "he has no canvas of his own, no flat copy and no shadow canvas")
     check(b.js("document.querySelectorAll('canvas').length") == 1, "the page has the scene's one canvas")
     names = b.js("ROOM.surfaces.map((s) => s.name).join(',')")
-    check(names == "desk,perch,shelf,top", f"his surfaces come from the scene: the desk, the cushion, the shelf and the computer's top ({names})")
+    check(names == "desk,perch,shelf,top,floor", f"his surfaces come from the scene: the desk, the cushion, the shelf, the computer's top and the floor ({names})")
     now = b.js("(() => { const n = ROOMGL.willy.now(); return { clip: n.clip, z: n.z, perch: ROOMGL.willy.SURF.perch.z }; })()")
     check(now["clip"].startswith("sleep") and now["z"] == now["perch"], f"he sleeps on the cushion ({now})")
     # his surfaces' heights are the scene's own: the fleece's top, the shelf board's top, the computer's top with Cupid's letter on it
@@ -197,8 +197,51 @@ try:
     check(moved > 80, f"he moves about, {moved:.0f} px between where he was at most")
     off = [s for s in seen if min(abs(s[2] - z) for z in zs) > 25 and not s[3].startswith("jump")]
     check(not off, f"and he is always on a surface or over a low thing, or in a jump ({off[:2]})")
-    inside = [(round(s_[0]), round(s_[1]), s_[3], s_[4]) for s_ in seen if s_[4] and not s_[3].startswith("jump")]
+    # (his box is one he goes into, on purpose, and sits in)
+    inside = [(round(s_[0]), round(s_[1]), s_[3], s_[4]) for s_ in seen if [n for n in (s_[4] or []) if n != "Willy's box"] and not s_[3].startswith("jump")]
     check(not inside, f"he never goes into anything solid: the outlines of the scene's things are the boundaries he keeps out of ({len(seen)} samples; into: {inside[:3]})")
+
+    # ---- the floor: down the desk's front edge and back up, by jumps that clear the desk, and on the floor he keeps out of the chair, the wastebasket and the legs ----
+    way = b.js("""(async () => { const { arc } = await import('./willy-paths.js'); const W = ROOMGL.willy, P = W.P, w = W.w, out = { down: null, up: null, hops: [P.hops('floor', 'desk').length, P.hops('desk', 'floor').length], into: [], under: 0 };
+      const kinds = (r) => r && r.map((l) => (l.walk ? 'walk' : 'jump ' + l.jump.a + '>' + l.jump.b)).join(' ');
+      const desk = W.SURF.desk, floor = W.SURF.floor;
+      for (let n = 0; n < 8 && !(out.down && out.up); n++) {
+        const s = P.spot('desk', 'walk'), f = P.spot('floor', 'walk');
+        if (!s || !f) continue;
+        const r = await P.route({ surface: 'desk', x: s[0], y: s[1], heading: s[2] }, { surface: 'floor', x: f[0], y: f[1], heading: f[2] });
+        if (r) {
+          out.down = kinds(r);
+          const d = P.spot('desk', 'walk');
+          const r2 = d && (await P.route({ surface: 'floor', x: f[0], y: f[1], heading: f[2] }, { surface: 'desk', x: d[0], y: d[1], heading: d[2] }));
+          if (r2) out.up = kinds(r2);
+          // (every jump, sampled: the feet are never under the desk, and he is clear of what is solid but the desk and the floor)
+          for (const l of [...r, ...(r2 || [])]) if (l.jump) for (let q = 0.05; q < 0.96; q += 0.05) {
+            const p = arc(l.jump, q);
+            if (p[0] > desk.x0 && p[0] < desk.x1 && p[1] > desk.y0 && p[1] < desk.y1 && p[2] < desk.z - 2) out.under++;
+          }
+        }
+      }
+      return out; })()""")
+    check(way["hops"][0] >= 3 and way["hops"][1] >= 3, f"there are ways down off the desk's front edge and back up ({way['hops']})")
+    check(way["down"] == "walk jump desk>floor walk" and way["up"] == "walk jump floor>desk walk", f"he can go from the desk to the floor and back ({way['down']}; {way['up']})")
+    check(way["under"] == 0, f"in those jumps his feet are never under the desk ({way['under']} samples)")
+    # (on the floor, with motion: the action itself)
+    floored = b.js("""(async () => { const W = ROOMGL.willy, w = W.w, out = { floor: 0, into: [], zs: [] };
+      for (let t = 0; t < 90 && out.floor < 12; t++) {
+        // (asked again while he is not on the floor: an action he cannot start from where he is, up on the shelf, is dropped)
+        if (t % 4 === 0 && out.floor === 0) W.act('explore the floor');
+        await new Promise((r) => setTimeout(r, 1000));
+        const n = W.now();
+        if (Math.abs(n.z - W.SURF.floor.z) < 0.5) {
+          out.floor++;
+          const clip = n.clip.replace(/-(air|from|to)$/, '');
+          const inside = w.into(n.x, n.y, n.z, n.h, clip);
+          if (inside.length && !n.clip.startsWith('jump')) out.into.push([Math.round(n.x), Math.round(n.y), n.clip, inside.join('+')]);
+        }
+      }
+      return out; })()""")
+    check(floored["floor"] >= 3, f"he explores the floor: {floored['floor']} samples on it")
+    check(not floored["into"], f"and on it he keeps out of the chair, the wastebasket and the desk's legs (into: {floored['into'][:3]})")
     errors = [m for m in b.js("(window.__log || [])") or [] if not m.startswith("warn")]
     check(not errors, f"nothing went wrong ({errors[:2]})")
 finally:

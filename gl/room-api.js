@@ -20,6 +20,9 @@ const RAD = { y: SHELF.y + SHELF.d - 220 };
 const WIN = { along: 420, top: 660, w: 600, h: 380 };
 const LOW = 50;
 const HIGH = 1.2;
+// the floor he may walk, in room px: all of it from the left of the desk to the right wall, from the back wall to a good way in front of the desk (the frame
+// shows a part of it, and he is mostly somewhere it does not: the room goes on past the frame)
+const FLOOR_AREA = { x0: -760, y0: BACK + 60, x1: RIGHT - 30, y1: DESK.y + DESK.d + 560 };
 
 // ---- the geometry ---------------------------------------------------------------------------------------------------
 function plansMeet(a, b, g) {
@@ -148,7 +151,7 @@ export function roomApi({ objects, project }) {
 
   // ---- what he stands on ------------------------------------------------------------------------------------------
   const SURFACES = [
-    { name: "desk", z: 0, x0: DESK.x, y0: DESK.y, x1: DESK.x + DESK.w, y1: DESK.y + DESK.d },
+    { name: "desk", z: 0, x0: DESK.x, y0: DESK.y, x1: DESK.x + DESK.w, y1: DESK.y + DESK.d, under: true },
     { name: "perch", z: PERCH.z + 26, x0: PERCH.x, y0: BACK, x1: PERCH.x + PERCH.w, y1: BACK + PERCH.d, of: "perch" },
     { name: "shelf", z: SHELF.z, x0: RIGHT - SHELF.w, y0: SHELF.y, x1: RIGHT, y1: SHELF.y + SHELF.d, of: "shelf" },
   ];
@@ -178,12 +181,18 @@ export function roomApi({ objects, project }) {
     return { name: "top", z: Math.round(Math.max(m.z1, post ? post.z1 : 0)), x0: Math.round((xs[0] + xs[1]) / 2), y0: Math.round((ys[0] + ys[1]) / 2), x1: Math.round((xs[2] + xs[3]) / 2), y1: Math.round((ys[2] + ys[3]) / 2), of: "top", cover: true };
   };
   if (pc) SURFACES.push((caseTop = surfaceTop()));
+  // the floor is his too
+  SURFACES.push({ name: "floor", z: FLOOR, ...FLOOR_AREA });
   const JUMPS = [180, 0]
     .map((h) => ({ a: "desk", b: "perch", to: [PERCH.x + PERCH.w / 2, BACK + PERCH.d / 2], heading: h }))
     // onto the shelf between the plant and the radio, along it, either way
     .concat([90, 270].map((h) => ({ a: "desk", b: "shelf", to: [RIGHT - SHELF.w / 2, (SHELF.y + 66 + RAD.y) / 2], heading: h })));
   // up onto the computer's top, from beside it, from in front of it or from behind it
   if (caseTop) for (const h of [180, 90, 270]) JUMPS.push({ a: "desk", b: "top", to: [(caseTop.x0 + caseTop.x1) / 2, (caseTop.y0 + caseTop.y1) / 2], heading: h });
+  // Down off the desk's front edge to the floor, and back up (a jump names the lower surface first, and where it lands on the upper): he lands on the desk
+  // facing in (90) and leaps off facing out (270). His tail trails 194 behind him, which must not hang over the edge, so he is that far in. The planner finds
+  // which of these are free (the mug, the shelf, the chair and the wastebasket take some).
+  for (let x = -500; x <= 1180; x += 80) JUMPS.push({ a: "floor", b: "desk", to: [x, DESK.y + DESK.d - 205], heading: 90, off: 270 });
 
   // ---- what he keeps out of, and what he walks over --------------------------------------------------------------
   let solids = null,
@@ -217,7 +226,17 @@ export function roomApi({ objects, project }) {
     add("Buy me a coffee", objects.mug);
     add("ASF Plugins", objects.pager);
     add("Archive", objects.bin);
-    add("the chair", objects.chair);
+    if (objects.chair) {
+      // (the chair part by part, each with its own height: as one solid it would fill the room above the seat and below it, between its arms and under its
+      // back, where he goes on the floor)
+      for (const c of objects.chair.children) add("the chair", objects.chair, [c]);
+    }
+    // the desk itself, a slab under the mat, which is what is under him when he is under the desk (a jump from its top to the floor goes out over its edge,
+    // not through it: `under`, ROOM.surfaces)
+    {
+      const r = rect(DESK.x, DESK.y, DESK.x + DESK.w, DESK.y + DESK.d);
+      all.push({ b: { ...r, z0: -MAT - DESK.t, z1: -MAT, parts: [r] }, name: "the desk", of: "desk", e: null });
+    }
     if (objects.nest) add("Willy's box", objects.nest, objects.nest.children.slice(0, 4));
     // the desk's legs
     for (const [x, y] of [[30, 30], [DESK.w - 100, 30], [30, DESK.d - 100], [DESK.w - 100, DESK.d - 100]]) {

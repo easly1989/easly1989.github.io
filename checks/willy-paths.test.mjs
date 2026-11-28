@@ -1,7 +1,7 @@
 // node checks/willy-paths.test.mjs: Willy's ways round a made-up room, with no page. He is a
 // box 120 x 40; a wall stands across the desk with a gap at its back; a perch is up behind.
 import assert from "node:assert/strict";
-import { planner, arc } from "../willy-paths.js";
+import { planner, arc, airOf, AIR } from "../willy-paths.js";
 
 const desk = { name: "desk", z: 0, x0: 0, y0: 0, x1: 1000, y1: 600 };
 const perch = { name: "perch", z: 300, x0: 300, y0: -200, x1: 700, y1: -40 };
@@ -119,5 +119,50 @@ assert.ok(sp && fits(sp[0], sp[1], 300, sp[2], "sleep", { on: perch }));
 // shut in: a desk cut in two by a wall right across has no way over
 const shut = planner({ surfaces: [{ ...desk }], jumps: [], fits: (x, y, z, h, c, o) => fits(x, y, z, h, c, o) && Math.abs(x - 500) > 60 + 20 });
 assert.equal(await shut.walk("desk", [100, 400, 0], [900, 400]), null);
+
+// a floor far below the desk, off its front edge: he lands on the desk facing in (90) and leaps off facing out (270); and a stool between, a step down, so that
+// there are two ways to the floor, and from the floor to the perch there are two jumps over the desk
+const floor = { name: "floor", z: -600, x0: -200, y0: 500, x1: 1200, y1: 1200 };
+const stool = { name: "stool", z: -250, x0: 700, y0: 650, x1: 950, y1: 850 };
+const deskTall = { ...desk, under: true };
+const down = planner({
+  surfaces: [deskTall, perch, floor, stool],
+  jumps: [
+    { a: "desk", b: "perch", to: [550, -120], heading: 180 },
+    { a: "floor", b: "desk", to: [300, 395], heading: 90, off: 270 },
+    { a: "stool", b: "desk", to: [800, 395], heading: 90, off: 270 },
+    { a: "floor", b: "stool", to: [825, 750], heading: 0 },
+  ],
+  fits: (x, y, z, h, clip, o) => fits(x, y, z, h, clip, o),
+});
+const out = down.hops("desk", "floor");
+assert.ok(out.length, "a way down off the front edge");
+assert.equal(Math.round(out[0].h0), 270, "he leaps off facing out");
+assert.equal(out[0].from[1] < 600 && out[0].to[1] > 600, true, "and lands past the edge");
+// (feet over the desk are never under it, along the long arc)
+for (const j of out) for (let q = 0.05; q < 0.96; q += 0.05) {
+  const a = arc(j, q);
+  assert.ok(!(a[0] > desk.x0 && a[0] < desk.x1 && a[1] > desk.y0 && a[1] < desk.y1 && a[2] < desk.z - 2), "the long arc stays above the desk until it is clear of it: " + a);
+}
+// up the other way, and the arc comes over the edge from above
+const up = down.hops("floor", "desk");
+assert.ok(up.length);
+assert.ok(arc(up[0], 0.95)[2] > up[0].to[2] + 5, "lands from above");
+assert.ok(airOf(up[0]) > AIR, "and a long jump takes longer in the air");
+// from the floor to the perch: up to the desk, directly or by the stool, and up again
+const far = await down.route({ surface: "floor", x: 300, y: 900, heading: 90 }, { surface: "perch", x: 400, y: -120, heading: 180 });
+assert.ok(far, "a way from the floor to the perch");
+const jumpsOf = far.filter((l) => l.jump).map((l) => l.jump.a + ">" + l.jump.b);
+assert.ok(jumpsOf.length >= 2 && jumpsOf[0].startsWith("floor>") && jumpsOf.at(-1) === "desk>perch", "over two surfaces or three: " + jumpsOf);
+// and from the desk to the stool and the floor beyond it: another way down, the long way round
+const longer = await down.route({ surface: "desk", x: 700, y: 300, heading: 270 }, { surface: "floor", x: 100, y: 900, heading: 270 });
+assert.ok(longer && longer.some((l) => l.jump));
+// (rand picks among the ways: some pick goes by the stool, and some goes straight down)
+const via = new Set();
+for (let r = 0; r < 1; r += 0.1) for (const l of (await down.route({ surface: "desk", x: 700, y: 300, heading: 270 }, { surface: "floor", x: 100, y: 900, heading: 270 }, () => r)) || []) if (l.jump) via.add(l.jump.a + ">" + l.jump.b);
+assert.ok(via.has("desk>stool") && via.has("stool>floor") && via.has("desk>floor"), "by the stool and straight down: " + [...via]);
+// a jump that does not name how he leaps off is not of the long kind, whatever its height (the perch, 300 over the desk): the arc and the time in the air are what they were
+const perchHop = down.hops("desk", "perch")[0];
+assert.ok(perchHop && !perchHop.long && airOf(perchHop) === AIR, "a jump over the desk to the perch is as it was");
 
 console.log("willy-paths: ok");
