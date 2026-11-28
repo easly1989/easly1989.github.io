@@ -6,6 +6,7 @@
 // socket near the floor. Its origin is the point where it goes over the desk's back edge, in the room's own px (x east, y north, z up).
 
 import { THREE, mesh, roundedBox, paint, noiseTexture } from "./kit.js";
+import { boxWear } from "./box-wear.js";
 
 const std = (color, roughness = 0.7, extra) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 
@@ -37,6 +38,12 @@ export async function nest(renderer) {
   flap.position.set(0, -37, -1.2);
   hinge.rotation.x = (38 * Math.PI) / 180; // (its free end, to the south, goes down)
   group.add(hinge);
+  // what it has been through (gl/box-wear.js): tape with the logos of the owner's apps, scuffs, and inside the claw marks and the torn board
+  const wear = await boxWear(renderer, { W, D, H, T });
+  group.add(wear.group);
+  const strip = mesh(new THREE.PlaneGeometry(W - 2 * T, 74), new THREE.MeshStandardMaterial({ map: wear.flapMap, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }), { cast: false });
+  strip.position.z = 1.3;
+  flap.add(strip);
   return { group, height: H };
 }
 
@@ -64,19 +71,12 @@ async function socketPlate(renderer) {
 // the cable: `shift` is how far the computer was moved from the CSS room's place ([x, y] of the scene), and its end goes with it
 export async function cable(renderer, { shift = [0, 0] } = {}) {
   const group = new THREE.Group();
-  // (the path as the CSS room draws it: a cubic from the computer's back to the desk's back edge, in px of its stage, x east, y south)
+  // (the path: from the computer's back, round the east side of Willy's box, which stands behind the computer, to the desk's back edge, in px of its
+  // stage, x east, y south)
   const O = { x: -399.5, y: -152 }; // where it goes over the edge, the origin
   const toLocal = (x, y, z) => new THREE.Vector3(x - O.x, -(y - O.y), z);
-  const P = [[-258 + shift[0], 220 - shift[1]], [-270, 100], [-410, 60], [-400, -150]];
-  const bez = (t) => {
-    const u = 1 - t;
-    return [0, 1].map((k) => u * u * u * P[0][k] + 3 * u * u * t * P[1][k] + 3 * u * t * t * P[2][k] + t * t * t * P[3][k]);
-  };
-  const pts = [];
-  for (let i = 0; i <= 48; i++) {
-    const [x, y] = bez(i / 48);
-    pts.push(toLocal(x, y, 0.6));
-  }
+  const route = new THREE.CatmullRomCurve3([[-258 + shift[0], 220 - shift[1]], [-130, 340], [-112, 180], [-130, 20], [-260, -50], [-400, -150]].map(([x, y]) => new THREE.Vector3(x, y, 0)), false, "centripetal");
+  const pts = route.getPoints(64).map((p) => toLocal(p.x, p.y, 0.6));
   // over the edge and down behind the desk, then in to the socket (centre at x = -405, z = -465 on the back wall's face, y = -199; its right hole at 65%)
   pts.push(toLocal(O.x, O.y - 2.5, -3), toLocal(O.x, O.y - 2.5, -20), toLocal(O.x, O.y - 2.5, -440), toLocal(-396, -170, -460), toLocal(-394.5, -183, -465));
   const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");

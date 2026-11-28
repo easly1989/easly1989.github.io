@@ -51,7 +51,7 @@ def load(b, reduce, query="?room&willy"):
     b.js("sessionStorage.removeItem('room-gl-failed');" + KEYS)
     b.nav(base + "/index.html" + query, 1)
     until(b, "!!(window.ROOMGL && window.ROOMGL.ready)", 40)
-    return until(b, "!!(window.ROOMGL && window.ROOMGL.willy)", 90)
+    return until(b, "!!(window.ROOMGL && window.ROOMGL.willy)", 150)
 
 
 # page helpers: a frame drawn, the pixel of the window, the computer's outline on the screen, what differs with and without him
