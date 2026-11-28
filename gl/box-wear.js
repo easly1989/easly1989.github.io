@@ -16,7 +16,9 @@ const rngOf = (seed) => () => {
 const loadImg = async (src) => {
   const img = new Image();
   img.src = src;
-  await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+  let timer;
+  await Promise.race([img.decode().catch(() => {}), new Promise((r) => (timer = setTimeout(r, 3000)))]);
+  clearTimeout(timer);
   return img;
 };
 const safe = (g, img, ...a) => {
@@ -195,12 +197,13 @@ export async function boxWear(renderer, { W, D, H, T }) {
       const rng = rngOf(name === "south" ? 11 : 23);
       weather(g, rng, w, h);
       // the corner where the two meet, rubbed lighter and frayed
-      const edge = name === "south" ? w - 5 : 0;
+      // (the south picture's x runs east, so the south west corner is its x = 0; the west picture's runs south, so it is its x = w)
+      const edge = name === "south" ? 0 : w - 5;
       g.fillStyle = "rgba(240,218,168,0.35)";
       g.fillRect(edge, 0, 5, h);
       for (let y = 0; y < h; y += 4 + rng() * 5) {
         g.fillStyle = "rgba(240,218,168,0.5)";
-        g.fillRect(edge + (name === "south" ? -rng() * 5 : 4), y, 2 + rng() * 3, 2 + rng() * 2);
+        g.fillRect(edge + (name === "south" ? 4 : -rng() * 5), y, 2 + rng() * 3, 2 + rng() * 2);
       }
       drawTapes(g, rng, name, w, h);
     }, { k: K });
@@ -215,10 +218,10 @@ export async function boxWear(renderer, { W, D, H, T }) {
         gg.restore();
       }
     };
-    // one branded strip all round at the height of the box's middle, its logos every 56 px; on the south face it begins a little in from the west end and
-    // runs on over the corner, on the west it comes in at the corner and ends short of the north, its end torn
+    // one branded strip all round at the height of the box's middle, its logos every 56 px; on the south face it begins a little in from the west corner and
+    // runs east to a lifted end, on the west it comes in at that corner and ends short of the north
     const tw = name === "south" ? w - 12 : w - 26;
-    tape(g, rng, name === "south" ? 6 + tw / 2 : 4 + tw / 2, 44, tw, 34, name === "south" ? -0.012 : 0.01, { fill: "#b8782a", alpha: 0.96, peel: name === "west" ? 9 : 0, print: printLogos(56, 26, 6) });
+    tape(g, rng, name === "south" ? 6 + tw / 2 : w - 4 - tw / 2, 44, tw, 34, name === "south" ? -0.012 : 0.01, { fill: "#b8782a", alpha: 0.96, peel: name === "south" ? 9 : 0, print: printLogos(56, 26, 6) });
     // and a second strip down over the rim, near the corner
     tape(g, rng, name === "south" ? 70 : w - 60, h - 20, 22, 64, name === "south" ? 1.45 : 1.7, { fill: "#b8782a", alpha: 0.92, print: printLogos(56, 16, 8) });
   }
@@ -267,8 +270,8 @@ export async function boxWear(renderer, { W, D, H, T }) {
       }
     }, { k: K }),
   };
-  layer(inside.north, W - 2 * T, H, "front", [0, D / 2 - T + 0.12, H / 2]);
-  layer(inside.east, D - 2 * T, H, "west", [W / 2 - T + 0.12, 0, H / 2]);
+  layer(inside.north, W - 2 * T, H, "front", [0, D / 2 - T - 0.12, H / 2]);
+  layer(inside.east, D - 2 * T, H, "west", [W / 2 - T - 0.12, 0, H / 2]);
   layer(inside.floor, W - 2 * T, D - 2 * T, "top", [0, 0, 5.14]);
 
   // ---- the flap, with its strip of tape across it ----

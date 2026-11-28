@@ -75,7 +75,10 @@ export async function cable(renderer, { shift = [0, 0] } = {}) {
   // stage, x east, y south)
   const O = { x: -399.5, y: -152 }; // where it goes over the edge, the origin
   const toLocal = (x, y, z) => new THREE.Vector3(x - O.x, -(y - O.y), z);
-  const route = new THREE.CatmullRomCurve3([[-258 + shift[0], 220 - shift[1]], [-130, 340], [-112, 180], [-130, 20], [-260, -50], [-400, -150]].map(([x, y]) => new THREE.Vector3(x, y, 0)), false, "centripetal");
+  // (a lead-out 22 px straight out of the computer's back, which is turned 12 degrees, so that the cable leaves it square and does not run inside the case)
+  const a = (12 * Math.PI) / 180,
+    start = [-258 + shift[0], 220 - shift[1]];
+  const route = new THREE.CatmullRomCurve3([start, [start[0] - 22 * Math.sin(a), start[1] - 22 * Math.cos(a)], [-130, 340], [-112, 180], [-130, 20], [-260, -50], [-400, -150]].map(([x, y]) => new THREE.Vector3(x, y, 0)), false, "centripetal");
   const pts = route.getPoints(64).map((p) => toLocal(p.x, p.y, 0.6));
   // over the edge and down behind the desk, then in to the socket (centre at x = -405, z = -465 on the back wall's face, y = -199; its right hole at 65%)
   pts.push(toLocal(O.x, O.y - 2.5, -3), toLocal(O.x, O.y - 2.5, -20), toLocal(O.x, O.y - 2.5, -440), toLocal(-396, -170, -460), toLocal(-394.5, -183, -465));
