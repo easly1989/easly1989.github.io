@@ -210,6 +210,7 @@ async function start() {
   const PC_FORWARD = 170,
     shifts = { pc: [PC_FORWARD * Math.sin((12 * Math.PI) / 180), -PC_FORWARD * Math.cos((12 * Math.PI) / 180)] };
   shifts.post = shifts.pc;
+  shifts.nest = [-930 + 343, 270 - 457]; // (Willy's box, moved behind the computer, at the owner's word)
   {
     const { OBJECTS } = await import("./gl/objects.js");
     const pc = await OBJECTS.pc.build(renderer);
@@ -253,7 +254,7 @@ async function start() {
     await put("poster", -678.29, 638, 206.12);
     await put("switch", -1078, 638, 250);
     await put("nav", 708, -20, 337);
-    await put("nest", -343, 457, 0);
+    await put("nest", -930, 270, 0); // (the CSS room has it at (-343, 457), at the desk's back left; behind the computer it leaves that part of the mat free: shifts.nest)
     {
       const cb = await (await import("./gl/desk.js")).cable(renderer, { shift: [shifts.pc[0], shifts.pc[1]] });
       cb.group.position.set(-399.5 - 640, 440 + 152, 0);

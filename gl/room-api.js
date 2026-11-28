@@ -13,7 +13,7 @@ const BACK = -200;
 const RIGHT = 1350;
 const FLOOR = -560;
 const MAT = 4;
-const NEST = { x: 166, y: -146, w: 262, d: 258, h: 90, t: 6 };
+const NEST = { h: 90, t: 6 };
 const PERCH = { x: 540, w: 360, d: 190, z: 304 };
 const SHELF = { y: 520, d: 700, z: 170, w: 112 };
 const RAD = { y: SHELF.y + SHELF.d - 220 };
@@ -294,7 +294,8 @@ export function roomApi({ objects, project }) {
     out.window = { x0: WIN.along, x1: WIN.along + WIN.w, y0: BACK, y1: BACK + 2, z0: WIN.top - WIN.h, z1: WIN.top, el: null };
     if (objects.nest) {
       put("nest", objects.nest, objects.nest.children.slice(0, 4));
-      out.nest.inside = { x0: NEST.x + NEST.t, x1: NEST.x + NEST.w - NEST.t, y0: NEST.y + NEST.t, y1: NEST.y + NEST.d - NEST.t, h: NEST.h };
+      // (what is inside its walls: the four walls' box less their thickness)
+      out.nest.inside = { x0: out.nest.x0 + NEST.t, x1: out.nest.x1 - NEST.t, y0: out.nest.y0 + NEST.t, y1: out.nest.y1 - NEST.t, h: NEST.h };
     }
     return out;
   }
