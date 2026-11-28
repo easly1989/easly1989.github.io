@@ -930,7 +930,44 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       },
     },
     { n: "chatter at the birds", w: 3, where: ["perch"], run: (at) => done(at, settled(at, ["sit", { clip: "chatter", s: 0, cue: { look: "window", say: ["ek-ek-ek", 1600] } }, "sit-from"])) },
-    { n: "back to the desk", w: 10, where: ["perch", "shelf", "top"], run: (at) => going(at, spot(at, "sit"), "walk", (to) => sitting(to, between([3, 8]))) },
+    { n: "back to the desk", w: 10, where: ["perch", "shelf", "top", "floor"], run: (at) => going(at, spot(at, "sit"), "walk", (to) => sitting(to, between([3, 8]))) },
+    // Down on the floor, which is his too: the room goes on past the frame, and he is mostly somewhere it does not show. Off the desk to the floor, on to
+    // somewhere, and to another, there to sit and look about; from the floor he goes up again a while after (by whichever lane the planner finds, up the desk's
+    // front edge). He prefers the desk: now and then.
+    {
+      n: "explore the floor",
+      w: 2,
+      cool: 150,
+      where: ["desk", "floor"],
+      when: () => !!SURF.floor, // (the old room has no floor of his)
+      run: async (at) => {
+        const near = (p, r) => {
+          for (let n = 0; n < 60; n++) {
+            const s = P.spot("floor", "walk");
+            const to = s && xyh("floor", s);
+            if (to && free(to) && Math.hypot(to.x - p.x, to.y - p.y) <= r && (at.surface !== "floor" || Math.hypot(to.x - at.x, to.y - at.y) >= 150)) return to;
+          }
+          return null;
+        };
+        // (from the desk, a floor near the way down: the front of the desk, where its lanes are, whichever edge of it he is near)
+        const base = at.surface === "floor" ? at : { x: at.x, y: SURF.desk.y1 + 300 };
+        for (let tries = 0; tries < 5; tries++) {
+          const a = near(base, 700);
+          const first = a && (await M.go(at, a));
+          if (!first) continue;
+          const b = near(a, 500);
+          const second = b && (await M.go(a, b));
+          const end = second ? b : a;
+          const rest = sitting(end, between([4, 10]), { look: "around" });
+          if (!rest) continue;
+          const gait = one(["walk", "walk", "trot"]);
+          const moments = [...M.legs(first, gait), ...(second ? [cue(stay("idle", a, between([1.5, 3])), { look: "around" }), ...M.legs(second, gait)] : []), ...rest];
+          if (at.surface === "desk") cue(moments[0], { line: "Willy goes down to explore the floor." });
+          return { to: end, moments };
+        }
+        return null;
+      },
+    },
     // now and then, off the desk's front edge and out of the frame a while, and back
     { n: "leave", w: 2, cool: 120, where: ["desk"], run: (at) => leaving(at, between([15, 35]), ["Willy leaves for a while.", "Willy is back."]) },
     // The computer and the desk's front edge (#71). On the keyboard he sits along it, and with

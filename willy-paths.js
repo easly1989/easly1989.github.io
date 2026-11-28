@@ -30,13 +30,27 @@ const ahead = (h) => [Math.cos(rad(h)), -Math.sin(rad(h))];
 const toward = (a, b) => (Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / Math.PI;
 const norm = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 
+// How long a jump takes in the air: the same, over steps and ledges; longer for a long fall or climb, as there is further to go
+export const airOf = (j) => AIR * (1 + Math.max(0, Math.abs(j.to[2] - j.from[2]) - 300) / 700);
+const FAR = 200; // a jump over this much in height, as off a desk to the floor, is shaped differently (below)
+
 // the point of a jump at f (0 to 1) of the way: x, y, z and heading. A curve through a point
 // above the higher end: going up he rises first and comes over the edge from above; going
-// down he leaps out and falls.
+// down he leaps out and falls. Over a long way, he stays above the higher end until he is half
+// way over, as off a desk's edge he must be to clear it, and falls from there (up, the same
+// curve the other way round).
 export function arc(j, f) {
-  const up = j.to[2] > j.from[2],
-    k = up ? 0.2 : 0.5;
-  const c = [j.from[0] + (j.to[0] - j.from[0]) * k, j.from[1] + (j.to[1] - j.from[1]) * k, Math.max(j.from[2], j.to[2]) + LIFT * (up ? 2 : 1)];
+  const up = j.to[2] > j.from[2];
+  if (Math.abs(j.to[2] - j.from[2]) > FAR) {
+    const u = up ? 1 - f : f,
+      [hi, lo] = up ? [j.to, j.from] : [j.from, j.to],
+      a = 3 * (1 - u) * (1 - u) * u,
+      b = 3 * (1 - u) * u * u,
+      k = a * 0.35 + b * 0.7 + u * u * u;
+    return [hi[0] + (lo[0] - hi[0]) * k, hi[1] + (lo[1] - hi[1]) * k, hi[2] + 100 * (a + b) + (lo[2] - hi[2]) * u * u * u, j.h0 + norm(j.h1 - j.h0) * f];
+  }
+  const kk = up ? 0.2 : 0.5;
+  const c = [j.from[0] + (j.to[0] - j.from[0]) * kk, j.from[1] + (j.to[1] - j.from[1]) * kk, Math.max(j.from[2], j.to[2]) + LIFT * (up ? 2 : 1)];
   const b = (i) => (1 - f) * (1 - f) * j.from[i] + 2 * f * (1 - f) * c[i] + f * f * j.to[i];
   return [b(0), b(1), b(2), j.h0 + norm(j.h1 - j.h0) * f];
 }
@@ -249,7 +263,23 @@ export function planner({ surfaces, jumps, fits }) {
     if (!found.has(k)) found.set(k, jumps.flatMap((j) => (j.a === a.name && j.b === b.name ? hop(j, a, b, true) : j.b === a.name && j.a === b.name ? hop(j, b, a, false) : [])));
     return found.get(k);
   }
+  // the same, a jump at a time, the page having its frames between (a room of many jumps takes a second to work out)
+  async function hopsLater(a, b) {
+    const k = a.name + ">" + b.name;
+    if (!found.has(k)) {
+      const out = [];
+      for (const j of jumps) {
+        const down = j.b === a.name && j.a === b.name;
+        if (!down && !(j.a === a.name && j.b === b.name)) continue;
+        await pause();
+        out.push(...(down ? hop(j, b, a, false) : hop(j, a, b, true)));
+      }
+      found.set(k, out);
+    }
+    return found.get(k);
+  }
   function hop(j, lo, hi, up) {
+    const lead = j.off ?? j.heading;
     // (down, first a landing he can turn all the way round in: one he fits only as he lands, as
     // in a corner by the computer's case, is a pocket no walk leaves; then any, as before)
     for (const open of up ? [false] : [true, false])
@@ -258,11 +288,15 @@ export function planner({ surfaces, jumps, fits }) {
         const f = ahead(j.heading);
         const top = [j.to[0] + f[0] * slide, j.to[1] + f[1] * slide, hi.z];
         if (!fit(hi, top[0], top[1], j.heading, "idle")) continue;
+        // (and a walk ends there, or starts from there: the way he goes on from the upper surface, or comes to leap off it)
+        // (only where the jump names how he leaps off, as the desk's edge does: a box's wall, which he sits down inside, has no walk in it)
+        if (j.off !== undefined && !fit(hi, top[0], top[1], up ? j.heading : lead, "walk")) continue;
         // (far and wide last: round what stands in front of a shelf against the wall)
         for (const d of [240, 280, 200, 320, 160, 360, 120, 400, 440])
           for (const turn of [30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 15, -15, 105, -105, 120, -120, 135, -135, 150, -150]) {
-            // up, he comes from behind the way he lands facing; down, he leaps off ahead
-            const g = ahead(j.heading + (up ? 180 : 0) + turn);
+            // up, he comes from behind the way he lands facing; down, he leaps off ahead, the way he faces
+            // (j.off, if the jump names one: off the front edge of the desk he lands facing in, and leaps out)
+            const g = ahead((up ? j.heading + 180 : lead) + turn);
             const bottom = [top[0] + g[0] * d, top[1] + g[1] * d, lo.z];
             if (up) {
               const one = { a: lo.name, b: hi.name, from: bottom, to: top, h0: toward(bottom, top), h1: j.heading };
@@ -270,7 +304,7 @@ export function planner({ surfaces, jumps, fits }) {
             } else if (!open || [...Array(DIRS).keys()].every((k) => fit(lo, bottom[0], bottom[1], k * ARC, "turn")))
               // and he may twist in the air, landing facing some other way than he flew
               for (const twist of [0, 30, -30, 60, -60, 90, -90]) {
-                const one = { a: hi.name, b: lo.name, from: top, to: bottom, h0: j.heading, h1: toward(top, bottom) + twist };
+                const one = { a: hi.name, b: lo.name, from: top, to: bottom, h0: lead, h1: toward(top, bottom) + twist };
                 if (works(one, lo, hi, up)) return [one];
               }
           }
@@ -284,15 +318,48 @@ export function planner({ surfaces, jumps, fits }) {
     // its edge, into the air, but into nothing solid
     if (!fit(A, j.from[0], j.from[1], j.h0, up ? "walk" : "idle") || !fit(B, j.to[0], j.to[1], j.h1, up ? "idle" : "walk")) return false;
     if (!fits(j.from[0], j.from[1], A.z, j.h0, "jump-up") || !fits(j.to[0], j.to[1], B.z, j.h1, "jump-land")) return false;
-    // in between, clear air, sampled, but the edges of the two surfaces, which he clears
+    // in between, clear air, sampled, but the edges of the two surfaces, which he clears; and he is not under a surface that is solid below (a desk), the
+    // point he leaps from being his feet, which the box he fits in is not fine enough to say
     for (let f = 0.05; f < 0.96; f += 0.05) {
       const p = arc(j, f);
+      if ([A, B].some((s) => s.under && p[0] > s.x0 && p[0] < s.x1 && p[1] > s.y0 && p[1] < s.y1 && p[2] < s.z - 2)) return false;
       if (!fits(p[0], p[1], p[2], p[3], "jump-air", { at: f, past: [A.name, B.name] })) return false;
     }
     return true;
   }
 
   const length = (pts) => pts.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
+
+  // Every way from `from` to `to`, on another surface, each { legs, cost }: a walk to a take-off, a jump, and on, from where it lands: to the target on the
+  // surface the jump lands on, or by another jump, on a surface he has not been on yet. A jump straight to the target's surface is looked at in every way
+  // there is; one to a surface between, in the few nearest (each of those costs a search for every way on from it).
+  const NEAREST = 3; // take-offs looked at to a surface between
+  const SURFACES_AT_MOST = 4; // a way over so many surfaces at the most
+  const next = new Map();
+  for (const j of jumps) for (const [x, y] of [[j.a, j.b], [j.b, j.a]]) next.set(x, (next.get(x) || new Set()).add(y));
+  async function waysTo(from, to, seen) {
+    const a = named[from.surface],
+      out = [];
+    for (const name of next.get(a.name) || []) {
+      const last = name === to.surface;
+      if (seen.includes(name) || (!last && seen.length + 1 >= SURFACES_AT_MOST)) continue;
+      const b = named[name];
+      let list = await hopsLater(a, b);
+      if (!last) list = list.slice().sort((p, q) => Math.hypot(p.from[0] - from.x, p.from[1] - from.y) - Math.hypot(q.from[0] - from.x, q.from[1] - from.y)).slice(0, NEAREST);
+      for (const hop of list) {
+        const w1 = await walk(a, [from.x, from.y, from.heading], [hop.from[0], hop.from[1], hop.h0]);
+        if (!w1) continue;
+        const span = Math.hypot(hop.to[0] - hop.from[0], hop.to[1] - hop.from[1]),
+          lands = { surface: name, x: hop.to[0], y: hop.to[1], heading: hop.h1 };
+        if (last) {
+          const w2 = await walk(b, [hop.to[0], hop.to[1], hop.h1], [to.x, to.y, to.heading]);
+          if (w2) out.push({ legs: [{ walk: w1 }, { jump: hop }, { walk: w2 }], cost: length(w1) + length(w2) + span });
+        } else
+          for (const r of await waysTo(lands, to, [...seen, name])) out.push({ legs: [{ walk: w1 }, { jump: hop }, ...r.legs], cost: length(w1) + span + r.cost });
+      }
+    }
+    return out;
+  }
 
   return {
     // what fits() said, and the jumps worked out from it: the room has changed
@@ -305,18 +372,11 @@ export function planner({ surfaces, jumps, fits }) {
     // { walk: points } or { jump: hop }, or null. Between surfaces, the shorter ways are the
     // likelier, not certain: rand() picks. A promise, as walk is.
     async route(from, to, rand = Math.random) {
-      const a = named[from.surface],
-        b = named[to.surface];
-      if (a === b) {
-        const w = await walk(a, [from.x, from.y, from.heading], [to.x, to.y, to.heading]);
+      if (from.surface === to.surface) {
+        const w = await walk(named[from.surface], [from.x, from.y, from.heading], [to.x, to.y, to.heading]);
         return w && [{ walk: w }];
       }
-      const ways = [];
-      for (const hop of hops(a, b)) {
-        const w1 = await walk(a, [from.x, from.y, from.heading], [hop.from[0], hop.from[1], hop.h0]);
-        const w2 = w1 && (await walk(b, [hop.to[0], hop.to[1], hop.h1], [to.x, to.y, to.heading]));
-        if (w2) ways.push({ legs: [{ walk: w1 }, { jump: hop }, { walk: w2 }], cost: length(w1) + length(w2) + Math.hypot(hop.to[0] - hop.from[0], hop.to[1] - hop.from[1]) });
-      }
+      const ways = await waysTo(from, to, [from.surface]);
       if (!ways.length) return null;
       const weight = ways.map((w) => 1 / (w.cost * w.cost + 1));
       let r = rand() * weight.reduce((x, y) => x + y);

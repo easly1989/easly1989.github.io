@@ -179,5 +179,18 @@ the toys and what he knocks off (#173), the old computer's keyboard and mouse (#
 links (#171). Without `?willy` he is not there; the scene brings him by default when it replaces the CSS room
 (#175).
 
+The floor is his too (`floor`, with the desk, cushion, shelf and the computer's top): the whole of it from the
+desk's left to the right wall, which goes on past what the frame shows, so he is mostly somewhere it does not
+show. He goes down off the desk's front edge and back up by the jumps `gl/room-api.js` names (`floor` to `desk`,
+the lower surface first, each landing on the desk facing in and leaping off facing out, `off`), the planner
+finding which are free of the mug, the shelf over the desk's right end, the chair and the wastebasket; a way
+to a surface may go over another (`route()`, at most four surfaces). A jump over more than 200 px in height
+(`FAR`, `willy-paths.js`) keeps its feet above the desk until it is clear of its edge, and takes longer in
+the air (`airOf`); the desk is `under` (a slab below it that the feet of a jump may not enter, though a box
+as long as he is cannot say so). The chair is solid part by part, each with its own height. The action is
+`explore the floor`: now and then, from the desk, and back up a while after (`back to the desk`). The chair's
+seat is not one of his surfaces yet: the seat leaves room to sit in a handful of places, and its back and
+arms the rest.
+
 On the professional home he is the drawing peeking in (The professional home, above). He is on no
 other page: the playful pages have no cat.

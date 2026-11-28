@@ -102,7 +102,8 @@ try:
     settled = False
     end = time.time() + 20
     while time.time() < end:
-        if b.js(R + ".on() === 'CloudBank' && /^(sit|lie|sleep)/.test(%s.now().clip)" % R):
+        # (settling: sitting, lying or asleep on it; getting up from beside it, as sit-from, is not)
+        if b.js(R + ".on() === 'CloudBank' && /^(sit|lie|sleep|loaf)/.test(%s.now().clip) && !/-from$/.test(%s.now().clip)" % (R, R)):
             settled = b.js("JSON.stringify(%s.now())" % R)
             break
         time.sleep(0.2)
