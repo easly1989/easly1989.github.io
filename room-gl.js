@@ -210,6 +210,7 @@ async function start() {
   const PC_FORWARD = 170,
     shifts = { pc: [PC_FORWARD * Math.sin((12 * Math.PI) / 180), -PC_FORWARD * Math.cos((12 * Math.PI) / 180)] };
   shifts.post = shifts.pc;
+  shifts.nest = [-930 + 343, 270 - 457]; // (Willy's box, moved behind the computer, at the owner's word)
   {
     const { OBJECTS } = await import("./gl/objects.js");
     const pc = await OBJECTS.pc.build(renderer);
@@ -253,7 +254,7 @@ async function start() {
     await put("poster", -678.29, 638, 206.12);
     await put("switch", -1078, 638, 250);
     await put("nav", 708, -20, 337);
-    await put("nest", -343, 457, 0);
+    await put("nest", -930, 270, 0); // (the CSS room has it at (-343, 457), at the desk's back left; behind the computer it leaves that part of the mat free: shifts.nest)
     {
       const cb = await (await import("./gl/desk.js")).cable(renderer, { shift: [shifts.pc[0], shifts.pc[1]] });
       cb.group.position.set(-399.5 - 640, 440 + 152, 0);
@@ -384,13 +385,23 @@ async function start() {
     invalidate();
   }
 
-  // drawn when something asks for it (a frame at most per frame of the screen), not all the time
+  // drawn when something asks for it (a frame at most per frame of the screen), not all the time; what is in hooks runs just before and just after
+  // each frame (Willy is moved to where he stands only while a frame is drawn: willy.js)
+  const hooks = { before: [], after: [] };
+  function render() {
+    for (const f of hooks.before) f();
+    try {
+      composer.render();
+    } finally {
+      for (const f of hooks.after) f();
+    }
+  }
   function draw() {
     pending = false;
     if (!dirty) return;
     dirty = false;
     try {
-      composer.render();
+      render();
     } catch (e) {
       return fail(e);
     }
@@ -432,6 +443,18 @@ async function start() {
       return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3);
     },
     redraw: invalidate,
+    // what Willy is drawn into (willy.js, `host`): the scene and its camera, the frame hooks, a frame on request, where the window's canvas is, how many
+    // screen px a px of the scene is, and the CSS room's point (x east, y south, from the stage's top left) as the scene has it
+    host: {
+      scene,
+      camera: cam,
+      hooks,
+      invalidate,
+      compile: () => renderer.compileAsync(scene, cam),
+      rect: () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight }),
+      k: () => innerWidth / ((cam.right - cam.left) / cam.zoom),
+      toScene: (x, y, z, out) => out.set(x - 640, 440 - y, z),
+    },
   };
   window.ROOMGL = api;
 
@@ -449,12 +472,23 @@ async function start() {
 
   paint();
   resize();
-  composer.render(); // (the first frame, before anything is said to be ready)
+  render(); // (the first frame, before anything is said to be ready)
   drawn++;
   api.drawn = drawn;
   dirty = false;
   api.ready = true;
   document.documentElement.classList.add("gl-ready");
+  // Willy (willy-gl.js), drawn into this scene, once the room is up: for now only with ?willy (he comes by default when the scene replaces the CSS room)
+  const asked = new URLSearchParams(location.search).get("willy");
+  if (asked !== null && asked !== "0") {
+    try {
+      const { roomApi } = await import("./gl/room-api.js");
+      window.ROOM = roomApi({ objects, project: api.project });
+      import("./willy-gl.js").catch((e) => console.warn("No Willy:", e));
+    } catch (e) {
+      console.warn("No Willy:", e); // (nothing of his is a reason to lose the room)
+    }
+  }
 }
 
 start().catch(fail);
