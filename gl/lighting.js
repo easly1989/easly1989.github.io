@@ -242,7 +242,12 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     scene.environmentIntensity = dark ? BASE.env * fill * 0.5 : BASE.env;
     const w = light.lights().find((l) => l.name === "window");
     lamps.window.color.set(out.colour);
-    lamps.window.intensity = Math.PI * G * (dark ? WIN_OFF : WIN_ON) * w.power;
+    // lightning: the window lets a cold white in, on the room as on the sky, for a moment (not much: the beam of an overcast sky is none, and this is not the sun)
+    const bolt = light.lightningK(now);
+    win.flash(bolt);
+    lamps.window.color.lerp(new THREE.Color("#dbe6ff"), bolt);
+    lamps.window.intensity = Math.PI * G * ((dark ? WIN_OFF : WIN_ON) * w.power + 0.7 * bolt);
+    hemi.intensity *= 1 + 0.25 * bolt;
     lamps.window.shadow.radius = 4 + 8 * out.soft; // (softer under cloud)
     win.set({ day: out.day, look: light.look(), wind: !!light.weather && light.weather.wind >= 25 }, now, reduced());
     // the neon: its tubes lit, out between the flickers of its strike (the name's, each word's); its wash only in the dark, where it is the light of the room.
@@ -299,11 +304,13 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     const out = radioApi.pose().out,
       moved = out !== lastOut; // (the projector, turning and coming out or going in, and once more where it stops)
     lastOut = out;
-    if (light.striking(now) || flashing || wasFlashing || moved) {
+    const bolt = light.lightningK(now) > 0;
+    if (light.striking(now) || flashing || wasFlashing || moved || bolt || wasBolt) {
       apply(); // (once more when the flash is out, for its last frame)
       busy = true;
     }
     wasFlashing = flashing;
+    wasBolt = bolt;
     if (win.tick(now)) busy = true;
     if (lamps.screen.userData.full > 0 && !reduced()) {
       lamps.screen.intensity = lamps.screen.userData.full * crt(now);
@@ -312,6 +319,7 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     return busy;
   }
   let wasFlashing = false,
+    wasBolt = false,
     lastOut = 0;
   apply();
   return { apply, tick, lamps };

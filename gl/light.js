@@ -50,15 +50,27 @@ export function createLight() {
   function sky() {
     const d = html.dataset;
     if (!weather) {
+      storm();
       delete d.sky;
       delete d.weather;
       delete d.wind;
       return;
     }
+    storm();
     d.sky = windowLight(weather).day ? "day" : "night";
     d.weather = look(weather);
     if (weather.wind >= 25) d.wind = "high"; // (about a fresh breeze: the trees lean, the clouds drift)
     else delete d.wind;
+  }
+  // the next lightning, while the sky is a storm's
+  let stormTimer = 0;
+  function storm() {
+    clearTimeout(stormTimer);
+    if (!weather || look(weather) !== "storm" || reduced()) return;
+    stormTimer = setTimeout(() => {
+      light.thunder();
+      storm();
+    }, 60000 + Math.random() * 240000);
   }
   const show = () => {
     html.classList.toggle("dawn", light.dawn);
@@ -114,6 +126,27 @@ export function createLight() {
     },
     // the words the projector throws: the radio's track and its author, when the radio is in the scene
     track: { title: "Now playing", author: "Station and track" },
+    // a storm's lightning, at random, one to five minutes apart, each of one to three flashes a fifth of a second or so from each other; weak ones, a flash is
+    // 0 to 1 and what the window and the room do with it is gl/lighting.js's. None under reduced motion.
+    flashes: [],
+    thunder() {
+      const n = 1 + Math.floor(Math.random() * 3);
+      let t = performance.now();
+      light.flashes = [];
+      for (let i = 0; i < n; i++) {
+        light.flashes.push(t);
+        t += 180 + Math.random() * 320;
+      }
+      changed();
+    },
+    lightningK(now = performance.now()) {
+      let k = 0;
+      for (const t of light.flashes) {
+        const u = (now - t) / 450; // (up in a tenth of that, and down)
+        if (u >= 0 && u < 1) k = Math.max(k, u < 0.1 ? u / 0.1 : (1 - (u - 0.1) / 0.9) ** 2);
+      }
+      return k;
+    },
     // the camera's flash: a white light that is gone in a third of a second
     flashAt: -1e9,
     flash() {

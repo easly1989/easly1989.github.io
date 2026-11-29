@@ -215,15 +215,6 @@ export async function windowSet(renderer) {
         g.fillStyle = grd;
         g.fillRect(0, 0, INNER.w, INNER.h);
       }
-      if (st.look === "storm") {
-        g.save();
-        g.translate(0.44 * (INNER.w - 46), 0.3 * (INNER.h - 120));
-        g.fillStyle = "#fff6cf";
-        g.beginPath();
-        for (const [x, y] of [[30, 0], [8, 58], [22, 58], [10, 120], [40, 46], [25, 46], [36, 0]]) g.lineTo(x, y);
-        g.fill();
-        g.restore();
-      }
     },
   };
   const L = {};
@@ -288,9 +279,12 @@ export async function windowSet(renderer) {
         fall.each = kind === "rain" ? 450 : 3000;
       }
       this.began = now;
-      this.flashAt = st.look === "storm" ? now + 1500 : -1;
-      this.moving = !still && (!!kind || st.look === "storm" || st.look === "fog" || ["partly", "overcast", "rain", "snow", "storm"].includes(st.look));
+      this.moving = !still && (!!kind || st.look === "fog" || ["partly", "overcast", "rain", "snow", "storm"].includes(st.look));
       this.tick(now);
+    },
+    // the sky brightens by half at the height of a flash of lightning (0 to 1), gl/lighting.js
+    flash(k) {
+      L.sky.material.color.setScalar(1 + 0.5 * k);
     },
     // what moves, at `now`; true while anything does
     tick(now) {
@@ -300,17 +294,6 @@ export async function windowSet(renderer) {
       planes.clouds.position.x = st.wind ? 40 * Math.sin(t / 2546) : 20 * Math.sin(t / 6366);
       // the fog thickens and thins
       L.front.material.opacity = st.look === "fog" ? 0.88 + 0.12 * Math.sin(t / 2200) : 1;
-      // the storm's flash: brighter by half at 30% of 0.7 s, ease-out between its keyframes; the next after 3 to 8 s
-      let b = 1;
-      if (this.flashAt >= 0 && !st.still) {
-        let u = (now - this.flashAt) / 700;
-        if (u >= 1) {
-          this.flashAt = now + 3000 + 5000 * rnd();
-          u = 0;
-        }
-        if (u > 0) b = 1 + 0.5 * (u < 0.3 ? 1 - (1 - u / 0.3) ** 2 : 1 - (1 - (1 - u) / 0.7) ** 2);
-      }
-      L.sky.material.color.setScalar(b);
       return this.moving;
     },
   };

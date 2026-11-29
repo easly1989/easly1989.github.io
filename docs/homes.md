@@ -87,7 +87,7 @@ window's sky, its weather's clouds, fog, rain, snow and storm are planes painted
 over it that CSS (`gl-dawn`, index.html) keeps hidden for 4 s and then shows: if nothing runs, it ends lit on its
 own, as the CSS room's did. Under reduced motion there is no first-load dark, the screen holds steady, and what
 falls and the storm's flash are still; otherwise the weather never stops: rain and snow fall, the clouds drift, a storm
-flashes every few seconds, the fog breathes (the frames go on at some thirty a second while it does). The other
+has lightning every one to five minutes at random (one to three weak flashes that light the sky and, through the window, the room: `light.thunder()`), the fog breathes (the frames go on at some thirty a second while it does). The other
 sources are lights too: the radio's lamp, a bulb behind the tuning dial that lights that cream rectangle with its ticks and
 its red needle (the dial's emissive map, `gl/shelf.js`), the radio's projector (a soft cone from its lens, wherever it is
 while it turns and comes out, so its light comes on only once the lens is in place, to a pool on the right wall with the
