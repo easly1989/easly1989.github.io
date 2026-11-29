@@ -169,26 +169,30 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     words.renderOrder = 2;
     scene.add(words);
     lamps.words = words;
-    // the beam: a cone from the lens to an ellipse on the wall (the pool's), whose faces fade to nothing at their rim, so that seen from the side it has no edge:
-    // its middle, where its near and far faces lie over each other, is the brightest
-    const N = 32,
-      pos = new Float32Array(N * 9),
+    // the beam: cones from the lens to ellipses on the wall, nested, the widest a third wider than the words (all of them are in the light), each faint and fading
+    // to nothing at the lens, so that there is no point at it and the steps between them are too small to see: its edge is soft
+    const SCALES = [...Array(14)].map((_, i) => 1.35 - i * 0.075),
+      N = 32,
+      pos = new Float32Array(SCALES.length * N * 9),
       col = [];
-    for (let i = 0; i < N; i++)
-      for (const a of [0.035, 0, 0]) col.push(1, 0.9, 0.75, a);
+    for (let i = 0; i < SCALES.length * N; i++) for (const a of [0, 0.011, 0.011]) col.push(1, 0.9, 0.75, a);
     const bg = new THREE.BufferGeometry();
     bg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     bg.setAttribute("color", new THREE.Float32BufferAttribute(col, 4));
-    const ring = [...Array(N)].map((_, i) => {
-      const t = (i / N) * Math.PI * 2;
-      return V(wall, pool.y + Math.cos(t) * (W / 2), pool.z + Math.sin(t) * (H / 2));
-    });
+    const ring = SCALES.map((k) =>
+      [...Array(N)].map((_, i) => {
+        const t = (i / N) * Math.PI * 2;
+        return V(wall, pool.y + Math.cos(t) * (W / 2) * k, pool.z + Math.sin(t) * (H / 2) * k * 1.05);
+      }),
+    );
     beamAt = (from) => {
-      for (let i = 0; i < N; i++) {
-        const a = ring[i],
-          b = ring[(i + 1) % N];
-        pos.set([from.x, from.y, from.z, a.x, a.y, a.z, b.x, b.y, b.z], i * 9);
-      }
+      ring.forEach((r, c) => {
+        for (let i = 0; i < N; i++) {
+          const a = r[i],
+            b = r[(i + 1) % N];
+          pos.set([from.x, from.y, from.z, a.x, a.y, a.z, b.x, b.y, b.z], (c * N + i) * 9);
+        }
+      });
       bg.attributes.position.needsUpdate = true;
     };
     beamAt(lens);
@@ -267,9 +271,9 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     lamps.screen.userData.full = Math.PI * G * 1.8 * src("screen");
     lamps.screen.intensity = lamps.screen.userData.full * (reduced() ? 1 : crt(now));
     lamps.screenGlow.intensity = Math.PI * 0.55 * 70 ** DECAY * src("screen");
-    lamps.radio.intensity = Math.PI * G * 0.3 * src("radio");
-    lamps.radioHalo.material.opacity = 0.9 * src("radio");
-    radio.userData.dial.emissiveIntensity = 1.3 * src("radio");
+    lamps.radio.intensity = Math.PI * G * 0.2 * src("radio");
+    lamps.radioHalo.material.opacity = 0.4 * src("radio");
+    radio.userData.dial.emissiveIntensity = 0.65 * src("radio");
     tube.emissiveIntensity = 0.9 * src("screen");
     // the projector, by day too (DAY: 1.2), fainter, from the lens where it is now, and only once it is out: the light fades in over the last tenth of the way
     // and out over the first tenth of the way back
