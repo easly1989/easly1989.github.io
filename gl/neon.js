@@ -150,6 +150,10 @@ export function tubes(lay, { r, lift = 5, neon = "#ff4fa0" }) {
     mat.core.color.set(c).lerp(new THREE.Color("#ffffff"), 0.7);
     mat.core.emissive.copy(mat.core.color);
   };
+  // how lit it is, 0 (out: while it strikes) to 1
+  group.userData.lit = (k) => {
+    mat.core.emissiveIntensity = k;
+  };
   return group;
 }
 

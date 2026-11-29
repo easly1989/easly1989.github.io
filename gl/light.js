@@ -1,0 +1,169 @@
+// The state of the room's light (issue #160, ticket 10), as the CSS room keeps it (room.js): whether the room's own light is on (and kept in the
+// session, "room-light", for the loads that follow), the first load of a visit in the dark until the switch clicks it on, the weather outside
+// the window and the light it lets in, what else gives light (the computer's screen, the radio's lamp, its projector), and the neon's colour and
+// strike. It draws nothing: gl/lighting.js does, and whoever listens (Willy, who lights himself by it) hears of every change.
+
+import { loadWeather, look, windowLight } from "./weather.js";
+
+const NEON = ["#ff4fa0", "#3fd2ff", "#7dff6a", "#ffb43f", "#b77dff", "#ff5a4e"];
+const STRIKE = 1100; // ms
+const OUT = [[0.08, 0.14], [0.22, 0.46], [0.52, 0.62], [0.7, 0.78]]; // the parts of the strike the tube is out
+const WIN = { along: 420, top: 660, w: 600, h: 380 }; // the window (room.js), in the CSS room's px
+const BACK = -200; // the back wall's face
+const HIGH = 1.2; // tan of the sun's and the moon's height above the horizon
+const NEAR = BACK + (WIN.top - WIN.h) / HIGH,
+  FAR = BACK + WIN.top / HIGH;
+// (motion.js's answer, or the browser's where it never ran)
+const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+export function createLight() {
+  const html = document.documentElement,
+    heard = new Set(),
+    holds = [];
+  const q = new URLSearchParams(location.search);
+  let weather = loadWeather((w) => {
+    weather = w;
+    sky();
+    changed();
+  });
+  // the light as the last load left it; none left, and motion allowed, is the first load of a visit: dark until the switch clicks on
+  let was = null;
+  try {
+    was = sessionStorage.getItem("room-light");
+  } catch (e) {}
+  if (q.get("light") === "on" || q.get("light") === "off") was = q.get("light");
+  const dawn = was === null && !reduced();
+  const changed = () => {
+    for (const f of heard) f();
+  };
+  // the window's sky, for the checks and the page's own styles (room.css reads the same names)
+  function sky() {
+    const d = html.dataset;
+    if (!weather) {
+      delete d.sky;
+      delete d.weather;
+      delete d.wind;
+      return;
+    }
+    d.sky = windowLight(weather).day ? "day" : "night";
+    d.weather = look(weather);
+    if (weather.wind >= 25) d.wind = "high"; // (about a fresh breeze: the trees lean, the clouds drift)
+    else delete d.wind;
+  }
+  const show = () => {
+    html.classList.toggle("dawn", light.dawn);
+    html.classList.toggle("lights-off", !light.on && !light.dawn);
+  };
+
+  const light = {
+    on: !dawn && was !== "off",
+    dawn,
+    hue: 0,
+    struck: -1e9, // (when the neon last struck, performance.now())
+    sources: { screen: q.get("pc") === "1", radio: q.get("radio") === "1", projector: false },
+    at: { screen: [0, 0, 0], radio: [0, 0, 0], projector: [0, 0, 0] }, // (in the CSS room's px, set by whoever builds them: gl/lighting.js)
+    get weather() {
+      return weather;
+    },
+    // whether the room is dark: its light off, or the first load's dark
+    get dark() {
+      return !light.on || light.dawn;
+    },
+    // the window's light now: Pesaro's, or, without it, as it always was: the moon in the dark scheme or with the room's light off, the sun
+    // otherwise, and no daylight in the room. The first load's dark has none either: it is the room before its light comes on.
+    outside() {
+      const o = weather ? windowLight(weather) : { day: !(light.dark || matchMedia("(prefers-color-scheme: dark)").matches), beam: 1, fill: 0, soft: 0 };
+      if (!weather) o.colour = o.day ? "#ffe4a0" : "#b9c8fa";
+      if (light.dawn) o.fill = 0;
+      return o;
+    },
+    look: () => (weather ? look(weather) : "clear"),
+    // the switch (and the first load's dark, which it ends)
+    set(on) {
+      light.dawn = false;
+      light.on = !!on;
+      try {
+        sessionStorage.setItem("room-light", on ? "on" : "off");
+      } catch (e) {}
+      show();
+      changed();
+    },
+    // the computer's screen, the radio's lamp, its projector: on or off
+    source(name, on) {
+      if (light.sources[name] === !!on) return;
+      light.sources[name] = !!on;
+      changed();
+    },
+    // each source as it is now, as the CSS room's lights() gives them: where (in its px), its colour, how strong (0 when off), how far it reaches
+    // (0, everywhere); Willy lights himself by them
+    lights() {
+      const sky = light.outside(),
+        s = light.sources;
+      return [
+        { name: "room", at: [-560 + 200, BACK + 250, 1600], color: "#fff1dc", power: light.dark ? 0 : 1, reach: 0 },
+        // (and the daylight it lets in, fill, and how soft its shadows are: windowLight())
+        { name: "window", at: [WIN.along + WIN.w / 2, BACK - 1000, WIN.top - WIN.h / 2 + 1000 * HIGH], color: sky.colour, power: (light.dark ? 1 : 0.35) * sky.beam, reach: 0, fill: sky.fill, soft: sky.soft, day: !!sky.day },
+        { name: "screen", at: light.at.screen, color: "#c8ffd2", power: s.screen ? 1 : 0, reach: 700 },
+        { name: "radio", at: light.at.radio, color: "#ffcd96", power: s.radio ? 1 : 0, reach: 450 },
+        { name: "projector", at: light.at.projector, color: "#ffe6c0", power: s.projector ? 1 : 0, reach: 400 },
+      ];
+    },
+    // whether the moon or the sun, through the window, falls on x, y at height z: the ray through it lands that much nearer the wall the higher
+    // the point (the mullions' shadows aside)
+    moonlit(x, y, z) {
+      const w = y + z / HIGH;
+      return x >= WIN.along - 30 && x <= WIN.along + WIN.w + 30 && w >= NEAR && w <= FAR;
+    },
+    // keeps the first load's dark until p settles
+    hold: (p) => holds.push(p),
+    // f is called whenever a light changes
+    onChange(f) {
+      heard.add(f);
+    },
+    // the neon's colour now, and how lit it is (0 to 1): out while it strikes, between its flickers
+    get neon() {
+      return NEON[light.hue];
+    },
+    tube(now = performance.now()) {
+      const u = (now - light.struck) / STRIKE;
+      return u >= 0 && u < 1 && OUT.some(([a, b]) => u >= a && u < b) ? 0 : 1;
+    },
+    striking: (now = performance.now()) => now - light.struck < STRIKE,
+    // the tube flickers out and back, in its next colour when asked; under reduced motion the colour just changes
+    strike(change, now = performance.now()) {
+      if (light.striking(now)) return;
+      const next = () => {
+        if (change) light.hue = (light.hue + 1) % NEON.length;
+        changed();
+      };
+      if (reduced()) return next();
+      light.struck = now;
+      changed();
+      setTimeout(next, 420);
+      for (const [a, b] of OUT) for (const p of [a, b]) setTimeout(changed, p * STRIKE);
+      setTimeout(changed, STRIKE);
+    },
+    // the first load's dark ends, the light on, once everything that holds it is ready and the name has struck (4 s at most)
+    begin() {
+      show();
+      if (!light.dawn) return;
+      const at = performance.now();
+      light.strike(false, at);
+      const end = () => light.dawn && light.set(true);
+      setTimeout(end, 4000);
+      // (a hold taken while it waits is waited for too: Willy takes his as he loads)
+      const settle = () => {
+        const n = holds.length;
+        Promise.all(holds).then(() => {
+          if (holds.length !== n) return settle();
+          const left = 1600 - (performance.now() - at);
+          if (left > 0) setTimeout(() => (holds.length !== n ? settle() : end()), left);
+          else end();
+        });
+      };
+      settle();
+    },
+  };
+  sky();
+  return light;
+}

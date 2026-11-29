@@ -3,7 +3,7 @@
 // less the stage's, z up from the mat), so what Willy plans, walks and says is the same in the scene as it was. His walking surfaces are the desk, the
 // cushion on the perch, the shelf and the computer's top; what he keeps out of, or walks over (what is no higher than 50 on the desk), is each thing's
 // footprint turned as it stands, measured on the objects of the scene, apart from what he has no business with (the odds and ends, the cards on the wall).
-// The room's light is on (its lights and the weather are ticket 10) and there is no mouse nor toys yet (the mouse: ticket 14, the toys: 13).
+// Its lights, the weather and what holds the first load's dark are gl/light.js's. There is no mouse nor toys yet (the mouse: ticket 14, the toys: 13).
 
 import { THREE } from "./kit.js";
 
@@ -19,7 +19,6 @@ const SHELF = { y: 520, d: 700, z: 170, w: 112 };
 const RAD = { y: SHELF.y + SHELF.d - 220 };
 const WIN = { along: 420, top: 660, w: 600, h: 380 };
 const LOW = 50;
-const HIGH = 1.2;
 // the floor he may walk, in room px: all of it from the left of the desk to the right wall, from the back wall to a good way in front of the desk (the frame
 // shows a part of it, and he is mostly somewhere it does not: the room goes on past the frame)
 const FLOOR_AREA = { x0: -760, y0: BACK + 60, x1: RIGHT - 30, y1: DESK.y + DESK.d + 560 };
@@ -92,7 +91,7 @@ function simplify(h, n) {
   return h;
 }
 
-export function roomApi({ objects, project }) {
+export function roomApi({ objects, project, light }) {
   const stage = (sx, sy) => [sx + 640, 440 - sy];
 
   // the footprints of picks (parts of group, or group) as they stand, in the stage's px, and the heights they span: `{ parts, z0, z1 }`. Each footprint is the
@@ -362,26 +361,18 @@ export function roomApi({ objects, project }) {
     return out;
   }
 
-  // ---- the lights: the room's own, and the day's through the window (their weather is ticket 10) ------------------
-  const lights = () => [
-    { name: "room", at: [DESK.x + 200, BACK + 250, 1600], color: "#fff1dc", power: 1, reach: 0 },
-    { name: "window", at: [WIN.along + WIN.w / 2, BACK - 1000, WIN.top - WIN.h / 2 + 1000 * HIGH], color: "#fff6de", power: 0.35, reach: 0, fill: 1, soft: 1, day: true },
-    { name: "screen", at: [0, 0, 0], color: "#c8ffd2", power: 0, reach: 700 },
-    { name: "radio", at: [0, 0, 0], color: "#ffcd96", power: 0, reach: 450 },
-    { name: "projector", at: [0, 0, 0], color: "#ffe6c0", power: 0, reach: 400 },
-  ];
-
   const api = {
     gl: true,
     surfaces: SURFACES,
     jumps: JUMPS,
     ready: Promise.resolve(),
     landed: () => Promise.resolve(),
-    holdLight: () => {},
-    onLights: () => {},
-    lights,
-    // whether the sun or the moon falls on a point through the window (their light and its weather: ticket 10)
-    moonlit: () => false,
+    // the room's light, as gl/light.js has it: the sources and how strong they are, who hears of them changing, whether the sun or the moon falls on a point
+    // through the window, and what keeps the first load's dark
+    holdLight: light.hold,
+    onLights: light.onChange,
+    lights: light.lights,
+    moonlit: light.moonlit,
     glows: () => [],
     mouse: null,
     night: null,

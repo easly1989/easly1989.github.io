@@ -68,6 +68,14 @@ of motion that forgets it measures a room in which Willy only sleeps.
   mat, the desk, a wall and the floor are drawn in their own colours, darker in the dark scheme; without
   WebGL 2 the home is the professional page. Headless (software drawing): seams and look are judged in a
   real Chrome with a GPU.
+- `room-gl-light.py` — the room's light in the scene (#160, ticket 10): with the light on the room is lit, with it
+  off it is dark (by night; by day the daylight stays in it), the switch's rocker and the visit's memory follow;
+  the first load of a visit is dark and the switch clicks it on within about 4 s, and with the scripts stopped the
+  dark ends on its own; under reduced motion the room is lit from the start; the window shows the weather it is
+  given (`?weather=`) by day and night, a storm's darker; in the dark the screen and the radio's lamp are sources,
+  and the screen's light lies on the desk; the poster's words read no worse than in the room lit by day, with the
+  light on in both schemes and with it off by day, in every weather (the 4.5:1 of `contrast.py` is of elements; here
+  all the words are pictures). The look is judged beside the CSS room on a real GPU.
 - `room-gl-bench.py` — the modelling workbench (#160, ticket 03), `?roomgl&bench=<name>`: an object of the room
   alone on a piece of the mat, in the room's light, turning (still under reduced motion). For the mug: it
   stands on z = 0 and is 124 px high; the rim is light china, the coffee dark brown, the mat green round
