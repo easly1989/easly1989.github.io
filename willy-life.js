@@ -8,7 +8,7 @@
 // carry cues for when it starts: say, [text, ms] in a bubble over his head; look, a point in the
 // room, "reader", "around" (somewhere about him) or null; blink, s of a slow blink; twitch, an ear;
 // act, something done to the room as it starts (the mouse knocked); line, what the live line says.
-import { arc } from "./willy-paths.js";
+import { arc, shortOf } from "./willy-paths.js";
 
 // one of actions, or null: where, the surface he is on; now, s; ran, when each last ran, s;
 // last, the one he did last; skip, those already tried this time that could not be done
@@ -99,7 +99,7 @@ function kit({ w, P, M, SURF, avoid = () => [], desk = null }) {
     one = (list) => list[Math.floor(Math.random() * list.length)],
     xyh = (s, p) => ({ surface: s, x: p[0], y: p[1], heading: p[2] }),
     here = (at) => [at.x, at.y, at.heading],
-    fits = (to, clip) => w.fits(to.x, to.y, SURF[to.surface].z, to.heading, clip, { on: SURF[to.surface] }),
+    fits = (to, clip) => w.fits(to.x, to.y, SURF[to.surface].z, to.heading, shortOf(SURF[to.surface], clip), { on: SURF[to.surface] }),
     // a place on the desk he can walk off from and turn all the way round in (at each of the
     // planner's 16 headings): one he could only walk into, nose first, is a pocket no route leaves
     free = (to) => fits(to, "walk") && [...Array(16).keys()].every((i) => fits({ ...to, heading: i * 22.5 }, "turn")),
@@ -213,21 +213,21 @@ function kit({ w, P, M, SURF, avoid = () => [], desk = null }) {
   function settled(at, [down, ...rest]) {
     const up = rest.pop(),
       fit = (to) => [down, ...rest.map((m) => m.clip), up].every((c) => fits(to, c)),
-      to = (at.surface === "perch" || at.surface === "top" ? NEAR : [[0, 0]]).map(([dx, dy]) => ({ ...at, x: at.x + dx, y: at.y + dy })).find(fit);
+      to = (at.surface === "perch" || at.surface === "top" || at.surface === "seat" ? NEAR : [[0, 0]]).map(([dx, dy]) => ({ ...at, x: at.x + dx, y: at.y + dy })).find(fit);
     // (and once he has lain down, a little of his fur where he lies)
     const sheds = desk && /^(lie|sleep)$/.test(down);
     return to ? [sliding(down, at, to), ...rest.map((m, i) => cue(stay(m.clip, to, m.s), { ...(m.cue || {}), ...(sheds && i === 0 ? { act: () => (m.cue?.act?.(), desk?.fur?.(to)) } : {}) })), sliding(up, to, at)] : null;
   }
   const sitting = (at, s, c = {}) => settled(at, ["sit", { clip: "sit-idle", s, cue: c }, "sit-from"]);
 
-  return { between, one, xyh, here, fits, free, cue, hold, stay, spot, going, done, sitting, settled, clear, leaving, turnTo };
+  return { between, one, xyh, here, fits, free, cue, hold, stay, spot, going, done, sitting, settled, clear, leaving, turnTo, sliding };
 }
 
 // the actions, for Willy w, his planner P and his moves M in a room of surfaces SURF; avoid()
 // names the places on the desk he does not go to now (willy-room.js: an object the reader points
 // at or has focused)
 export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
-  const { between, one, xyh, here, fits, free, cue, hold, stay, spot, going, done, sitting, settled, clear, leaving } = kit({ w, P, M, SURF, avoid, desk });
+  const { between, one, xyh, here, fits, free, cue, hold, stay, spot, going, done, sitting, settled, clear, leaving, sliding } = kit({ w, P, M, SURF, avoid, desk });
   // a part of a clip, from t0 s to t1 s of it, at at, played k times as fast
   const part = (clip, at, t0, t1, k = 1) => {
     const m = hold(clip, at);
@@ -764,7 +764,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       where: ["desk", "perch"],
       run: (at) => done(at, settled(at, ["sit", ...[0, 1, 2].map(() => ({ clip: "sit-idle", s: between([0.7, 1.6]), cue: { look: "around" } })), { clip: "sit-idle", s: 0.6, cue: { look: null } }, "sit-from"])),
     },
-    { n: "loaf", w: 6, where: ["desk", "perch"], run: (at) => done(at, settled(at, ["lie", { clip: "loaf", s: between([6, 12]) }, "lie-from"])) },
+    { n: "loaf", w: 6, where: ["desk", "perch", "seat"], run: (at) => done(at, settled(at, ["lie", { clip: "loaf", s: between([6, 12]) }, "lie-from"])) },
     {
       n: "nap",
       w: 6,
@@ -780,11 +780,11 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       },
     },
     // washing his face is grooming too
-    ...[["groom", 7], ["wash face", 4]].map(([n, wt]) => ({ n, w: wt, where: ["desk", "perch"], run: (at) => done(at, settled(at, ["sit", { clip: "groom", s: 0 }, "sit-from"])) })),
+    ...[["groom", 7], ["wash face", 4]].map(([n, wt]) => ({ n, w: wt, where: ["desk", "perch", "seat"], run: (at) => done(at, settled(at, ["sit", { clip: "groom", s: 0 }, "sit-from"])) })),
     { n: "stretch", w: 5, where: ["desk"], run: (at) => done(at, [hold("stretch", at), stay("idle", at, 0.5)]) },
     { n: "yawn", w: 4, where: ["desk", "perch", "shelf"], run: (at) => done(at, [cue(hold("yawn", at), { say: ["*yawn*", 1300] })]) },
-    { n: "slow blink", w: 4, where: ["desk", "perch"], run: (at) => done(at, sitting(at, 2.6, { look: "reader", blink: 1.3 })) },
-    { n: "stare at nothing", w: 4, where: ["desk", "perch", "shelf"], run: (at) => done(at, [cue(stay("idle", at, between([2.5, 5])), { look: "around" }), cue(stay("idle", at, 0.3), { look: null })]) },
+    { n: "slow blink", w: 4, where: ["desk", "perch", "seat"], run: (at) => done(at, sitting(at, 2.6, { look: "reader", blink: 1.3 })) },
+    { n: "stare at nothing", w: 4, where: ["desk", "perch", "shelf", "seat"], run: (at) => done(at, [cue(stay("idle", at, between([2.5, 5])), { look: "around" }), cue(stay("idle", at, 0.3), { look: null })]) },
     {
       n: "chase its tail",
       w: 2,
@@ -930,7 +930,72 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       },
     },
     { n: "chatter at the birds", w: 3, where: ["perch"], run: (at) => done(at, settled(at, ["sit", { clip: "chatter", s: 0, cue: { look: "window", say: ["ek-ek-ek", 1600] } }, "sit-from"])) },
-    { n: "back to the desk", w: 10, where: ["perch", "shelf", "top", "floor"], run: (at) => going(at, spot(at, "sit"), "walk", (to) => sitting(to, between([3, 8]))) },
+    { n: "back to the desk", w: 10, where: ["perch", "shelf", "top", "floor", "seat"], run: (at) => going(at, spot(at, "sit"), "walk", (to) => sitting(to, between([3, 8]))) },
+    // The chair's seat, where the room has one he can be on: up onto it, from the desk or the floor, by the jump the planner finds, to sit or sleep there; and
+    // to stand up against its back on his hind legs and sharpen his claws. Where he is already on it, no way to go.
+    ...(SURF.seat
+      ? (() => {
+          const onSeat = (at) => (at.surface === "seat" ? [at] : P.hops(at.surface === "floor" ? "floor" : "desk", "seat").map((hop) => xyh("seat", [hop.to[0], hop.to[1], hop.h1])));
+          const upOn = async (at, to, then) => (at.surface === "seat" ? done(at, then) : going(at, to, "walk", () => then));
+          return [
+            {
+              n: "nap on the chair",
+              w: 8,
+              cool: 120,
+              where: ["desk", "floor", "seat"],
+              run: async (at) => {
+                for (const to of onSeat(at)) {
+                  const m = settled(to, ["sleep", { clip: "sleep-idle", s: between([15, 40]) }, "wake"]);
+                  if (m) return upOn(at, to, m);
+                }
+                return null;
+              },
+            },
+            {
+              n: "sit on the chair",
+              w: 5,
+              cool: 90,
+              where: ["desk", "floor"],
+              run: async (at) => {
+                for (const to of onSeat(at)) {
+                  const m = sitting(to, between([6, 14]), { look: "around" });
+                  if (m) return upOn(at, to, m);
+                }
+                return null;
+              },
+            },
+            {
+              n: "sharpen claws on the chair",
+              w: 4,
+              cool: 150,
+              where: ["desk", "floor", "seat"],
+              run: async (at) => {
+                // standing where his paws reach its back (the lumbar pad's face) on his hind legs, facing it: the back and the arms, which he may touch, are `past` here
+                const B = SURF.seat.back,
+                  S = SURF.seat,
+                  r = (B.heading * Math.PI) / 180,
+                  ahead = [Math.cos(r), -Math.sin(r)],
+                  left = [-Math.sin(r), -Math.cos(r)],
+                  reach = w.size.claws.x1 - 4;
+                // (he comes up to it from where he fits standing, and steps in against it as he rears up: the room his rest takes, which is all a seat gives, is not
+                // as much as his paws reach)
+                for (const slide of [0, 30, -30, 60, -60]) {
+                  const spot = (d) => xyh("seat", [Math.round(B.x - ahead[0] * (reach + d) + left[0] * slide), Math.round(B.y - ahead[1] * (reach + d) + left[1] * slide), B.heading]),
+                    to = spot(0);
+                  if (!w.fits(to.x, to.y, S.z, to.heading, "claws", { past: ["seat"] })) continue;
+                  const from = [0, 10, 20, 30, 40, 50, 60, 80].map(spot).find((a) => fits(a, "sit-idle"));
+                  if (!from) continue;
+                  const loop = stay("claws", to, between([4, 7])),
+                    step = 0.9;
+                  const m = cue({ dur: loop.dur, at: (t) => { const k = Math.min(1, t / step), e = k * k * (3 - 2 * k); return { ...loop.at(t), x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }; } }, { line: "Willy sharpens his claws on the chair." });
+                  return going(at, from, "walk", () => [m, sliding("idle", to, from)]);
+                }
+                return null;
+              },
+            },
+          ];
+        })()
+      : []),
     // Down on the floor, which is his too: the room goes on past the frame, and he is mostly somewhere it does not show. Off the desk to the floor, on to
     // somewhere, and to another, there to sit and look about; from the floor he goes up again a while after (by whichever lane the planner finds, up the desk's
     // front edge). He prefers the desk: now and then.
@@ -1152,21 +1217,21 @@ export function reactions({ w, P, M, SURF }) {
   // standing here a while, as he is: what he does from a moment he was caught in
   const idle = (at, s, c = {}) => cue(stay("idle", at, s), c);
   return [
-    { n: "open one eye", w: 1, where: ["perch", "top"], solo: true, when: (c) => !!c.rest, line: "Willy opens one eye.", run: (at, c) => (fits(at, c.rest === "sleep" ? "sleep-idle" : "loaf") ? [cue(stay(c.rest === "sleep" ? "sleep-idle" : "loaf", at, 2.4), { blink: 1.8 })] : null) },
+    { n: "open one eye", w: 1, where: ["perch", "top", "seat"], solo: true, when: (c) => !!c.rest, line: "Willy opens one eye.", run: (at, c) => (fits(at, c.rest === "sleep" ? "sleep-idle" : "loaf") ? [cue(stay(c.rest === "sleep" ? "sleep-idle" : "loaf", at, 2.4), { blink: 1.8 })] : null) },
     { n: "look down", w: 1, where: ["shelf"], solo: true, line: "Willy turns and looks down at you.", run: (at) => (fits(at, "look-down") ? [cue(stay("look-down", at, between([3, 5])), { look: "reader" })] : null) },
     {
       n: "purr",
       w: 8,
-      where: ["desk", "perch", "top"],
+      where: ["desk", "perch", "top", "seat"],
       line: "Willy purrs.",
       run: (at, c) => {
         const cues = { look: "reader", say: ["prrr", 1800] };
         return done(at, (c.rest && settled(at, ["lie", { clip: "pet-lie", s: between([2.5, 4]), cue: cues }, "lie-from"])) || settled(at, ["sit", { clip: "pet-sit", s: between([2.5, 4]), cue: cues }, "sit-from"]));
       },
     },
-    { n: "meow at you", w: 6, where: ["desk", "perch"], line: "Willy meows at you.", run: (at) => done(at, sitting(at, 1.5, { look: "reader", say: [one(["mew", "mrrp?", "meow"]), 1200] })) },
-    { n: "chirp", w: 5, where: ["desk", "perch"], line: "Willy chirps.", run: (at) => done(at, sitting(at, 1.2, { look: "reader", say: [one(["brrp!", "prrp?"]), 900], twitch: true })) },
-    { n: "slow blink", w: 6, where: ["desk", "perch", "top"], line: "Willy gives you a slow blink.", run: (at) => done(at, sitting(at, 2.6, { look: "reader", blink: 1.3 })) },
+    { n: "meow at you", w: 6, where: ["desk", "perch", "seat"], line: "Willy meows at you.", run: (at) => done(at, sitting(at, 1.5, { look: "reader", say: [one(["mew", "mrrp?", "meow"]), 1200] })) },
+    { n: "chirp", w: 5, where: ["desk", "perch", "seat"], line: "Willy chirps.", run: (at) => done(at, sitting(at, 1.2, { look: "reader", say: [one(["brrp!", "prrp?"]), 900], twitch: true })) },
+    { n: "slow blink", w: 6, where: ["desk", "perch", "top", "seat"], line: "Willy gives you a slow blink.", run: (at) => done(at, sitting(at, 2.6, { look: "reader", blink: 1.3 })) },
     { n: "headbutt", w: 6, where: ["desk", "perch", "shelf"], line: "Willy headbutts your hand.", run: (at, c) => (!c.rest && fits(at, "pet") ? [cue(hold("pet", at), { look: "reader" }), idle(at, 0.3)] : null) },
     {
       n: "belly trap",
@@ -1178,7 +1243,7 @@ export function reactions({ w, P, M, SURF }) {
         return done(at, roll && [...roll, ...(fits(at, "swat-right") ? [cue(hold("swat-right", at), { look: "reader" })] : [])]);
       },
     },
-    { n: "ignore you", w: 5, where: ["desk", "perch", "shelf", "top"], line: "Willy ignores you.", run: (at, c) => (c.rest ? null : [idle(at, between([2, 3.5]), { look: "around" }), idle(at, 0.3, { look: null })]) },
+    { n: "ignore you", w: 5, where: ["desk", "perch", "shelf", "top", "seat"], line: "Willy ignores you.", run: (at, c) => (c.rest ? null : [idle(at, between([2, 3.5]), { look: "around" }), idle(at, 0.3, { look: null })]) },
     {
       // (he stops first, so the walk's first step does not jump from the pose he was caught in)
       n: "walk off",
@@ -1193,8 +1258,8 @@ export function reactions({ w, P, M, SURF }) {
     },
     { n: "pointed grooming", w: 5, where: ["desk", "perch"], line: "Willy grooms himself, pointedly.", run: (at) => done(at, settled(at, ["sit", { clip: "groom", s: between([3, 4.5]), cue: { look: "around" } }, "sit-from"])) },
     { n: "knead", w: 3, where: ["desk", "perch"], line: "Willy kneads.", run: (at, c) => (!c.rest && fits(at, "knead") ? [cue(stay("knead", at, between([2.5, 4])), { say: ["prr", 1500] })] : null) },
-    { n: "yawn", w: 4, where: ["desk", "perch", "shelf", "top"], line: "Willy yawns.", run: (at, c) => (!c.rest && fits(at, "yawn") ? [cue(hold("yawn", at), { say: ["*yawn*", 1300] })] : null) },
-    { n: "stare", w: 4, where: ["desk", "perch", "shelf", "top"], line: "Willy stares at you.", run: (at, c) => (c.rest ? null : [idle(at, between([2.5, 4]), { look: "reader" }), idle(at, 0.3, { look: null })]) },
+    { n: "yawn", w: 4, where: ["desk", "perch", "shelf", "top", "seat"], line: "Willy yawns.", run: (at, c) => (!c.rest && fits(at, "yawn") ? [cue(hold("yawn", at), { say: ["*yawn*", 1300] })] : null) },
+    { n: "stare", w: 4, where: ["desk", "perch", "shelf", "top", "seat"], line: "Willy stares at you.", run: (at, c) => (c.rest ? null : [idle(at, between([2.5, 4]), { look: "reader" }), idle(at, 0.3, { look: null })]) },
     { n: "sneeze", w: 3, where: ["desk", "perch", "shelf"], line: "Willy sneezes.", run: (at, c) => (!c.rest && fits(at, "shake") ? [cue(hold("shake", at), { say: ["tchi!", 900] })] : null) },
     {
       n: "rub and leave fur",

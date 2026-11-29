@@ -187,7 +187,7 @@ try:
 
     check(start("tie"), "the tie starts on the bench, apart from the chair")
     tb = b.js(f"({BOUNDS})(BENCH.group)")
-    check(0 <= tb[4] <= 8 and tb[5] <= 238 and 44 <= tb[1] - tb[0] <= 50, f"the tie hangs 230 down from the headrest's top (lifted 235 on the bench), its blade 46 wide ({[round(v) for v in tb]})")
+    check(0 <= tb[4] <= 8 and tb[5] <= 270 and 54 <= tb[1] - tb[0] <= 62, f"the tie hangs 262 down from the top of the armrest's pad (lifted 265 on the bench), its blade 58 wide ({[round(v) for v in tb]})")
     blade = b.js(f"""(() => {{ const at = {AT}; return at([0, -15, -150]); }})()""")
     check(blade[0] > 100 and blade[1] < 70 and blade[2] < 70, f"the tie is red ({blade})")
 

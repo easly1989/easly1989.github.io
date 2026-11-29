@@ -188,9 +188,27 @@ to a surface may go over another (`route()`, at most four surfaces). A jump over
 (`FAR`, `willy-paths.js`) keeps its feet above the desk until it is clear of its edge, and takes longer in
 the air (`airOf`); the desk is `under` (a slab below it that the feet of a jump may not enter, though a box
 as long as he is cannot say so). The chair is solid part by part, each with its own height. The action is
-`explore the floor`: now and then, from the desk, and back up a while after (`back to the desk`). The chair's
-seat is not one of his surfaces yet: the seat leaves room to sit in a handful of places, and its back and
-arms the rest.
+`explore the floor`: now and then, from the desk, and back up a while after (`back to the desk`).
+
+The chair's seat is his too (`seat`), and the chair is turned for it: 300 degrees clockwise from above (the CSS
+room has it at 28), facing the room's left and a little towards the reader, its back to the right wall, so that the
+seat shows and he is seen on it. The seat is what of it lies between the arms and in front of the back, 244 by 262 px
+in the chair's frame, a rectangle turned as the chair is: a surface may be one (`q`, its corners, with the box round
+it, `gl/room-api.js` `surfaceSeat`; `willy.js` `within`). It is `short`: there is room for him there sitting,
+lying or curled up, but not standing, stepping or getting down and up, so each of those is asked the room of his rest
+(`shortOf`, `willy-paths.js`), he pivots where he stands, a goal off the grid's straight steps is taken to within a
+cell, and the arms and the back, which are solid parts of the chair standing round the seat, are lax to him while he is
+on it (`past`: `willy.js`, `fits`) as they are to a jump onto it. A quarter turn would have left a square surface
+whole, which the planner likes better; at 28 it was a 212 px square, with a handful of places to sit. He gets up on it by
+the jumps `desk` to `seat` and `floor` to `seat`, and off by the same; the actions are `nap on the chair`, `sit on
+the chair` and `sharpen claws on the chair`, on his hind legs against the back (`SURF.seat.back`, the face of the lumbar
+pad, which his paws reach: the `claws` clip, made for it, was not used before). The seat and the fleece on the perch
+give under him while he sits, lies or sleeps there (`gl/give.js`): a dent, deepest under the middle of the room his
+pose takes, from a copy of the mesh's own shape, that comes as he settles and goes as he gets up, and `ROOM.sink`
+lets him down into it. Under reduced motion it is there from the first frame. The tie, which hung on the headrest, where it could not be believed to stay, is thrown over the
+near armrest now (the one nearer the reader), over its pad, the blade down the outer side and the narrow end
+down the inner: a ribbon of cloth that follows the pad (`gl/furniture.js` `tie`, `ribbon`), bowed across and rippled, in
+silk: repp ribs on the slant with a twill in them, a sheen, a clearcoat, and a knot.
 
 On the professional home he is the drawing peeking in (The professional home, above). He is on no
 other page: the playful pages have no cat.

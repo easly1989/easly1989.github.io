@@ -68,7 +68,7 @@ export const OBJECTS = {
   // the office chair, the tie that hangs on it, and the wire wastebasket (gl/furniture.js)
   chair: { label: "The chair", ground: 900, look: 3.1, build: (r) => import("./furniture.js").then((m) => m.chair(r)) },
   // the tie is its own thing: on the bench it hangs from its origin, the top of the headrest; the room puts it on the chair
-  tie: { label: "The tie", ground: 400, look: 7, hangs: 235, build: () => import("./furniture.js").then((m) => m.tie()) },
+  tie: { label: "The tie", ground: 400, look: 7, hangs: 265, build: (r) => import("./furniture.js").then((m) => m.tie(r)) },
   bin: { label: "The wastebasket", ground: 500, look: 3.2, build: (r) => import("./furniture.js").then((m) => m.bin(r)) },
   // the wall with its window, the sill and the cat's perch on its chains (gl/window.js: standing on the wall's face, window's middle at the origin);
   // the shelf, the plant and the radio with its projector (gl/shelf.js: standing on the right wall's face at the shelf's north end)

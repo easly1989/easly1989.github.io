@@ -116,9 +116,11 @@ try:
     check(b.js("document.querySelectorAll('canvas.willy, canvas.willy-low, canvas.willy-shadow').length") == 0, "he has no canvas of his own, no flat copy and no shadow canvas")
     check(b.js("document.querySelectorAll('canvas').length") == 1, "the page has the scene's one canvas")
     names = b.js("ROOM.surfaces.map((s) => s.name).join(',')")
-    check(names == "desk,perch,shelf,top,floor", f"his surfaces come from the scene: the desk, the cushion, the shelf, the computer's top and the floor ({names})")
-    now = b.js("(() => { const n = ROOMGL.willy.now(); return { clip: n.clip, z: n.z, perch: ROOMGL.willy.SURF.perch.z }; })()")
+    check(names == "desk,perch,shelf,top,floor,seat", f"his surfaces come from the scene: the desk, the cushion, the shelf, the computer's top, the floor and the chair's seat ({names})")
+    now = b.js("(() => { const n = ROOMGL.willy.now(); return { clip: n.clip, z: n.z, perch: ROOMGL.willy.SURF.perch.z, sink: ROOM.sink(n.x, n.y, n.z) }; })()")
     check(now["clip"].startswith("sleep") and now["z"] == now["perch"], f"he sleeps on the cushion ({now})")
+    # (the cushion gives under him from the first frame, with no easing: reduced motion shows no movement)
+    check(now["sink"] >= 8, f"and he lies in the dent the cushion has taken under him ({now['sink']:.1f} px)")
     # his surfaces' heights are the scene's own: the fleece's top, the shelf board's top, the computer's top with Cupid's letter on it
     tops = b.js("""(() => { const T = ROOMGL.THREE, O = ROOMGL.objects, top = (g, name) => { let m = null; g.traverse((o) => { if (!m && o.name === name) m = o; }); return new T.Box3().setFromObject(m).max.z; };
       const pc = new T.Box3().setFromObject(O.post).max.z;
@@ -191,7 +193,7 @@ try:
     seen = []
     for _ in range(24):
         time.sleep(1.2)
-        seen.append(b.js("(() => { const W = ROOMGL.willy, n = W.now(); return [n.x, n.y, n.z, n.clip, W.w.into(n.x, n.y, n.z, n.h, n.clip.replace(/-(air|from|to)$/, ''))]; })()"))
+        seen.append(b.js("(() => { const W = ROOMGL.willy, n = W.now(); return [n.x, n.y, n.z, n.clip, W.w.into(n.x, n.y, n.z, n.h, n.clip.replace(/-(air|from|to)$/, ''), null, n.z === W.SURF.seat.z ? ['seat'] : [])]; })()"))
     zs = b.js("[...new Set(ROOM.surfaces.map((s) => s.z).concat(ROOM.lows().map((l) => l.z)))]")
     moved = max(((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2) ** 0.5 for a in seen for c in seen)
     check(moved > 80, f"he moves about, {moved:.0f} px between where he was at most")
@@ -223,7 +225,8 @@ try:
       }
       return out; })()""")
     check(way["hops"][0] >= 3 and way["hops"][1] >= 3, f"there are ways down off the desk's front edge and back up ({way['hops']})")
-    check(way["down"] == "walk jump desk>floor walk" and way["up"] == "walk jump floor>desk walk", f"he can go from the desk to the floor and back ({way['down']}; {way['up']})")
+    # (down by the seat is a way too, desk to seat to floor, as up is, floor to seat to desk: the planner picks among them by their length)
+    check(way["down"] in ("walk jump desk>floor walk", "walk jump desk>seat walk jump seat>floor walk") and way["up"] in ("walk jump floor>desk walk", "walk jump floor>seat walk jump seat>desk walk"), f"he can go from the desk to the floor and back ({way['down']}; {way['up']})")
     check(way["under"] == 0, f"in those jumps his feet are never under the desk ({way['under']} samples)")
     # (on the floor, with motion: the action itself)
     floored = b.js("""(async () => { const W = ROOMGL.willy, w = W.w, out = { floor: 0, into: [], zs: [] };
@@ -242,6 +245,51 @@ try:
       return out; })()""")
     check(floored["floor"] >= 3, f"he explores the floor: {floored['floor']} samples on it")
     check(not floored["into"], f"and on it he keeps out of the chair, the wastebasket and the desk's legs (into: {floored['into'][:3]})")
+
+    # ---- the chair's seat: up onto it by a jump, to sit, sleep and sharpen his claws against the back; it gives under him as the cushion does ----
+    seat = b.js("""(async () => { const W = ROOMGL.willy, P = W.P, S = W.SURF.seat, out = { seat: [S.x0, S.y0, S.x1, S.y1, S.z], q: S.q, back: S.back, hops: [P.hops('desk', 'seat').length, P.hops('floor', 'seat').length, P.hops('seat', 'desk').length], route: null };
+      const kinds = (r) => r && r.map((l) => (l.walk ? 'walk' : 'jump ' + l.jump.a + '>' + l.jump.b)).join(' ');
+      for (let n = 0; n < 10 && !out.route; n++) {
+        const s = P.spot('desk', 'walk'), f = P.spot('seat', 'sit');
+        if (!s || !f) continue;
+        const r = await P.route({ surface: 'desk', x: s[0], y: s[1], heading: s[2] }, { surface: 'seat', x: f[0], y: f[1], heading: f[2] });
+        if (r) out.route = kinds(r);
+      }
+      return out; })()""")
+    check(seat["hops"][0] >= 1 and seat["hops"][1] >= 1 and seat["hops"][2] >= 1, f"there are jumps onto the seat from the desk and the floor, and off it to the desk ({seat['hops']})")
+    check(bool(seat["route"]) and seat["route"].endswith("jump desk>seat walk") or bool(seat["route"]) and seat["route"].endswith("jump floor>seat walk"), f"he can go from the desk onto the seat, straight or by the floor ({seat['route']})")
+    # (the seat is the chair's own, turned as it is: a rectangle of 244 by 262, between the arms and in front of the back, not a square left inside it)
+    edges = sorted(((a[0] - b_[0]) ** 2 + (a[1] - b_[1]) ** 2) ** 0.5 for a, b_ in zip(seat["q"], seat["q"][1:] + seat["q"][:1]))
+    check(len(seat["q"]) == 4 and abs(edges[0] - 244) <= 3 and abs(edges[3] - 262) <= 3, f"and its surface is the seat between its arms, turned as the chair is ({seat['q']}, edges {[round(e) for e in edges]})")
+    chair = b.js("""(async () => { const W = ROOMGL.willy, S = W.SURF.seat, o = { slept: null, sink: 0, dent: 0, rest: null, claws: null, into: [], out: null };
+      const wait = async (name, done, s) => { for (let t = 0; t < s; t++) { if (t % 6 === 0) W.act(name); await new Promise((r) => setTimeout(r, 1000)); const n = W.now(); if (Math.abs(n.z - S.z) < 0.5 && done(n)) return n; } return null; };
+      const top = () => { const g = ROOMGL.objects.chair.getObjectByName('seat').geometry.attributes.position; let m = 1e9; for (let i = 0; i < g.count; i++) if (Math.abs(g.getX(i)) < 100 && Math.abs(g.getY(i)) < 100 && g.getZ(i) > 8) m = Math.min(m, g.getZ(i)); return m; };
+      const flat = top();
+      const n = await wait('nap on the chair', (n) => n.clip === 'sleep-idle', 80);
+      if (n) {
+        o.slept = [Math.round(n.x), Math.round(n.y)];
+        o.in = (() => { const q = S.q; let pos = 0, neg = 0; q.forEach((u, i) => { const v = q[(i + 1) % 4], c = (v[0] - u[0]) * (n.y - u[1]) - (v[1] - u[1]) * (n.x - u[0]); c > 0 ? pos++ : neg++; }); return pos === 4 || neg === 4; })();
+        await new Promise((r) => setTimeout(r, 1500));
+        o.sink = ROOM.sink(n.x, n.y, n.z);
+        o.dent = flat - top();
+        o.into = W.w.into(n.x, n.y, n.z, n.h, 'sleep-idle', null, ['seat']);
+      }
+      const c = await wait('sharpen claws on the chair', (n) => n.clip === 'claws', 80);
+      if (c) {
+        await new Promise((r) => setTimeout(r, 1200));
+        const m = W.now(), r = (S.back.heading * Math.PI) / 180, d = (S.back.x - m.x) * Math.cos(r) - (S.back.y - m.y) * Math.sin(r);
+        o.claws = { facing: Math.round(((m.h - S.back.heading + 540) % 360) - 180), reach: Math.round(d), clip: m.clip };
+      }
+      return o; })()""")
+    check(chair["slept"] is not None and chair["in"], f"he gets up on the chair to sleep, by a jump, and where he lies is on the seat ({chair['slept']})")
+    check(chair["sink"] >= 8 and chair["dent"] >= 8, f"the seat gives under him asleep: he is let down {chair['sink']:.1f} px and it is dented {chair['dent']:.1f} px")
+    check(not chair["into"], f"asleep, he is in nothing solid ({chair['into']})")
+    check(chair["claws"] is not None and abs(chair["claws"]["facing"]) <= 15 and 110 <= chair["claws"]["reach"] <= 160, f"he stands up against the back to sharpen his claws, facing it, a paw's reach from it ({chair['claws']})")
+    # (and it comes back up when he has gone)
+    b.js("ROOMGL.willy.act('back to the desk')")
+    until(b, "ROOMGL.willy.now().z === 0", 90)
+    time.sleep(1.5)
+    check(b.js("(() => { const g = ROOMGL.objects.chair.getObjectByName('seat').geometry.attributes.position; let m = 1e9; for (let i = 0; i < g.count; i++) if (Math.abs(g.getX(i)) < 100 && Math.abs(g.getY(i)) < 100 && g.getZ(i) > 8) m = Math.min(m, g.getZ(i)); return m; })()") >= 31.9, "and the seat is back as it was once he is up and gone")
     errors = [m for m in b.js("(window.__log || [])") or [] if not m.startswith("warn")]
     check(not errors, f"nothing went wrong ({errors[:2]})")
 finally:

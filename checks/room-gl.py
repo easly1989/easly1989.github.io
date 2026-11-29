@@ -41,8 +41,9 @@ ITEMS = {
     "window bottom right": (".on-wall.window > .window", (600, 380, 0), "window", (300, -2, 280)),
     "plant pot top": (".plant", (28, 28, 58), "shelf", (-52, -38, 228)),
     "radio top": (".radio", (42, 105, 120), "shelf", (-54, -585, 290)),
-    "chair seat": (".chair", (170, 145, -260), "chair", (0, 15, 300)),
-    "chair headrest top": (".chair", (170, 297, 460), "chair", (0, -137, 1020)),
+    # (the chair stands where the CSS room has it, on the floor, but is turned a quarter again so that its seat shows: its foot, the one point that does
+    # not move when it turns)
+    "chair foot": (".chair", (170, 160, -560), "chair", (0, 0, 0)),
     "wastebasket rim": (".wastebasket", (0, 0, 200), "bin", (0, 0, 200)),
     # the books' covers: their top corners (the CSS element's local z is 0 at its top)
     "ledger nw": (".ledger", (0, 0, 0), "ledger", (-125, 165, 30)),
@@ -141,9 +142,13 @@ try:
         itn = b.js(NEWITEMS)
         itw = max(((abs(itn[k][0] - old[(w, h, "items")][k][0]) ** 2 + abs(itn[k][1] - old[(w, h, "items")][k][1]) ** 2) ** 0.5, k) for k in ITEMS)
         check(itw[0] <= 1.5, f"{w} x {h}: the window, the shelf, the plant, the radio, the chair, the wastebasket, the two books and the mug, jar, camera, pager, cards, post, neon name, poster, navigation, switch, box and socket are where the CSS room has them (the worst, {itw[1]}, {itw[0]:.2f} px off)")
-        # the tie hangs on the chair's headrest where it stands: its origin is at (-70, -137, 1019) of the chair's frame
-        tie_off = b.js("(() => { const O = ROOMGL.objects, p = O.chair.localToWorld(new ROOMGL.THREE.Vector3(-70, -137, 1019)); return Math.hypot(p.x - O.tie.position.x, p.y - O.tie.position.y, p.z - O.tie.position.z) + Math.abs(O.tie.rotation.z - O.chair.rotation.z); })()")
-        check(tie_off < 0.01, f"{w} x {h}: the tie is on the chair's headrest, turned as the chair is ({tie_off:.4f} off)")
+        # the chair is turned 300 degrees clockwise from above (the CSS room's is 28): facing the room's left and a little towards the reader, its seat showing
+        turn = b.js("ROOMGL.objects.chair.rotation.z * 180 / Math.PI")
+        check(abs(turn + 300) < 0.01, f"{w} x {h}: the chair is turned 300 degrees clockwise, for its seat to show ({turn:.2f})")
+        # the tie is thrown over the chair's near armrest where it stands: its origin is at (-155, 25, 472.5) of the chair's frame, and it is turned as the chair is
+        # and a quarter back, to hang on the outer side of the arm
+        tie_off = b.js("(() => { const O = ROOMGL.objects, p = O.chair.localToWorld(new ROOMGL.THREE.Vector3(-155, 25, 472.5)); return Math.hypot(p.x - O.tie.position.x, p.y - O.tie.position.y, p.z - O.tie.position.z) + Math.abs(O.tie.rotation.z - O.chair.rotation.z + Math.PI / 2); })()")
+        check(tie_off < 0.01, f"{w} x {h}: the tie is thrown over the chair's near armrest, its blade on the outer side ({tie_off:.4f} off)")
         box = json.loads(b.js("localStorage.getItem('room-box')"))
         ob = old[(w, h, "box")]
         check(all(abs(box[k] - ob[k]) <= 1 for k in ("w", "h", "dw", "dh")), f"{w} x {h}: the box it keeps for the head is the CSS room's ({box} against {ob})")

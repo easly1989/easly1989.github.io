@@ -161,12 +161,13 @@ of motion that forgets it measures a room in which Willy only sleeps.
 - `willy-gl.py` — Willy in the scene (#169, `?roomgl&willy`): no canvas of his own (the page's one canvas
   is the scene's); the computer hides him where it stands in front of him (not one px of him changed
   in its outline), he covers it where he stands in front; his shadow darkens the desk and nothing
-  lightens; his surfaces are the scene's (desk, cushion, shelf, the computer's top, the floor); under reduced
-  motion he sleeps on the cushion and his button, labelled, is round where he lies, last in the Tab
+  lightens; his surfaces are the scene's (desk, cushion, shelf, the computer's top, the floor, the chair's seat); under reduced
+  motion he sleeps on the cushion, in the dent it has taken, and his button, labelled, is round where he lies, last in the Tab
   order, and Enter on him is answered by the live line; with motion he moves about, is always on
   a surface or over a low thing, and never goes into anything solid (the outlines of the scene's own
   things); he goes from the desk to the floor and back by jumps whose feet never go under the desk, and
-  explores the floor keeping out of the chair, the wastebasket and the legs. The toys, what falls, the plant, the old computer's keyboard and sounds, the objects that
+  explores the floor keeping out of the chair, the wastebasket and the legs; he gets up on the chair's seat by a jump, sleeps on it
+  (it gives under him and comes back up once he has gone), and stands against the back to sharpen his claws, facing it, a paw's reach from it. The toys, what falls, the plant, the old computer's keyboard and sounds, the objects that
   are links and "never flips" on a clock of 1/60 s a frame are not yet in the scene: their checks
   (`willy-toys.py`, `willy-fall.py`, `willy-push.py`, `willy-plant.py`, `willy-prop-actions.py`,
   `willy-fly.py`, `willy-way.py`, `willy-props.py`, `willy-sound.py`, `willy-flips.py`, `willy-box.py`)

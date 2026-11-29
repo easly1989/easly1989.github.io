@@ -55,12 +55,18 @@ export function arc(j, f) {
   return [b(0), b(1), b(2), j.h0 + norm(j.h1 - j.h0) * f];
 }
 
+// On a short surface, a chair's seat, that has room for him sitting, lying or curled up but not standing, stepping or getting down and up: each of those is asked
+// the room the cat takes at rest, his tail hanging over its edge as a cat's does
+const SHORT = { walk: "sit-idle", idle: "sit-idle", turn: "sit-idle", "jump-up": "sit-idle", "jump-land": "sit-idle", sit: "sit-idle", "sit-from": "sit-idle", lie: "loaf", "lie-from": "loaf", sleep: "sleep-idle", wake: "sleep-idle" };
+export const shortOf = (s, clip) => (s.short && SHORT[clip]) || clip;
+
 export function planner({ surfaces, jumps, fits }) {
   const named = Object.fromEntries(surfaces.map((s) => [s.name, s]));
   // what fits() said, by surface and clip, at each whole px and degree (a number for a key: a
   // string, built on every ask, cost more than most of what fits() does)
   const memo = {};
   const fit = (s, x, y, h, clip) => {
+    clip = shortOf(s, clip);
     const m = ((memo[s.name] ??= {})[clip] ??= new Map());
     const k = ((Math.round(x) + 8192) * 16384 + Math.round(y) + 8192) * 360 + ((Math.round(h) % 360) + 360) % 360;
     let r = m.get(k);
@@ -81,6 +87,8 @@ export function planner({ surfaces, jumps, fits }) {
   // whether he can turn on the spot from one heading to another, the short way round, in the
   // room a turn takes ("turn" to fits: his paws step out as he goes round)
   function turn(s, p, h0, h1) {
+    // (on a short surface, a seat, he pivots about where he stands, and is asked the room of his rest where he stands or ends, not of the turn: the walk's own checks)
+    if (s.short) return true;
     const d = norm(h1 - h0),
       n = Math.ceil(Math.abs(d) / 5);
     for (let i = 0; i <= n; i++) if (!fit(s, p[0], p[1], h0 + (d * i) / n, "turn")) return false;
@@ -157,6 +165,9 @@ export function planner({ surfaces, jumps, fits }) {
       }
       return settled.has(k) ? far.get(k) : Infinity;
     }
+    // (on a short surface, where he can only move along a line or two, a goal on a cell the grid's straight steps skip, a step in two, is as good as reached from a cell
+    // next to it: the last of the way is taken straight, if it can be)
+    const slack = s.short ? 1.5 : 0;
     const open = [{ i: 0, j: 0, d: d0, g: 0, f: 0 }];
     const best = new Map([[key(0, 0, d0), 0]]);
     const back = new Map();
@@ -175,7 +186,7 @@ export function planner({ surfaces, jumps, fits }) {
       }
       const c = pop(open);
       if (c.g > best.get(key(c.i, c.j, c.d))) continue;
-      if (c.i === gi && c.j === gj && (gd == null || c.d === gd)) {
+      if (((c.i === gi && c.j === gj) || Math.hypot(c.i - gi, c.j - gj) <= slack) && (gd == null || c.d === gd)) {
         // pulled straight, or as the grid went, from the way he faces (the grid's first heading
         // is the nearest to it); or, if he cannot take that as the room walks him, no way
         const grid = trace(back, c, at, key);
@@ -321,7 +332,7 @@ export function planner({ surfaces, jumps, fits }) {
     // it, so there he fits walking; crouched to go or stretched to land, he may reach out over
     // its edge, into the air, but into nothing solid
     if (!fit(A, j.from[0], j.from[1], j.h0, up ? "walk" : "idle") || !fit(B, j.to[0], j.to[1], j.h1, up ? "idle" : "walk")) return false;
-    if (!fits(j.from[0], j.from[1], A.z, j.h0, "jump-up") || !fits(j.to[0], j.to[1], B.z, j.h1, "jump-land")) return false;
+    if (!fits(j.from[0], j.from[1], A.z, j.h0, shortOf(A, "jump-up")) || !fits(j.to[0], j.to[1], B.z, j.h1, shortOf(B, "jump-land"))) return false;
     // in between, clear air, sampled, but the edges of the two surfaces, which he clears; and he is not under a surface that is solid below (a desk), the
     // point he leaps from being his feet, which the box he fits in is not fine enough to say
     for (let f = 0.05; f < 0.96; f += 0.05) {

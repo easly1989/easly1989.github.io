@@ -53,6 +53,20 @@ async function live() {
   const free = (to) => fits(to, "walk") && [...Array(16).keys()].every((i) => fits({ ...to, heading: i * 22.5 }, "turn"));
   const between = ([a, b]) => a + Math.random() * (b - a);
 
+  // What gives under him: the fleece on the perch and the chair's seat (gl/give.js). ROOM.sink is what willy.js asks, to let him down into the dent.
+  const { giver } = await import("./gl/give.js");
+  const fleece = GL.objects.window?.getObjectByName("fleece"),
+    seat = GL.objects.chair?.getObjectByName("seat");
+  const give = giver(
+    [
+      ...(fleece ? [{ mesh: fleece, z: () => SURF.perch.z, depth: 9, from: 6, to: 22 }] : []),
+      ...(seat && SURF.seat ? [{ mesh: seat, z: () => SURF.seat.z, depth: 12, from: 12, to: 30 }] : []),
+    ],
+    w.size,
+    (x, y) => [x + 640, 440 - y],
+  );
+  ROOM.sink = give.sink;
+
   // The live line: one polite line, a few words a time, for what concerns the reader and no more.
   // Cleared first, so that the same words twice still speak; at most one in a second and a half.
   const voice = document.createElement("div");
@@ -175,6 +189,7 @@ async function live() {
     if (!bed) throw new Error("no room on the cushion");
     let now = M.hold("sleep-idle", bed, "perch").at(0);
     const draw = () => {
+      give.update(now, 0, true);
       M.pose(now);
       w.draw(0);
       track();
@@ -516,6 +531,7 @@ async function live() {
     if (blend) blend.at ??= time;
     const k = blend ? Math.min(1, (time - blend.at) / 1000 / FADE) : 1;
     const key = [p.x, p.y, p.z, p.h, p.clip, p.time, k].map((v) => (typeof v === "number" ? v.toFixed(2) : v)).join();
+    if (give.update(p, dt)) GL.redraw();
     if (key !== drawn) {
       M.pose(p, blend && blend.from, k);
       w.draw(0);
