@@ -53,6 +53,19 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     l.shadow.normalBias = 1.5;
     scene.add(l, l.target);
     lamps.window = l;
+    // the sky's own light, diffuse, from the same place: a wider cone, shadowed very softly (the frame and the mullions hardly show), so that where the sun's
+    // beam is none (a sky all cloud, fog, rain, snow, a storm) the daylight still comes in through the window, faintly, and falls on the sill and the desk by it
+    const d = new THREE.SpotLight(0xffffff, 0, 0, (20 * Math.PI) / 180, 1, 0);
+    d.position.copy(from);
+    d.target.position.copy(mid);
+    d.castShadow = true;
+    d.shadow.mapSize.set(1024, 1024);
+    Object.assign(d.shadow.camera, { near: 600, far: 3600 });
+    d.shadow.bias = -0.0004;
+    d.shadow.normalBias = 1.5;
+    d.shadow.radius = 16;
+    scene.add(d, d.target);
+    lamps.skylight = d;
   }
   // ---- the neon's wash on the wall round the sign and the navigation: a point light in front of each tube's board, in its colour
   const neon = (obj, at, color) => {
@@ -249,6 +262,9 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     lamps.window.intensity = Math.PI * G * ((dark ? WIN_OFF : WIN_ON) * w.power + 0.7 * bolt);
     hemi.intensity *= 1 + 0.25 * bolt;
     lamps.window.shadow.radius = 4 + 8 * out.soft; // (softer under cloud)
+    // the daylight that comes in where the beam does not: by the daylight there is (fill) and as much as the beam lacks
+    lamps.skylight.color.set("#e8f0ff");
+    lamps.skylight.intensity = Math.PI * G * (dark ? 0.5 : 0.32) * fill * (1 - out.beam);
     win.set({ day: out.day, look: light.look(), wind: !!light.weather && light.weather.wind >= 25 }, now, reduced());
     // the neon: its tubes lit, out between the flickers of its strike (the name's, each word's); its wash only in the dark, where it is the light of the room.
     // The name's tubes and halos are stronger then; the navigation's, which are small letters to read, are not, and their halos are softer
