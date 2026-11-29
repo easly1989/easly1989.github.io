@@ -275,6 +275,8 @@ async function start() {
     await scatter(objects, scene, renderer);
   }
   lights = lighting({ scene, rig, objects, light, reduced });
+  // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
+  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)
@@ -388,6 +390,17 @@ async function start() {
       ao = new GTAOPass(scene, cam, innerWidth, innerHeight);
       ao.output = GTAOPass.OUTPUT.Default;
       ao.updateGtaoMaterial({ radius: 60, distanceExponent: 1, thickness: 10, scale: 1, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
+      // (what only adds light, marked noAO by gl/lighting.js, is not seen by it)
+      const hide = ao._overrideVisibility.bind(ao);
+      ao._overrideVisibility = () => {
+        hide();
+        scene.traverse((o) => {
+          if (o.userData.noAO && o.visible) {
+            o.visible = false;
+            ao._visibilityCache.push(o);
+          }
+        });
+      };
       composer.addPass(ao);
     } catch (e) {
       console.warn("[room-gl] no ambient occlusion", e);
@@ -409,7 +422,7 @@ async function start() {
   const hooks = { before: [], after: [] };
   // (what moves in the light, the neon's strike, the screen's flicker, rain: a frame after a frame while it does)
   hooks.before.push(() => {
-    if (lights.tick(performance.now())) invalidate();
+    if (lights.tick(performance.now())) setTimeout(invalidate, 30); // (some thirty frames a second: it is only the weather, the screen's flicker, a strike)
   });
   function render() {
     for (const f of hooks.before) f();

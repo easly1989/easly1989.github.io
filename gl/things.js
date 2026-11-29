@@ -106,6 +106,7 @@ export async function pager(renderer) {
   const label = lying(106, 23, decal(tag), H + 0.1);
   label.position.set(0, 39 - 47 - 11.5, H + 0.1);
   group.add(label);
+  group.userData.lcd = lcd.material; // (its green letters glow more in the dark: gl/lighting.js)
   return { group, height: H };
 }
 

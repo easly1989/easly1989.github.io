@@ -3,7 +3,7 @@
 // the window and the light it lets in, what else gives light (the computer's screen, the radio's lamp, its projector), and the neon's colour and
 // strike. It draws nothing: gl/lighting.js does, and whoever listens (Willy, who lights himself by it) hears of every change.
 
-import { loadWeather, look, windowLight } from "./weather.js";
+import { loadWeather, forced, look, windowLight } from "./weather.js";
 
 const NEON = ["#ff4fa0", "#3fd2ff", "#7dff6a", "#ffb43f", "#b77dff", "#ff5a4e"];
 const STRIKE = 1100; // ms
@@ -22,10 +22,14 @@ export function createLight() {
     holds = [];
   const q = new URLSearchParams(location.search);
   let weather = loadWeather((w) => {
+    real = w;
+    if (pinned) return; // (one the panel forced stays)
     weather = w;
     sky();
     changed();
   });
+  let pinned = false,
+    real = weather; // (the real one, or the one forced in the address: what force(null) goes back to)
   // the light as the last load left it; none left, and motion allowed, is the first load of a visit: dark until the switch clicks on
   let was = null;
   try {
@@ -66,7 +70,7 @@ export function createLight() {
     dawn,
     hue: 0,
     struck: -1e9, // (when the neon last struck, performance.now())
-    sources: { screen: q.get("pc") === "1", radio: q.get("radio") === "1", projector: false },
+    sources: { screen: q.get("pc") === "1", radio: q.get("radio") === "1", projector: q.get("radio") === "1" }, // (the projector plays with the radio)
     at: { screen: [0, 0, 0], radio: [0, 0, 0], projector: [0, 0, 0] }, // (in the CSS room's px, set by whoever builds them: gl/lighting.js)
     get weather() {
       return weather;
@@ -94,11 +98,31 @@ export function createLight() {
       show();
       changed();
     },
-    // the computer's screen, the radio's lamp, its projector: on or off
+    // the computer's screen, the radio's lamp, its projector: on or off (the projector with the radio: its lens uncapped, as the CSS room has it)
     source(name, on) {
-      if (light.sources[name] === !!on) return;
+      if (light.sources[name] === !!on && (name !== "radio" || light.sources.projector === !!on)) return;
       light.sources[name] = !!on;
+      if (name === "radio") light.sources.projector = !!on;
       changed();
+    },
+    // the weather as one of the forced looks ("rain-night"), a wind or not; none: the real one again (the debug panel's)
+    force(name, wind = false) {
+      pinned = !!name;
+      weather = name ? forced(name, wind) : real;
+      sky();
+      changed();
+    },
+    // the words the projector throws: the radio's track and its author, when the radio is in the scene
+    track: { title: "Now playing", author: "Station and track" },
+    // the camera's flash: a white light that is gone in a third of a second
+    flashAt: -1e9,
+    flash() {
+      light.flashAt = performance.now();
+      changed();
+    },
+    flashK(now = performance.now()) {
+      const u = (now - light.flashAt) / 350;
+      return u >= 0 && u < 1 ? (1 - u) ** 2 : 0;
     },
     // each source as it is now, as the CSS room's lights() gives them: where (in its px), its colour, how strong (0 when off), how far it reaches
     // (0, everywhere); Willy lights himself by them

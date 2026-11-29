@@ -11,6 +11,9 @@ for (const [name, code, cloud, precip] of [["clear", 0, 0, 0], ["partly", 2, 50,
   FORCE[name + "-night"] = { day: false, code, cloud, precip, wind: 6, temp: name === "snow" ? -3 : 11 };
 }
 const KEPT = 1; // (the shape of what is kept: a new one is never read back as the old)
+// the forced looks' names, and one of them as a state (the debug panel's: a wind or not)
+export const LOOKS = Object.keys(FORCE);
+export const forced = (name, wind = false) => ({ ...FORCE[name], ...(wind ? { wind: 45 } : null) });
 
 // the answer now, if there is one already (forced, or kept for 15 minutes, a failure for one); otherwise null, and `then(w)` is called if
 // the request brings one. Until then, or if it never does, the window is as it always was.

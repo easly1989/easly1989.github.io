@@ -86,8 +86,16 @@ window's sky, its weather's clouds, fog, rain, snow and storm are planes painted
 `outside.set`). The dark of the first load is the canvas drawn with the lights down, with a picture of the room lit
 over it that CSS (`gl-dawn`, index.html) keeps hidden for 4 s and then shows: if nothing runs, it ends lit on its
 own, as the CSS room's did. Under reduced motion there is no first-load dark, the screen holds steady, and what
-falls and the storm's flash are still. Not yet in the scene: the projector's words on the wall, the screen's own
-picture, a click on the switch (the link layer, #171); the CSS room's copy of the weather goes with it (#175).
+falls and the storm's flash are still; otherwise the weather never stops: rain and snow fall, the clouds drift, a storm
+flashes every few seconds, the fog breathes (the frames go on at some thirty a second while it does). The other
+sources are lights too: the radio's projector (a beam to the right wall and the words and a wave there, with a spot on
+what is in the way; the words are a placeholder until the radio is in the scene, `light.track`), the pager's screen
+(its letters glow in the dark) and the camera's flash (`light.flash()`). What only adds light (the halos, the beam,
+the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
+room in its shape. `gl/debug.js` is a panel of buttons for all of it (the light, the weather by look and by day or
+night, the sources, the strike, the flash, the first load's dark again), in the scene while it is rebuilt: the checks'
+browsers set `room-debug` to 0 (cdp.py), which keeps it away. Not yet in the scene: the screen's own picture, a click
+on the switch (the link layer, #171); the CSS room's copy of the weather goes with it (#175).
 
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
 first frame (`#room-ready` holds it), and framed to the window: it scales until every link and

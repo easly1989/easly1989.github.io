@@ -255,16 +255,19 @@ export async function windowSet(renderer) {
       L[name].tex.needsUpdate = true;
     }
   };
-  // the sky as the light has it: { day, look, wind }; `now` is when it came (what falls runs from then, and a storm flashes once, 1.5 s after)
+  // the sky as the light has it: { day, look, wind }; `still` (reduced motion) holds all of it. The CSS room's weather ran a few seconds and held still;
+  // here it goes on: what falls keeps falling (a tile down in each round), the clouds drift to and fro (faster in a wind), a storm flashes every few seconds,
+  // the fog breathes.
+  const rnd = () => Math.random();
   const out = {
-    until: 0, // (what moves is drawn each frame till then, performance.now())
+    moving: false, // (whether anything is moving: the frames go on while it is)
     set(next, now = performance.now(), still = false) {
       driven = true;
       const was = st;
       st = { ...next, still };
       if (was.day === st.day && was.look === st.look && was.wind === st.wind && was.still === st.still) return;
       sayAll();
-      // what falls: a tile of drops for rain and storm, of flakes for snow, running a few rounds and then still: 9 of 0.45 s, 2 of 3 s
+      // what falls: a tile of drops for rain and storm, of flakes for snow
       const kind = st.look === "rain" || st.look === "storm" ? "rain" : st.look === "snow" ? "snow" : null;
       if (fall.mesh) {
         group.remove(fall.mesh);
@@ -282,30 +285,33 @@ export async function windowSet(renderer) {
         fallTex.needsUpdate = true;
         fall.mesh = plane(16.4, fall.material, INNER.w + 2 * OVER, INNER.h + 2 * OVER, Math.tan(((st.wind ? 18 : 6) * Math.PI) / 180));
         group.add(fall.mesh);
-        fall.at = now;
-        fall.span = kind === "rain" ? 4050 : 6000;
         fall.each = kind === "rain" ? 450 : 3000;
-        fall.still = still;
       }
-      this.stormAt = st.look === "storm" ? now : -1;
-      this.until = Math.max(kind && !still ? now + fall.span : 0, st.look === "storm" && !still ? now + 2300 : 0);
+      this.began = now;
+      this.flashAt = st.look === "storm" ? now + 1500 : -1;
+      this.moving = !still && (!!kind || st.look === "storm" || st.look === "fog" || ["partly", "overcast", "rain", "snow", "storm"].includes(st.look));
       this.tick(now);
     },
-    // what moves, at `now`: what falls, a storm's one flash
+    // what moves, at `now`; true while anything does
     tick(now) {
-      if (fall.mesh) {
-        const t = fall.still ? 0 : Math.min(fall.span, now - fall.at);
-        fallTex.offset.y = (t / fall.each) % 1; // (a tile down in each round, so that the last one ends where it began)
-        fallTex.offset.x = 0;
-      }
-      // brighter by half at 30% of 0.7 s, after 1.5 s: ease-out between its keyframes
+      const t = st.still ? 0 : now - this.began;
+      if (fall.mesh) fallTex.offset.y = (t / fall.each) % 1;
+      // the clouds drift 20 px to and fro in 40 s (in a wind, 40 px in 16 s)
+      planes.clouds.position.x = st.wind ? 40 * Math.sin(t / 2546) : 20 * Math.sin(t / 6366);
+      // the fog thickens and thins
+      L.front.material.opacity = st.look === "fog" ? 0.88 + 0.12 * Math.sin(t / 2200) : 1;
+      // the storm's flash: brighter by half at 30% of 0.7 s, ease-out between its keyframes; the next after 3 to 8 s
       let b = 1;
-      if (this.stormAt >= 0 && !fall.still) {
-        const u = (now - this.stormAt - 1500) / 700;
-        if (u > 0 && u < 1) b = 1 + 0.5 * (u < 0.3 ? 1 - (1 - u / 0.3) ** 2 : 1 - (1 - (1 - u) / 0.7) ** 2);
+      if (this.flashAt >= 0 && !st.still) {
+        let u = (now - this.flashAt) / 700;
+        if (u >= 1) {
+          this.flashAt = now + 3000 + 5000 * rnd();
+          u = 0;
+        }
+        if (u > 0) b = 1 + 0.5 * (u < 0.3 ? 1 - (1 - u / 0.3) ** 2 : 1 - (1 - (1 - u) / 0.7) ** 2);
       }
       L.sky.material.color.setScalar(b);
-      return now < this.until;
+      return this.moving;
     },
   };
   group.userData.outside = out;
