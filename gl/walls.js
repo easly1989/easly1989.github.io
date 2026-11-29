@@ -188,9 +188,6 @@ export async function nav(renderer) {
   const words = LINKS.map(([t, x, w, c]) => ({ x, c, lay: layout(t, w, CAP) }));
   const face = await paint(renderer, W, H, (g) => board(g, W, H, 14, 2), { k: 4 });
   const GL = 40;
-  const halo = await paint(renderer, W + 2 * GL, H + 2 * GL, (g) => {
-    for (const w of words) haloStrokes(g, 2, w.lay, { x: GL + w.x, y: GL + BASE }, w.c, sh, 3.6);
-  }, { k: 2 });
   const plate = mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: face, transparent: true, roughness: 0.25 }), { cast: false });
   plate.position.z = 3.1;
   inner.add(plate);
@@ -205,11 +202,17 @@ export async function nav(renderer) {
     inner.add(tg);
     lit.push(tg);
   }
-  const glow = mesh(new THREE.PlaneGeometry(W + 2 * GL, H + 2 * GL), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }), { cast: false, receive: false });
-  glow.position.z = 3.4;
-  inner.add(glow);
+  // each word's glow a plane of its own, so that one word can strike alone
+  const halos = [];
+  for (const w of words) {
+    const halo = await paint(renderer, W + 2 * GL, H + 2 * GL, (g) => haloStrokes(g, 2, w.lay, { x: GL + w.x, y: GL + BASE }, w.c, sh, 3.6), { k: 2 });
+    const glow = mesh(new THREE.PlaneGeometry(W + 2 * GL, H + 2 * GL), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }), { cast: false, receive: false });
+    glow.position.z = 3.4;
+    inner.add(glow);
+    halos.push(glow);
+  }
   const group = onRight(inner);
-  group.userData.glows = { halos: [glow], tubes: lit };
+  group.userData.glows = { halos, tubes: lit, words: LINKS.map(([, x, w]) => [x, w]) }; // (a halo and a tube for each word, and where each is on the board)
   return { group, height: H };
 }
 

@@ -92,7 +92,8 @@ export function debugPanel(light) {
   const r5 = row("What gives light");
   for (const [label, name] of [["Computer screen", "screen"], ["Radio + projector", "radio"]]) button(r5, label, () => light.source(name, !light.sources[name]), () => light.sources[name]);
   button(r5, "Cap the projector's lens", () => light.source("projector", !light.sources.projector), () => light.sources.radio && !light.sources.projector);
-  button(r5, "Neon strike", () => light.strike(true));
+  button(r5, "Neon strike (all, new colour)", () => light.strike(true));
+  for (const [i, w] of ["Projects", "About", "Donate", "GitHub"].entries()) button(r5, "Strike " + w, () => light.strike(false, i + 1));
   button(r5, "Camera flash", () => light.flash());
   // (it hears of every change, so that what a click does elsewhere shows here too)
   function sync() {

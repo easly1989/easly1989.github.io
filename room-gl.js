@@ -275,6 +275,22 @@ async function start() {
     await scatter(objects, scene, renderer);
   }
   lights = lighting({ scene, rig, objects, light, reduced });
+  // A click on a neon strikes it: the name's changes its colour and strikes all the neon, a word of the navigation strikes alone (its link, #171, comes with the
+  // link layer). What is under the pointer is what the scene's own picking says.
+  {
+    const ray = new THREE.Raycaster(),
+      ndc = new THREE.Vector2();
+    canvas.addEventListener("pointerup", (e) => {
+      ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+      ray.setFromCamera(ndc, cam);
+      const hit = ray.intersectObjects([objects.sign, objects.nav], true)[0];
+      if (!hit) return;
+      if (objects.sign.getObjectById(hit.object.id)) return light.strike(true);
+      const x = objects.nav.worldToLocal(hit.point.clone()).x + 350; // (px from the board's left)
+      const i = objects.nav.userData.glows.words.findIndex(([from, w]) => x > from - 12 && x < from + w + 12);
+      if (i >= 0) light.strike(false, i + 1);
+    });
+  }
   // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
   if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light));
   light.onChange(() => {

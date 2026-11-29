@@ -88,9 +88,14 @@ over it that CSS (`gl-dawn`, index.html) keeps hidden for 4 s and then shows: if
 own, as the CSS room's did. Under reduced motion there is no first-load dark, the screen holds steady, and what
 falls and the storm's flash are still; otherwise the weather never stops: rain and snow fall, the clouds drift, a storm
 flashes every few seconds, the fog breathes (the frames go on at some thirty a second while it does). The other
-sources are lights too: the radio's projector (a beam to the right wall and the words and a wave there, with a spot on
-what is in the way; the words are a placeholder until the radio is in the scene, `light.track`), the pager's screen
-(its letters glow in the dark) and the camera's flash (`light.flash()`). What only adds light (the halos, the beam,
+sources are lights too: the radio's lamp, a bulb behind the tuning dial that lights that cream rectangle with its ticks and
+its red needle (the dial's emissive map, `gl/shelf.js`), the radio's projector (a soft cone from its lens, wherever it is
+while it turns and comes out, so its light comes on only once the lens is in place, to a pool on the right wall with the
+words and a wave in it, and a spot on what is in the way; the words are a placeholder until the radio is in the scene,
+`light.track`), the computer's screen (a spot at the keyboard and a glow on its own case), the pager's screen (bright
+letters, little light) and the camera's flash (`light.flash()`). A click on a neon strikes it (room-gl.js): the name
+changes colour and all the neon strikes, a word of the navigation strikes alone (`light.strike(change, which)`); the
+navigation's words are fainter than the name, to be read. What only adds light (the halos, the beam,
 the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
 room in its shape. `gl/debug.js` is a panel of buttons for all of it (the light, the weather by look and by day or
 night, the sources, the strike, the flash, the first load's dark again), in the scene while it is rebuilt: the checks'

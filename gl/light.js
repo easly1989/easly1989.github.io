@@ -69,7 +69,7 @@ export function createLight() {
     on: !dawn && was !== "off",
     dawn,
     hue: 0,
-    struck: -1e9, // (when the neon last struck, performance.now())
+    struck: [-1e9, -1e9, -1e9, -1e9, -1e9], // (when each tube last struck, performance.now(): the name, then the navigation's four words)
     sources: { screen: q.get("pc") === "1", radio: q.get("radio") === "1", projector: q.get("radio") === "1" }, // (the projector plays with the radio)
     at: { screen: [0, 0, 0], radio: [0, 0, 0], projector: [0, 0, 0] }, // (in the CSS room's px, set by whoever builds them: gl/lighting.js)
     get weather() {
@@ -154,20 +154,23 @@ export function createLight() {
     get neon() {
       return NEON[light.hue];
     },
-    tube(now = performance.now()) {
-      const u = (now - light.struck) / STRIKE;
+    // how lit tube i is (0 the name, 1 to 4 the navigation's words): out while it strikes, between its flickers
+    tube(i = 0, now = performance.now()) {
+      const u = (now - light.struck[i]) / STRIKE;
       return u >= 0 && u < 1 && OUT.some(([a, b]) => u >= a && u < b) ? 0 : 1;
     },
-    striking: (now = performance.now()) => now - light.struck < STRIKE,
-    // the tube flickers out and back, in its next colour when asked; under reduced motion the colour just changes
-    strike(change, now = performance.now()) {
-      if (light.striking(now)) return;
+    striking: (now = performance.now()) => light.struck.some((t) => now - t < STRIKE),
+    // a tube flickers out and back: all of them (the name, the navigation) or one, the navigation's word `which` (1 to 4); the name's colour changes when asked
+    // (the neon colour is the name's: the words keep their own); under reduced motion the colour just changes
+    strike(change, which = null, now = performance.now()) {
+      const all = which === null;
+      if (all ? light.striking(now) : now - light.struck[which] < STRIKE) return;
       const next = () => {
         if (change) light.hue = (light.hue + 1) % NEON.length;
         changed();
       };
       if (reduced()) return next();
-      light.struck = now;
+      for (let i = 0; i < light.struck.length; i++) if (all || i === which) light.struck[i] = now;
       changed();
       setTimeout(next, 420);
       for (const [a, b] of OUT) for (const p of [a, b]) setTimeout(changed, p * STRIKE);
@@ -178,7 +181,7 @@ export function createLight() {
       show();
       if (!light.dawn) return;
       const at = performance.now();
-      light.strike(false, at);
+      light.strike(false, null, at);
       const end = () => light.dawn && light.set(true);
       setTimeout(end, 4000);
       // (a hold taken while it waits is waited for too: Willy takes his as he loads)
