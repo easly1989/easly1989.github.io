@@ -183,6 +183,37 @@ export function roomApi({ objects, project }) {
   if (pc) SURFACES.push((caseTop = surfaceTop()));
   // the floor is his too
   SURFACES.push({ name: "floor", z: FLOOR, ...FLOOR_AREA });
+  // and the chair's seat: what of it lies between its arms and in front of its back (in the chair's frame 244 across and 262 deep: the cloth's edge, the piping and
+  // the arms are outside it), as a rectangle turned as the chair is, `q` its corners, and the box round it for the places a surface is looked for in. The arms
+  // and the back, which he does not meet on it, are lax to him there.
+  let seatTop = null;
+  const surfaceSeat = () => {
+    const g = objects.chair,
+      seat = g.getObjectByName("seat");
+    if (!seat) return null;
+    g.updateMatrixWorld(true);
+    const m = measure(g, [seat]);
+    const q = [[-122, -112], [122, -112], [122, 150], [-122, 150]].map(([x, y]) => {
+      const p = g.localToWorld(new THREE.Vector3(x, y, 0));
+      return stage(p.x, p.y).map(Math.round);
+    });
+    const xs = q.map((p) => p[0]),
+      ys = q.map((p) => p[1]);
+    return { name: "seat", z: Math.round(m.z1), x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), q, of: "seat", short: true };
+  };
+  if (objects.chair) {
+    seatTop = surfaceSeat();
+    if (seatTop) {
+      // (and where its back is, the face of the lumbar pad, and the way from the seat to it, for him to scratch it)
+      const g = objects.chair;
+      g.updateMatrixWorld(true);
+      const o = g.localToWorld(new THREE.Vector3(0, 0, 0)),
+        f = g.localToWorld(new THREE.Vector3(0, -120, 0)),
+        [bx, by] = stage(f.x, f.y);
+      seatTop.back = { x: Math.round(bx), y: Math.round(by), heading: (Math.round((Math.atan2(f.y - o.y, f.x - o.x) * 180) / Math.PI) + 360) % 360 };
+      SURFACES.push(seatTop);
+    }
+  }
   const JUMPS = [180, 0]
     .map((h) => ({ a: "desk", b: "perch", to: [PERCH.x + PERCH.w / 2, BACK + PERCH.d / 2], heading: h }))
     // onto the shelf between the plant and the radio, along it, either way
@@ -193,6 +224,13 @@ export function roomApi({ objects, project }) {
   // facing in (90) and leaps off facing out (270). His tail trails 194 behind him, which must not hang over the edge, so he is that far in. The planner finds
   // which of these are free (the mug, the shelf, the chair and the wastebasket take some).
   for (let x = -500; x <= 1180; x += 80) JUMPS.push({ a: "floor", b: "desk", to: [x, DESK.y + DESK.d - 205], heading: 90, off: 270 });
+  if (seatTop) {
+    // the seat: down onto it off the desk's front edge, over the edge as to the floor, and back up; and up onto it from the floor, from each side
+    const mid = [(seatTop.x0 + seatTop.x1) / 2, (seatTop.y0 + seatTop.y1) / 2];
+    for (let x = Math.round(mid[0] / 40) * 40 - 280; x <= mid[0] + 280; x += 40) JUMPS.push({ a: "seat", b: "desk", to: [x, DESK.y + DESK.d - 205], heading: 90, off: 270 });
+    // (long: 300 px up, as the desk's are, so that he comes up over the cloth's edge from above, not through it)
+    for (const h of [0, 90, 180, 270]) JUMPS.push({ a: "floor", b: "seat", to: mid, heading: h, long: true });
+  }
 
   // ---- what he keeps out of, and what he walks over --------------------------------------------------------------
   let solids = null,
@@ -211,9 +249,9 @@ export function roomApi({ objects, project }) {
   };
   function measureAll() {
     const all = [];
-    const add = (name, group, picks, of) => {
+    const add = (name, group, picks, of, lax) => {
       if (!group || (picks && picks.some((p) => !p))) return;
-      all.push({ b: solidBox(measure(group, picks)), name, of: of || undefined, e: null });
+      all.push({ b: solidBox(measure(group, picks)), name, of: of || undefined, lax: lax || undefined, e: null });
     };
     if (pc) {
       add("the computer", pc, [pc.children[0]], "top");
@@ -229,7 +267,12 @@ export function roomApi({ objects, project }) {
     if (objects.chair) {
       // (the chair part by part, each with its own height: as one solid it would fill the room above the seat and below it, between its arms and under its
       // back, where he goes on the floor)
-      for (const c of objects.chair.children) add("the chair", objects.chair, [c]);
+      // (the seat's own cloth and piping are what he stands on: of "seat")
+      // (and what stands above the seat, its arms, back and headrest: solid to him sitting or standing there, but one he may leap past, his tail over the back
+      // as he goes, the way his box is much bigger than he is: lax)
+      const parts = objects.chair.children,
+        up = parts.indexOf(parts.find((c) => c.name === "seat-piping")) + 1;
+      parts.forEach((c, i) => add("the chair", objects.chair, [c], c.name === "seat" || c.name === "seat-piping" ? "seat" : undefined, i >= up ? "seat" : undefined));
     }
     // the desk itself, a slab under the mat, which is what is under him when he is under the desk (a jump from its top to the floor goes out over its edge,
     // not through it: `under`, ROOM.surfaces)
@@ -269,7 +312,7 @@ export function roomApi({ objects, project }) {
     solid();
     return lows.reduce((h, o) => (z === 0 && x >= o.b.x0 && x <= o.b.x1 && y >= o.b.y0 && y <= o.b.y1 ? Math.max(h, o.b.z1) : h), z);
   };
-  const hit = (shape, past) => solid().filter((o) => !(past && past.includes(o.of)) && overlap(shape, o.b));
+  const hit = (shape, past) => solid().filter((o) => !(past && (past.includes(o.of) || past.includes(o.lax))) && overlap(shape, o.b));
 
   // ---- what hides him, on the screen: the outlines of the solid things in front of a box w ------------------------
   const depth = (b) => -(b.x0 + b.x1) / 2 + (b.y0 + b.y1) / 2 + (b.z0 + b.z1) / 2;

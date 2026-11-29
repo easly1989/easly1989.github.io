@@ -1,6 +1,6 @@
 // The office chair, the tie that hangs on it, and the wire wastebasket (issue #160, ticket 05), as the CSS room has them in size and place,
 // built as real things. Each has its origin at the middle of its foot on the floor (the floor is z = -560 in the room), x east, y
-// north, z up; the room puts the chair down turned 28 degrees clockwise from above, as the CSS room's `rotateZ(28deg)`.
+// north, z up; the room puts the chair down turned 300 degrees clockwise from above (the CSS room's `rotateZ(28deg)`, turned to show the seat).
 // The chair is 340 by 320 on its casters and 1020 high with its headrest; the basket stands in a square 110 across, 200 high, its
 // foot 46 across the middle and its rim 60.
 
@@ -143,9 +143,10 @@ export async function chair(renderer) {
   cover.rotation.x = Math.PI / 2;
   group.add(at(cover, cx(170), cy(150), 127));
   for (let i = 0; i < 9; i++) group.add(at(mesh(new THREE.TorusGeometry(22.4 - i * 0.2, 2.2, 8, 32), plastic), cx(170), cy(150), 62 + i * 16));
-  const lift = mesh(new THREE.CylinderGeometry(14, 14, 130, 28), chrome);
+  // (the gas lift ends in the seat: 198 to 278, not through the cloth, which he lies on, nor through it dented)
+  const lift = mesh(new THREE.CylinderGeometry(14, 14, 80, 28), chrome);
   lift.rotation.x = Math.PI / 2;
-  group.add(at(lift, cx(170), cy(150), 265));
+  group.add(at(lift, cx(170), cy(150), 238));
   group.add(at(mesh(roundedBox(140, 120, 18, 8, 3), plastic), cx(170), cy(150), 252)); // (the seat's mechanism, and its lever)
   const lever = mesh(new THREE.CylinderGeometry(2.4, 2.4, 70, 10), chrome);
   lever.rotation.z = Math.PI / 2;
@@ -160,7 +161,9 @@ export async function chair(renderer) {
   seatMesh.name = "seat";
   group.add(at(seatMesh, cx(170), cy(145), seatZ - 37));
   const ring = new THREE.CatmullRomCurve3(outline(308, 278, 12).map(([x, y]) => new THREE.Vector3(x, y, 0)), true, "centripetal");
-  group.add(at(mesh(new THREE.TubeGeometry(ring, 240, 2, 8, true), piping, { cast: false }), cx(170), cy(145), seatZ - 8));
+  const pipingMesh = mesh(new THREE.TubeGeometry(ring, 240, 2, 8, true), piping, { cast: false });
+  pipingMesh.name = "seat-piping";
+  group.add(at(pipingMesh, cx(170), cy(145), seatZ - 8));
 
   // the armrests: a post and a padded rest each, the pad soft and rounded on top
   for (const x of [15, 315]) {
@@ -226,34 +229,146 @@ export async function chair(renderer) {
   return { group, height: 1020 };
 }
 
-// The tie, a thing of its own (the way back to the professional home): draped over the chair's headrest where it stands, its strip on the
-// top, the knot on the back, the blade down the back towards the reader, 46 wide and 170 long, cut to a point. Its origin is the point of
-// the headrest's top where it lies, x east, y north (the back is to the south), z up; the room puts it on the chair at (-70, -137, 1019)
-// of the chair's frame, turned as the chair is. The headrest curves back at its sides, so the tie is bent to lie on it.
-export async function tie() {
+// The tie, a thing of its own (the way back to the professional home): thrown over the chair's near armrest, over the pad, as a tie is thrown over the arm of a
+// chair that is sat on and left, which holds it: the narrow end down the inner side, over the pad, and the knot and the blade, 58 wide and 262 long counted from
+// the pad, cut to a point, down the outer side. Its origin is the middle of the pad's top, x along the pad (east), y across it (north), the outer side to the south,
+// z up; the room puts it on the chair at (-155, 25, 472.5) of the chair's frame, turned a quarter back of the chair's turn. It is silk: a ribbon of fine cloth
+// that follows the pad and hangs from it, bowed across and rippled a little, repp stripes on the slant with a twill in them, and a sheen that moves
+// with the light.
+function silkTexture(renderer) {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 128;
+  const g = cv.getContext("2d");
+  // (the repp: broad ribs on the slant, one a little lighter than the next, the colour of the tie being the material's)
+  g.fillStyle = "#c9c9c9";
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#f1f1f1";
+  for (let k = -8; k < 16; k++) {
+    g.beginPath();
+    g.moveTo(k * 16, 0);
+    g.lineTo(k * 16 + 8, 0);
+    g.lineTo(k * 16 + 8 + 128, 128);
+    g.lineTo(k * 16 + 128, 128);
+    g.closePath();
+    g.fill();
+  }
+  const map = new THREE.CanvasTexture(cv);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // (the twill: fine diagonal threads, as a bump)
+  const bv = document.createElement("canvas");
+  bv.width = bv.height = 64;
+  const b = bv.getContext("2d");
+  b.fillStyle = "#808080";
+  b.fillRect(0, 0, 64, 64);
+  b.strokeStyle = "#bdbdbd";
+  b.lineWidth = 1.2;
+  for (let k = -64; k < 128; k += 4) {
+    b.beginPath();
+    b.moveTo(k, 0);
+    b.lineTo(k + 64, 64);
+    b.stroke();
+  }
+  const bump = new THREE.CanvasTexture(bv);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.anisotropy = map.anisotropy;
+  return { map, bump };
+}
+
+// a ribbon of cloth along a path in the y-z plane, `path` its points [y, z]; its half width half(p, t) at each; bowed across by bow, and rippled by ripple, the
+// further down it hangs (the part against the pad lies flat on it)
+function ribbon(path, half, { bow = 0, ripple = 0, nx = 12, ny = 160 }) {
+  const curve = new THREE.CatmullRomCurve3(path.map(([y, z]) => new THREE.Vector3(0, y, z)), false, "catmullrom", 0.5),
+    L = curve.getLength(),
+    pos = [],
+    uv = [],
+    idx = [];
+  for (let i = 0; i <= ny; i++) {
+    const t = i / ny,
+      p = curve.getPointAt(t),
+      tg = curve.getTangentAt(t),
+      free = Math.min(1, Math.max(0, (-p.z - 20) / 70)), // (how far from the pad: 0 against it)
+      n = [tg.z, -tg.y]; // (the way out from the pad, down the outer side)
+    const h = half(p, t);
+    for (let j = 0; j <= nx; j++) {
+      const u = (j / nx) * 2 - 1,
+        d = free * (bow * (1 - u * u) + 1.5 * Math.exp(-(((p.z + 58) / 7) ** 2)) * (1 - u * u) + ripple * Math.sin((t * L) / 13 + u * 1.9) * (1 - 0.4 * u * u) + 0.5 * ripple * Math.sin((t * L) / 5.2 - u * 3.1));
+      pos.push(u * h, p.y + n[0] * d, p.z + n[1] * d);
+      uv.push(0.5 + (u * h) / 90, (t * L) / 90);
+    }
+  }
+  for (let i = 0; i < ny; i++)
+    for (let j = 0; j < nx; j++) {
+      const a = i * (nx + 1) + j;
+      idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+export async function tie(renderer) {
   const group = new THREE.Group();
-  const silk = std("tie", 0.32);
-  silk.side = THREE.DoubleSide;
-  const back = -11.6; // (the headrest's back face here, from the tie's origin)
-  const hug = (x) => ((x - 70) ** 2 - 4900) / 900; // (how far north the headrest's back lies at x from the tie's own middle)
-  group.add(at(mesh(roundedBox(18, 34, 2, 0.6, 1), silk), 0, 5.4, 0.3));
-  const down = warp(roundedBox(18, 2, 34, 0.6, 1), (v) => {
-    v.y += hug(v.x);
-  }, false);
-  group.add(at(mesh(down, silk), 0, back - 1, -33));
-  const knotGeo = warp(extrude([[-13, 0], [13, 0], [7.3, -32], [-7.3, -32]], 8, 1.6), (v) => {
-    v.z -= hug(v.x);
-    v.x *= 1 + 0.06 * Math.sin((-v.y / 32) * Math.PI); // (the knot swells)
-  }, false);
-  const knot = mesh(knotGeo, silk);
-  knot.rotation.x = Math.PI / 2; // (its outline stands up, its thickness runs south)
-  group.add(at(knot, 0, back, -30));
-  const bladeGeo = warp(extrude([[-9, 0], [9, 0], [23, -143], [0, -170], [-23, -143]], 3, 0.8), (v) => {
-    v.z -= hug(v.x);
-  }, false);
-  const blade = mesh(bladeGeo, silk);
-  blade.rotation.x = Math.PI / 2;
-  group.add(at(blade, 0, back - 3, -60));
+  const { map, bump } = silkTexture(renderer);
+  bump.repeat.set(5, 5);
+  const silk = tint(new THREE.MeshPhysicalMaterial({ roughness: 0.34, sheen: 0.75, sheenRoughness: 0.25, sheenColor: new THREE.Color("#ff9ca8"), clearcoat: 0.3, clearcoatRoughness: 0.3, side: THREE.DoubleSide, map, bumpMap: bump, bumpScale: 0.5 }), "tie");
+  // (the cloth's route: from the narrow end on the inner side, up it, over the pad's rounded top, and down the outer side to the point)
+  const path = [[26.5, -86], [25.5, -48], [23.8, -16], [19.5, -3.2], [12, 1.5], [0, 2.3], [-12, 1.5], [-19.5, -3.2], [-24.8, -16], [-27, -52], [-28.4, -120], [-29.2, -200], [-29.4, -262]];
+  const half = (p) => {
+    if (p.y > 0 && p.z < -4) return 10 * Math.min(1, Math.max(0, (p.z + 86) / 12) ** 0.7); // (the narrow end, coming to a point)
+    if (p.z > -52) return 10; // (the neck)
+    const w = Math.min(1, (-p.z - 52) / 150);
+    return -p.z > 214 ? 29 * Math.max(0, (262 - -p.z) / 48) ** 0.85 : 10 + 19 * (w * w * (3 - 2 * w)); // (the blade widening, and the point)
+  };
+  group.add(mesh(ribbon(path, half, { bow: 3.2, ripple: 0.7 }), silk));
+  // the knot, a four-in-hand: a wedge of folded cloth, 38 high, narrow where the neck comes out of the pad's edge, fullest a third of the way down, drawn in
+  // again to the neck below, a squarish section, thin at its ends so that the cloth runs into the neck above and the blade below; and on its face the wrap, two
+  // creases on the slant, and a skew, as a knot leans
+  const NU = 56,
+    NT = 44,
+    H = 38,
+    smooth = (x) => x * x * (3 - 2 * x),
+    pos = [],
+    uv = [],
+    idx = [];
+  const width = (t) => (t < 0.3 ? 10.5 + 7.5 * smooth(t / 0.3) : 18 - 8.4 * ((t - 0.3) / 0.7) ** 1.15);
+  const thick = (t) => 0.9 + 8.1 * Math.sin(Math.PI * t ** 0.78) ** 0.8;
+  for (let k = 0; k <= NT; k++) {
+    const t = k / NT,
+      w = width(t),
+      d = thick(t),
+      z = -14 - t * H;
+    for (let m = 0; m <= NU; m++) {
+      const a = (m / NU) * Math.PI * 2,
+        c = Math.cos(a),
+        sn = Math.sin(a);
+      let x = w * Math.sign(c) * Math.abs(c) ** 0.62,
+        y = d * Math.sign(sn) * Math.abs(sn) ** 0.62;
+      if (y < 0) {
+        // (the face, outwards: the wrap, creases on the slant)
+        const f = x / w + 1.1 * (t - 0.5);
+        for (const at0 of [-0.32, 0.12]) y += 2.1 * Math.exp(-(((f - at0) / 0.085) ** 2)) * Math.min(1, d / 5);
+      }
+      x += 3.2 * (t - 0.4);
+      pos.push(x, -27 + y, z);
+      uv.push(0.5 + x / 90, -z / 90);
+    }
+  }
+  for (let k = 0; k < NT; k++)
+    for (let m = 0; m < NU; m++) {
+      const a = k * (NU + 1) + m;
+      idx.push(a, a + 1, a + NU + 1, a + 1, a + NU + 2, a + NU + 1);
+    }
+  const knotGeo = new THREE.BufferGeometry();
+  knotGeo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  knotGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  knotGeo.setIndex(idx);
+  knotGeo.computeVertexNormals();
+  group.add(mesh(knotGeo, silk));
   return { group, height: 2 };
 }
 

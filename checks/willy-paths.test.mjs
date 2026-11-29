@@ -165,4 +165,28 @@ assert.ok(via.has("desk>stool") && via.has("stool>floor") && via.has("desk>floor
 const perchHop = down.hops("desk", "perch")[0];
 assert.ok(perchHop && !perchHop.long && airOf(perchHop) === AIR, "a jump over the desk to the perch is as it was");
 
+// a short surface, a seat: 200 by 61, where he fits facing along it but not across, and could not turn on the spot between (his box would sweep out of it).
+// Asked for the room of his rest, not of his gait; free to pivot where he stands; and a goal a cell off the grid's straight steps is reached
+const asked = new Set();
+const seatFits = (x, y, z, h, clip, o) => {
+  if (o && o.on && o.on.name === "seat") asked.add(clip);
+  return fits(x, y, z, h, clip, o);
+};
+const seat = { name: "seat", z: -260, x0: 100, y0: 700, x1: 300, y1: 761 };
+const there = [200, 730];
+const bare = planner({ surfaces: [seat], jumps: [], fits: seatFits });
+assert.equal(await bare.walk("seat", [...there, 0], [...there, 180]), null, "a seat that is not short has no room to turn on");
+const shortSeat = { ...seat, short: true };
+const sh = planner({ surfaces: [shortSeat], jumps: [], fits: seatFits });
+asked.clear();
+const pivot = await sh.walk("seat", [...there, 0], [...there, 180]);
+assert.ok(pivot, "on a short seat he pivots where he stands");
+assert.ok(asked.has("sit-idle") && !asked.has("walk") && !asked.has("turn"), "asked the room of his rest: " + [...asked]);
+// (and a goal off the grid's even cells, 20 px along, is reached to within a cell, and taken straight)
+const along = await sh.walk("seat", [...there, 0], [there[0] + 20, there[1], 0]);
+assert.ok(along && Math.hypot(along.at(-1)[0] - (there[0] + 20), along.at(-1)[1] - there[1]) < 1, "a goal a cell off is reached");
+// (and the heading he ends facing at a pivot is one he fits in: a seat where only heading 0 fits has no way to face 90 where he stands)
+const facing = planner({ surfaces: [shortSeat], jumps: [], fits: (x, y, z, h, c, o) => seatFits(x, y, z, h, c, o) && Math.round(h) % 180 === 0 });
+assert.equal(await facing.walk("seat", [...there, 0], [...there, 90]), null, "no pivot to a heading he does not fit in");
+
 console.log("willy-paths: ok");

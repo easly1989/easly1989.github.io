@@ -31,6 +31,17 @@ const lift = (at) => LIFT[0] + (LIFT[1] - LIFT[0]) * at;
 const GIRTH = 30; // px, in the room's, from a bone to the edge of him: where a click lands on him
 const CLEAR = 4; // px he keeps from everything solid
 const OVER = 6; // px he may hang over the edge of what he stands on, being soft
+// whether the point a, b is on surface on, or no more than over past its edge: a rectangle square to the room, or a turned one (its corners, q, in order round it)
+function within(on, a, b, over) {
+  if (!on.q) return a >= on.x0 - over && a <= on.x1 + over && b >= on.y0 - over && b <= on.y1 + over;
+  const q = on.q,
+    area = q.reduce((n, u, i) => n + (u[0] * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * u[1]), 0);
+  return q.every((u, i) => {
+    const v = q[(i + 1) % q.length];
+    // (how far inside this edge it is, signed by which way the corners run)
+    return (Math.sign(area) * ((v[0] - u[0]) * (b - u[1]) - (v[1] - u[1]) * (a - u[0]))) / Math.hypot(v[0] - u[0], v[1] - u[1]) >= -over;
+  });
+}
 const LYING = 20; // and lying down or asleep, his paws and tail spilling over
 // the fill from all round with the room's light on, and how strong each of the room's sources is
 // on him at full power
@@ -360,8 +371,9 @@ export async function willy(room, stage, src = "assets/willy.glb", host = null) 
         reach(l, feet[i].end.clone().setZ(feet[i].end.z + steps[i] - lift));
       });
     }
+    // (let down into what gives under him, a cushion or a seat, as far as it does: ROOM.sink, if the room has soft things)
     const u = under || { z: z + (steps.length ? Math.max(...steps) : 0), by: 0 },
-      h = z + lift;
+      h = z + lift - (under || !window.ROOM.sink ? 0 : window.ROOM.sink(x, y, z));
     if (gl) {
       host.toScene(x, y, h, O);
       here = [x, y, h];
@@ -549,14 +561,17 @@ export async function willy(room, stage, src = "assets/willy.glb", host = null) 
     // surface on, when one is given, and at the moment at (0 to 1 of the way through the
     // clip), or at every moment of it
     fits(x, y, z, heading, clip, { on = null, at = null, past = [] } = {}) {
+      // (on a short surface, a chair's seat, the arms and the back that stand round it are lax to him: he is asked to keep clear of the seat's edge, and of
+      // nothing else of the chair)
+      if (on && on.short) past = [...past, on.name];
       return moments(clip, at).every((m, i, all) => {
         const over = /^(lie|sleep|wake|curl|uncurl|loaf|knead-lie|pet-lie|roll-over)/.test(clip) ? LYING : OVER;
-        if (on && !shape(m, x, y, z, heading, 0).parts[0].q.every(([a, b]) => a >= on.x0 - over && a <= on.x1 + over && b >= on.y0 - over && b <= on.y1 + over)) return false;
+        if (on && !shape(m, x, y, z, heading, 0).parts[0].q.every(([a, b]) => within(on, a, b, over))) return false;
         return window.ROOM.clear(shape(m, x, y, up(z, clip, at, i, all.length), heading), past);
       });
     },
     // what he goes into there, by name, to say why a place is refused
-    into: (x, y, z, heading, clip, at = null) => [...new Set(moments(clip, at).flatMap((b, i, all) => window.ROOM.into(shape(b, x, y, up(z, clip, at, i, all.length), heading))))],
+    into: (x, y, z, heading, clip, at = null, past = []) => [...new Set(moments(clip, at).flatMap((b, i, all) => window.ROOM.into(shape(b, x, y, up(z, clip, at, i, all.length), heading), past)))],
     // how high his root is above the arc, at that moment of jump-air
     lift,
   };
