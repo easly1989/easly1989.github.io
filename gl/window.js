@@ -261,8 +261,8 @@ export async function windowSet(renderer) {
     set(next, now = performance.now(), still = false) {
       driven = true;
       const was = st;
-      st = { ...next };
-      if (was.day === st.day && was.look === st.look && was.wind === st.wind) return;
+      st = { ...next, still };
+      if (was.day === st.day && was.look === st.look && was.wind === st.wind && was.still === st.still) return;
       sayAll();
       // what falls: a tile of drops for rain and storm, of flakes for snow, running a few rounds and then still: 9 of 0.45 s, 2 of 3 s
       const kind = st.look === "rain" || st.look === "storm" ? "rain" : st.look === "snow" ? "snow" : null;

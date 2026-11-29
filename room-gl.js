@@ -503,7 +503,10 @@ async function start() {
   // The first load of a visit is dark. The dark is the canvas's, with the lights down; over it lies a picture of the room lit, which CSS keeps hidden for
   // the dark's 4 s and then shows (index.html), so that it ends lit on its own even if nothing runs.
   if (light.dawn) {
-    lights.apply(true);
+    // (drawn as the room is with its light on: the window's sky and beam too, which go by the state)
+    light.dawn = false;
+    light.on = true;
+    lights.apply();
     render();
     rest = document.createElement("canvas");
     rest.className = "room-gl-rest";
@@ -512,6 +515,8 @@ async function start() {
     rest.height = canvas.height;
     rest.getContext("2d").drawImage(canvas, 0, 0);
     canvas.after(rest);
+    light.dawn = true;
+    light.on = false;
     lights.apply();
   }
   light.begin();

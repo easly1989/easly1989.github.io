@@ -33,6 +33,12 @@ export function createLight() {
   } catch (e) {}
   if (q.get("light") === "on" || q.get("light") === "off") was = q.get("light");
   const dawn = was === null && !reduced();
+  if (!dawn) {
+    // (a load that skips the dark leaves the light as it is, as the CSS room's does: a later load in the visit does not play the dark)
+    try {
+      sessionStorage.setItem("room-light", was === "off" ? "off" : "on");
+    } catch (e) {}
+  }
   const changed = () => {
     for (const f of heard) f();
   };
@@ -154,7 +160,7 @@ export function createLight() {
       // (a hold taken while it waits is waited for too: Willy takes his as he loads)
       const settle = () => {
         const n = holds.length;
-        Promise.all(holds).then(() => {
+        Promise.all(holds).catch(() => {}).then(() => { // (one that fails holds nothing)
           if (holds.length !== n) return settle();
           const left = 1600 - (performance.now() - at);
           if (left > 0) setTimeout(() => (holds.length !== n ? settle() : end()), left);

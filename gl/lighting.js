@@ -104,11 +104,11 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     plate = objects.switch.userData.lightSwitch;
 
   let coloured = null;
-  // the strengths now; `lit` forces the room's light on, as the dawn's snapshot is drawn
-  function apply(lit = false) {
+  // the strengths now
+  function apply() {
     const out = light.outside(),
-      dark = !lit && light.dark,
-      fill = lit ? 0 : out.fill,
+      dark = light.dark,
+      fill = out.fill,
       now = performance.now();
     if (dark) {
       const c = DARK.clone().lerp(WHITE, fill);
