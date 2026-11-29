@@ -265,9 +265,13 @@ try:
       const wait = async (name, done, s) => { for (let t = 0; t < s; t++) { if (t % 6 === 0) W.act(name); await new Promise((r) => setTimeout(r, 1000)); const n = W.now(); if (Math.abs(n.z - S.z) < 0.5 && done(n)) return n; } return null; };
       const top = () => { const g = ROOMGL.objects.chair.getObjectByName('seat').geometry.attributes.position; let m = 1e9; for (let i = 0; i < g.count; i++) if (Math.abs(g.getX(i)) < 100 && Math.abs(g.getY(i)) < 100 && g.getZ(i) > 8) m = Math.min(m, g.getZ(i)); return m; };
       const flat = top();
+      window.__flat = flat;
+      window.__jumped = false;
+      setInterval(() => { if (/^jump/.test(W.now().clip)) window.__jumped = true; }, 80);
       const n = await wait('nap on the chair', (n) => n.clip === 'sleep-idle', 80);
       if (n) {
         o.slept = [Math.round(n.x), Math.round(n.y)];
+        o.jumped = window.__jumped;
         o.in = (() => { const q = S.q; let pos = 0, neg = 0; q.forEach((u, i) => { const v = q[(i + 1) % 4], c = (v[0] - u[0]) * (n.y - u[1]) - (v[1] - u[1]) * (n.x - u[0]); c > 0 ? pos++ : neg++; }); return pos === 4 || neg === 4; })();
         await new Promise((r) => setTimeout(r, 1500));
         o.sink = ROOM.sink(n.x, n.y, n.z);
@@ -281,7 +285,7 @@ try:
         o.claws = { facing: Math.round(((m.h - S.back.heading + 540) % 360) - 180), reach: Math.round(d), clip: m.clip };
       }
       return o; })()""")
-    check(chair["slept"] is not None and chair["in"], f"he gets up on the chair to sleep, by a jump, and where he lies is on the seat ({chair['slept']})")
+    check(chair["slept"] is not None and chair["in"] and chair["jumped"], f"he gets up on the chair to sleep, by a jump, and where he lies is on the seat ({chair['slept']}, jumped: {chair['jumped']})")
     check(chair["sink"] >= 8 and chair["dent"] >= 8, f"the seat gives under him asleep: he is let down {chair['sink']:.1f} px and it is dented {chair['dent']:.1f} px")
     check(not chair["into"], f"asleep, he is in nothing solid ({chair['into']})")
     check(chair["claws"] is not None and abs(chair["claws"]["facing"]) <= 15 and 110 <= chair["claws"]["reach"] <= 160, f"he stands up against the back to sharpen his claws, facing it, a paw's reach from it ({chair['claws']})")
@@ -289,7 +293,7 @@ try:
     b.js("ROOMGL.willy.act('back to the desk')")
     until(b, "ROOMGL.willy.now().z === 0", 90)
     time.sleep(1.5)
-    check(b.js("(() => { const g = ROOMGL.objects.chair.getObjectByName('seat').geometry.attributes.position; let m = 1e9; for (let i = 0; i < g.count; i++) if (Math.abs(g.getX(i)) < 100 && Math.abs(g.getY(i)) < 100 && g.getZ(i) > 8) m = Math.min(m, g.getZ(i)); return m; })()") >= 31.9, "and the seat is back as it was once he is up and gone")
+    check(b.js("(() => { const g = ROOMGL.objects.chair.getObjectByName('seat').geometry.attributes.position; let m = 1e9; for (let i = 0; i < g.count; i++) if (Math.abs(g.getX(i)) < 100 && Math.abs(g.getY(i)) < 100 && g.getZ(i) > 8) m = Math.min(m, g.getZ(i)); return m; })() >= window.__flat - 0.05") , "and the seat is back as it was once he is up and gone")
     errors = [m for m in b.js("(window.__log || [])") or [] if not m.startswith("warn")]
     check(not errors, f"nothing went wrong ({errors[:2]})")
 finally:

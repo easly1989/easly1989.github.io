@@ -205,7 +205,7 @@ the chair` and `sharpen claws on the chair`, on his hind legs against the back (
 pad, which his paws reach: the `claws` clip, made for it, was not used before). The seat and the fleece on the perch
 give under him while he sits, lies or sleeps there (`gl/give.js`): a dent, deepest under the middle of the room his
 pose takes, from a copy of the mesh's own shape, that comes as he settles and goes as he gets up, and `ROOM.sink`
-lets him down into it. Under reduced motion it is there from the first frame. The tie, which hung on the headrest, where it could not be believed to stay, is thrown over the
+lets him down into it. Under reduced motion, where he sleeps on the cushion, its dent is there from the first frame. The tie, which hung on the headrest, where it could not be believed to stay, is thrown over the
 near armrest now (the one nearer the reader), over its pad, the blade down the outer side and the narrow end
 down the inner: a ribbon of cloth that follows the pad (`gl/furniture.js` `tie`, `ribbon`), bowed across and rippled, in
 silk: repp ribs on the slant with a twill in them, a sheen, a clearcoat, and a knot.

@@ -184,6 +184,9 @@ assert.ok(pivot, "on a short seat he pivots where he stands");
 assert.ok(asked.has("sit-idle") && !asked.has("walk") && !asked.has("turn"), "asked the room of his rest: " + [...asked]);
 // (and a goal off the grid's even cells, 20 px along, is reached to within a cell, and taken straight)
 const along = await sh.walk("seat", [...there, 0], [there[0] + 20, there[1], 0]);
-assert.ok(along && Math.hypot(along.at(-1)[0] - (there[0] + 20), along.at(-1)[1] - there[1]) <= 28, "a goal a cell off");
+assert.ok(along && Math.hypot(along.at(-1)[0] - (there[0] + 20), along.at(-1)[1] - there[1]) < 1, "a goal a cell off is reached");
+// (and the heading he ends facing at a pivot is one he fits in: a seat where only heading 0 fits has no way to face 90 where he stands)
+const facing = planner({ surfaces: [shortSeat], jumps: [], fits: (x, y, z, h, c, o) => seatFits(x, y, z, h, c, o) && Math.round(h) % 180 === 0 });
+assert.equal(await facing.walk("seat", [...there, 0], [...there, 90]), null, "no pivot to a heading he does not fit in");
 
 console.log("willy-paths: ok");

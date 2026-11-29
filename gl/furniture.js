@@ -143,10 +143,10 @@ export async function chair(renderer) {
   cover.rotation.x = Math.PI / 2;
   group.add(at(cover, cx(170), cy(150), 127));
   for (let i = 0; i < 9; i++) group.add(at(mesh(new THREE.TorusGeometry(22.4 - i * 0.2, 2.2, 8, 32), plastic), cx(170), cy(150), 62 + i * 16));
-  // (the gas lift ends in the seat: 200 to 290, not through the cloth, which he lies on)
-  const lift = mesh(new THREE.CylinderGeometry(14, 14, 90, 28), chrome);
+  // (the gas lift ends in the seat: 198 to 278, not through the cloth, which he lies on, nor through it dented)
+  const lift = mesh(new THREE.CylinderGeometry(14, 14, 80, 28), chrome);
   lift.rotation.x = Math.PI / 2;
-  group.add(at(lift, cx(170), cy(150), 245));
+  group.add(at(lift, cx(170), cy(150), 238));
   group.add(at(mesh(roundedBox(140, 120, 18, 8, 3), plastic), cx(170), cy(150), 252)); // (the seat's mechanism, and its lever)
   const lever = mesh(new THREE.CylinderGeometry(2.4, 2.4, 70, 10), chrome);
   lever.rotation.z = Math.PI / 2;

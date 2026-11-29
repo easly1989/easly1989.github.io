@@ -128,6 +128,8 @@ export function planner({ surfaces, jumps, fits }) {
     // the end, so no way there
     const end = at(gi, gj);
     if ((gi || gj) && !fit(s, from[0], from[1], from[2], "walk")) return null;
+    // (a goal where he stands, on a short surface, where a turn is not looked at: the heading he ends facing is
+    if (s.short && !(gi || gj) && gd != null && gd !== d0 && !fit(s, from[0], from[1], gd * ARC, "walk")) return null;
     if (!stands(gi, gj) || (gd != null && (gi || gj) && !fit(s, end[0], end[1], gd * ARC, "walk"))) return null;
 
     // How far the end is from a point of the grid, round whatever is in the way: a search back
@@ -186,7 +188,7 @@ export function planner({ surfaces, jumps, fits }) {
       }
       const c = pop(open);
       if (c.g > best.get(key(c.i, c.j, c.d))) continue;
-      if (((c.i === gi && c.j === gj) || Math.hypot(c.i - gi, c.j - gj) <= slack) && (gd == null || c.d === gd)) {
+      if (((c.i === gi && c.j === gj) || (Math.hypot(c.i - gi, c.j - gj) <= slack && line(s, at(c.i, c.j), [to[0], to[1]], c.d * ARC))) && (gd == null || c.d === gd)) {
         // pulled straight, or as the grid went, from the way he faces (the grid's first heading
         // is the nearest to it); or, if he cannot take that as the room walks him, no way
         const grid = trace(back, c, at, key);
@@ -294,7 +296,7 @@ export function planner({ surfaces, jumps, fits }) {
   }
   function hop(j, lo, hi, up) {
     const lead = j.off ?? j.heading,
-      long = j.off !== undefined; // (a jump that names how he leaps off is one of the long ones, off the desk's edge: shaped for the fall)
+      long = j.off !== undefined || !!j.long; // (a jump that names how he leaps off is one of the long ones, off the desk's edge: shaped for the fall; or one the room says is)
     // (down, first a landing he can turn all the way round in: one he fits only as he lands, as
     // in a corner by the computer's case, is a pocket no walk leaves; then any, as before)
     for (const open of up ? [false] : [true, false])

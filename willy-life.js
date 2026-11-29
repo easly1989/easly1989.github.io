@@ -782,7 +782,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
     // washing his face is grooming too
     ...[["groom", 7], ["wash face", 4]].map(([n, wt]) => ({ n, w: wt, where: ["desk", "perch", "seat"], run: (at) => done(at, settled(at, ["sit", { clip: "groom", s: 0 }, "sit-from"])) })),
     { n: "stretch", w: 5, where: ["desk"], run: (at) => done(at, [hold("stretch", at), stay("idle", at, 0.5)]) },
-    { n: "yawn", w: 4, where: ["desk", "perch", "shelf"], run: (at) => done(at, [cue(hold("yawn", at), { say: ["*yawn*", 1300] })]) },
+    { n: "yawn", w: 4, where: ["desk", "perch", "shelf"], run: (at) => (fits(at, "yawn") ? done(at, [cue(hold("yawn", at), { say: ["*yawn*", 1300] })]) : null) },
     { n: "slow blink", w: 4, where: ["desk", "perch", "seat"], run: (at) => done(at, sitting(at, 2.6, { look: "reader", blink: 1.3 })) },
     { n: "stare at nothing", w: 4, where: ["desk", "perch", "shelf", "seat"], run: (at) => done(at, [cue(stay("idle", at, between([2.5, 5])), { look: "around" }), cue(stay("idle", at, 0.3), { look: null })]) },
     {
@@ -878,7 +878,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
         return done(at, settled(at, ["lie", { clip: "knead-lie", s: between([3, 5]), cue: prr }, "lie-from"]) || (fits(at, "knead") && [cue(stay("knead", at, between([3, 5])), prr)]));
       },
     },
-    { n: "sneeze", w: 2, where: ["desk", "perch", "shelf"], run: (at) => done(at, [cue(hold("shake", at), { say: ["tchi!", 900] })]) },
+    { n: "sneeze", w: 2, where: ["desk", "perch", "shelf"], run: (at) => (fits(at, "shake") ? done(at, [cue(hold("shake", at), { say: ["tchi!", 900] })]) : null) },
     { n: "meow at you", w: 3, where: ["desk", "perch"], run: (at) => done(at, sitting(at, 1.5, { look: "reader", say: [one(["mew", "mrrp?", "meow"]), 1200] })) },
     {
       n: "ear twitch",
@@ -945,8 +945,9 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
               where: ["desk", "floor", "seat"],
               run: async (at) => {
                 for (const to of onSeat(at)) {
-                  const m = settled(to, ["sleep", { clip: "sleep-idle", s: between([15, 40]) }, "wake"]);
-                  if (m) return upOn(at, to, m);
+                  const m = settled(to, ["sleep", { clip: "sleep-idle", s: between([15, 40]) }, "wake"]),
+                    r = m && (await upOn(at, to, m));
+                  if (r) return r;
                 }
                 return null;
               },
@@ -958,8 +959,9 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
               where: ["desk", "floor"],
               run: async (at) => {
                 for (const to of onSeat(at)) {
-                  const m = sitting(to, between([6, 14]), { look: "around" });
-                  if (m) return upOn(at, to, m);
+                  const m = sitting(to, between([6, 14]), { look: "around" }),
+                    r = m && (await upOn(at, to, m));
+                  if (r) return r;
                 }
                 return null;
               },

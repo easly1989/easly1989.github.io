@@ -228,7 +228,8 @@ export function roomApi({ objects, project }) {
     // the seat: down onto it off the desk's front edge, over the edge as to the floor, and back up; and up onto it from the floor, from each side
     const mid = [(seatTop.x0 + seatTop.x1) / 2, (seatTop.y0 + seatTop.y1) / 2];
     for (let x = Math.round(mid[0] / 40) * 40 - 280; x <= mid[0] + 280; x += 40) JUMPS.push({ a: "seat", b: "desk", to: [x, DESK.y + DESK.d - 205], heading: 90, off: 270 });
-    for (const h of [0, 90, 180, 270]) JUMPS.push({ a: "floor", b: "seat", to: mid, heading: h });
+    // (long: 300 px up, as the desk's are, so that he comes up over the cloth's edge from above, not through it)
+    for (const h of [0, 90, 180, 270]) JUMPS.push({ a: "floor", b: "seat", to: mid, heading: h, long: true });
   }
 
   // ---- what he keeps out of, and what he walks over --------------------------------------------------------------

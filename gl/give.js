@@ -15,6 +15,7 @@ export function giver(things, size, toStage) {
     const p = t.mesh.geometry.attributes.position,
       base = Float32Array.from(p.array),
       weight = new Float32Array(p.count),
+      baseNormals = Float32Array.from(t.mesh.geometry.attributes.normal.array),
       group = new Int32Array(p.count),
       seen = new Map();
     let groups = 0;
@@ -25,7 +26,7 @@ export function giver(things, size, toStage) {
       const u = Math.min(1, Math.max(0, (base[i * 3 + 2] - t.from) / (t.to - t.from)));
       weight[i] = u * u * (3 - 2 * u);
     }
-    return { ...t, base, weight, group, groups, k: 0, at: null, shown: 0, key: "" };
+    return { ...t, base, baseNormals, weight, group, groups, k: 0, at: null, shown: 0, key: "" };
   });
   const tmp = new THREE.Vector3();
 
@@ -62,6 +63,13 @@ export function giver(things, size, toStage) {
       p.setXYZ(i, s.base[i * 3], s.base[i * 3 + 1], s.base[i * 3 + 2] + dz);
     }
     p.needsUpdate = true;
+    if (s.k === 0) {
+      // (back as it was: the normals as the mesh had them, not made again)
+      n.array.set(s.baseNormals);
+      n.needsUpdate = true;
+      s.mesh.geometry.computeBoundingSphere();
+      return;
+    }
     // the normals made again, and averaged across the seams of the mesh, where its points lie in one place, as the mesh had them
     s.mesh.geometry.computeVertexNormals();
     const sum = new Float32Array(s.groups * 3);
@@ -86,7 +94,7 @@ export function giver(things, size, toStage) {
         if (f) s.at = f;
         const k = snap ? want : s.k + (want - s.k) * (1 - Math.exp(-dt / EASE));
         s.k = Math.abs(k - want) < 0.002 ? want : k;
-        const key = s.k.toFixed(3) + (f ? [f.cx, f.cy, f.rx, f.ry, f.ahead[0]].map((v) => v.toFixed(0)).join() : "");
+        const key = s.k.toFixed(3) + (f ? [f.cx, f.cy, f.rx, f.ry, p.h / 5].map((v) => Math.round(v)).join() : "");
         if (key !== s.key && (s.k > 0 || s.shown !== 0)) {
           s.key = key;
           shape(s);
