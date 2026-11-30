@@ -130,6 +130,10 @@
             '<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js",' +
               '"./vendor/three/build/three.core.js":"./vendor/three/build/three.core.min.js",' +
               '"three/addons/":"./vendor/three/examples/jsm/"}}</scr' + 'ipt>' +
+              // (the scene's objects morph into their pages, so this document opts in to cross-document view transitions as the playful pages do; but it is not ready to be morphed
+              // into when a page brings the reader back, the scene being built after the first render: that transition is skipped, and the scene itself plays the way back)
+              '<style>@view-transition{navigation:auto}</style>' +
+              '<script>addEventListener("pagereveal",function(e){if(e.viewTransition)e.viewTransition.skipTransition()})</scr' + 'ipt>' +
               '<script type="module" src="room-gl.js" onerror="try{sessionStorage.setItem(\'room-gl-failed\',\'1\');location.reload()}catch(e){}"></scr' + 'ipt>',
           );
           addEventListener("resize", function () {

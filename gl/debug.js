@@ -5,7 +5,7 @@
 
 import { LOOKS } from "./weather.js";
 
-export function debugPanel(light, linkLayer, pc) {
+export function debugPanel(light, linkLayer, pc, mv) {
   const box = document.createElement("div");
   box.className = "room-debug";
   box.style.cssText = "position:fixed;left:8px;top:8px;z-index:20;font:12px/1.3 system-ui,sans-serif;color:#eee;background:rgba(20,22,28,.88);border:1px solid #556;border-radius:6px;max-width:300px";
@@ -103,6 +103,17 @@ export function debugPanel(light, linkLayer, pc) {
     button(rc, "Red light (error)", () => (pc.error = !pc.error), () => pc.error);
     button(rc, "Disk read", () => (pc.diskUntil = performance.now() + 600));
     button(rc, "Speaker (all sound)", () => pc.toggleSound(), () => pc.soundOn());
+  }
+  // the opening moves: one to play without leaving, and the way back
+  if (mv) {
+    const rm = row("Opening moves");
+    const pick = document.createElement("select");
+    pick.style.cssText = "max-width:100%;margin:2px 0;font:inherit";
+    for (const s of linkLayer.specs.filter((x) => x.move && mv.can(x.id))) pick.append(new Option(s.name, s.id));
+    rm.append(pick);
+    button(rm, "Play it (stay)", () => mv.play(pick.value));
+    button(rm, "Put it back", () => mv.undo(pick.value));
+    button(rm, "Leave for its page", () => linkLayer.specs.find((s) => s.id === pick.value).el.click());
   }
   // how the radio's projector comes out of it: the three ways, each played again from the radio off
   const rp = row("Projector's way out");

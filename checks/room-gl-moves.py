@@ -1,0 +1,114 @@
+"""The opening moves of the scene (#160, ticket 12): picking the ledger (or the agenda, the cards, the pager, the envelope) lifts it, turns it to face the reader and brings the
+camera in on it, then goes to its page within the CSS room's 1.7 s, the body inert from the click and a second click ignored; coming back, the room starts with the object raised
+and the camera in, and puts it down; the back/forward cache brings the room back as it was left (not inert, object down, camera out); under reduced motion the link just opens, with
+no move and nothing inert; a click with a modifier key opens its page in a new tab and moves nothing. The look and the morph into the page are judged on a real GPU
+(checks/README.md); headless Chrome skips view transitions at random."""
+import sys
+import time
+
+from cdp import Browser
+from serve import serve
+
+failures = []
+
+
+def check(ok, what):
+    print(("ok    " if ok else "FAIL  ") + what)
+    if not ok:
+        failures.append(what)
+
+
+READY = "!!(window.ROOMGL && window.ROOMGL.ready && window.ROOMGL.moves)"
+KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+OBJECTS = [("ledger", "CloudBank", "/cloudbank.html"), ("agenda", "Nutreek", "/nutreek.html"), ("cards", "Social Contacts Sync", "/social-contacts-sync.html"),
+           ("pager", "ASF Plugins", "/asf-plugins.html"), ("post", "Cupid", "/cupid.html")]
+
+
+def wait(b, expr, limit=40):
+    t = time.time()
+    while time.time() - t < limit:
+        try:
+            if b.js(expr):
+                return True
+        except RuntimeError:
+            pass
+        time.sleep(0.2)
+    return False
+
+
+def load(b, base, motion):
+    b.media(prefers_color_scheme="light", prefers_reduced_motion=motion)
+    b.nav(base + "/index.html", 0.5)
+    b.js(KEYS)
+    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0")
+    ok = wait(b, READY)
+    time.sleep(2)
+    return ok
+
+
+def link(b, name):
+    return f"document.querySelector('.room-link[aria-label^=\"{name}\"]')"
+
+
+base = serve()
+b = Browser(1440, 900, headless=False)
+try:
+    b.size(1440, 900)
+    check(load(b, base, "no-preference"), "the scene is up with its moves")
+    # ---- out and back, for each object with a move
+    for obj, name, page in OBJECTS:
+        z0 = b.js(f"ROOMGL.objects.{obj}.position.z")
+        b.js(f"{link(b, name)}.click()")
+        time.sleep(0.45)
+        mid = b.js(f"[ROOMGL.objects.{obj}.position.z, document.body.inert]")
+        b.js(f"{link(b, name)}.click()")  # (a second click mid-move)
+        t0 = time.time()
+        while time.time() - t0 < 4 and b.js("location.pathname") != page:
+            time.sleep(0.05)
+        took = time.time() - t0 + 0.45
+        check(b.js("location.pathname") == page and took <= 1.7 + 0.6, f"{name}: it goes to its page ({took:.2f} s after the click)")
+        check(mid[0] > z0 + 40 and mid[1] is True, f"{name}: half way it is raised and the room is inert ({mid[0] - z0:.0f} px up)")
+        time.sleep(1.5)
+        b.js("document.querySelector('a.crumb') ? document.querySelector('a.crumb').click() : history.back()")
+        t0 = time.time()
+        while time.time() - t0 < 8:
+            try:
+                if b.js("location.pathname") == '/index.html' and b.js(READY):
+                    break
+            except RuntimeError:
+                pass
+            time.sleep(0.05)
+        arrived = b.js("ROOMGL.moves.arrivedAt") > 0
+        early = b.js(f"ROOMGL.objects.{obj}.position.z") if arrived else None
+        time.sleep(2)
+        late = b.js(f"ROOMGL.objects.{obj}.position.z")
+        check(arrived and early is not None and early > z0 + 40 and abs(late - z0) < 1, f"{name}: back, the room starts with it raised and it goes down ({'' if early is None else round(early - z0)} px up, then {late - z0:.1f})")
+    # ---- the back/forward cache: as it was left
+    b.js(f"{link(b, 'CloudBank')}.click()")
+    wait(b, "location.pathname === '/cloudbank.html'", 6)
+    time.sleep(1.5)
+    b.js("history.back()")
+    time.sleep(2.5)
+    st = b.js("[document.body.inert, ROOMGL.objects.ledger.position.z, ROOMGL.camera.left]")
+    check(b.js("location.pathname") == "/index.html" and st[0] is False, "back by the history, the room is not inert")
+    # ---- a click with a modifier key opens a new tab and moves nothing: the link layer's own rule (gl/links.js) and the move's both ask
+    z0 = b.js("ROOMGL.objects.ledger.position.z")
+    b.js("window.__tabs = []; window.open = (u) => __tabs.push(u);")
+    x, y = b.js("(() => { const s = ROOMGL.links.specs.find((s) => s.id === 'ledger'); return [s.box[0] + s.box[2] / 2, s.box[1] + s.box[3] / 2]; })()")
+    b.call("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+    b.call("Input.dispatchMouseEvent", type="mousePressed", x=x, y=y, button="left", clickCount=1, modifiers=2)
+    b.call("Input.dispatchMouseEvent", type="mouseReleased", x=x, y=y, button="left", clickCount=1, modifiers=2)
+    time.sleep(0.8)
+    got = [b.js("location.pathname"), b.js("document.body.inert"), b.js("__tabs"), b.js(f"ROOMGL.links.pickAt({x}, {y})"), [x, y]]
+    check(got[0] == "/index.html" and not got[1] and len(got[2]) == 1, f"a click with a modifier key opens a new tab and the room does not move ({got})")
+    # ---- reduced motion: the link just opens
+    check(load(b, base, "reduce"), "again under reduced motion")
+    b.js("sessionStorage.removeItem('room:from')")  # (left by the trips above)
+    b.js(f"{link(b, 'CloudBank')}.click()")
+    time.sleep(0.15)
+    check(not b.js("document.body.inert") and b.js("sessionStorage.getItem('room:from')") is None, "under reduced motion there is no move and nothing is inert")
+    wait(b, "location.pathname === '/cloudbank.html'", 6)
+    check(b.js("location.pathname") == "/cloudbank.html", "and the page opens")
+finally:
+    b.close()
+sys.exit(1 if failures else 0)

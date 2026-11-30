@@ -82,6 +82,11 @@ of motion that forgets it measures a room in which Willy only sleeps.
   room's; pointing at an object lifts it 18 px and shows its tag, leaving takes both away, pointing at nothing shows no tag;
   a click puts the light on and off, changes the neon's colour, turns the tuning knob and goes to the mug's page; with motion
   allowed the lift is eased. The look is judged beside the CSS room.
+- `room-gl-moves.py` — the scene's opening moves (#160, ticket 12): for the ledger, the agenda, the cards, the pager and the
+  envelope, a click raises the object and makes the room inert, goes to the page within the CSS room's 1.7 s, and a second
+  click mid-move is ignored; back, the room starts with it raised and puts it down; the back/forward cache brings the room
+  back not inert; a click with a modifier key opens a new tab and moves nothing; under reduced motion the link just opens.
+  The morph into the page and the look are judged on a real GPU (headless skips view transitions at random).
 - `room-gl-bench.py` — the modelling workbench (#160, ticket 03), `?roomgl&bench=<name>`: an object of the room
   alone on a piece of the mat, in the room's light, turning (still under reduced motion). For the mug: it
   stands on z = 0 and is 124 px high; the rim is light china, the coffee dark brown, the mat green round

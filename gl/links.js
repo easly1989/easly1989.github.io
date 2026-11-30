@@ -146,7 +146,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     rect: () => rectOf(objects.sign),
     run: () => light.strike(true),
   });
-  thing("cards", objects.cards, { lift: V(-12, 0, 0) });
+  thing("cards", objects.cards, { lift: V(-12, 0, 0), move: true });
   add({
     id: "radio-power",
     kind: "button",
@@ -187,12 +187,12 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   });
   // the camera: its flash goes off, and the page after a moment (the print comes out in the CSS room: with the photos, a later ticket)
   thing("camera", objects.camera, { lift: V(0, 0, LIFT), before: () => !reduced() && light.flash(), wait: 500 });
-  thing("ledger", objects.ledger, { lift: V(0, 0, LIFT) });
+  thing("ledger", objects.ledger, { lift: V(0, 0, LIFT), move: true });
   thing("jar", objects.jar, { lift: V(0, 0, LIFT) });
-  thing("agenda", objects.agenda, { lift: V(0, 0, LIFT) });
-  thing("pager", objects.pager, { lift: V(0, 0, LIFT) });
+  thing("agenda", objects.agenda, { lift: V(0, 0, LIFT), move: true });
+  thing("pager", objects.pager, { lift: V(0, 0, LIFT), move: true });
   thing("mug", objects.mug, { lift: V(0, 0, LIFT) });
-  thing("envelope", objects.post, {});
+  thing("envelope", objects.post, { move: true });
   // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
   add({
     id: "speaker",
@@ -231,6 +231,12 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       if (s.pressed) el.setAttribute("aria-pressed", String(!!s.pressed()));
     }
     el.addEventListener("click", (e) => {
+      // an object with a move: it plays (gl/moves.js) and the page follows; not under reduced motion, with a modified click or without cross-document view transitions, where the link just opens
+      if (s.move && api.moves && !reduced() && s.kind === "a" && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && "onpagereveal" in window && api.moves.can(s.id)) {
+        e.preventDefault();
+        api.moves.leave(s, s.href);
+        return;
+      }
       if (s.before) s.before();
       if (s.run) {
         e.preventDefault();
@@ -347,7 +353,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     last = now;
     let busy = false;
     for (const s of specs) {
-      if (!s.object || !s.base) continue;
+      if (!s.object || !s.base || s.frozen) continue; // (a frozen one is moved by gl/moves.js)
       const target = showing(s) ? 1 : 0;
       if (reduced()) s.k = target;
       else s.k += (target - s.k) * (1 - Math.exp(-dt / 0.1));
@@ -431,8 +437,20 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   });
   addEventListener("resize", () => (dirty = true));
 
-  return {
+  const api = {
+    moves: null, // (gl/moves.js, once it is made)
+    rectOf,
+    freeze(id, on) {
+      const s = specs.find((x) => x.id === id);
+      if (s) {
+        s.frozen = on;
+        if (on) s.k = 0;
+      }
+    },
+    base: (id) => specs.find((x) => x.id === id)?.base,
+    rot: (id) => specs.find((x) => x.id === id)?.rot,
     specs,
+    pickAt: (x, y) => pick({ clientX: x, clientY: y })?.id ?? null, // (for the checks: what is under a point)
     sync,
     place,
     tick,
@@ -470,6 +488,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     },
     mark: dirtyNow,
   };
+  return api;
   function dirtyNow() {
     dirty = true;
   }
