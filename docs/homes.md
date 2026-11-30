@@ -148,6 +148,10 @@ of coffee floods the view (a `div` named `puddle`, as the CSS room's). The bin's
 the archive; the tie's click runs its knot out down the cloth, and it slips off the armrest and falls (out of the frame at 1440x900), then the plain
 home. Pointing at Donate turns its neon gold, gradually, with a scatter of glitter along its letters; going away it turns back
 gradually and then the word strikes (`light.hoverDonate`, gl/lighting.js `updateGold`); the gold is steadier and brighter than the blue, its glitter shimmers slowly and never flickers.
+The yellow note on the computer is a link of its own: while the computer runs, a breath from its vents lifts the foot of it now and then (every 9 to 30 s, 2 s, gl/lighting.js `fan`),
+and its click peels it off the case (out and up, the camera in on it, `peelNote`), and its picture morphs into the Write to me sheet that site.js opens (a view transition in this
+document, name `sheet`); closing the sheet, however it is closed, puts the note back and the camera out. The sheet is a post-it in the note's yellow, written in a handwriting, its fields lines to write on and its
+button a box drawn by hand that is coloured in with a pencil when pointed at (gl/sheet.css, loaded by gl/moves.js: the scene does not load styles.css). Under reduced motion the sheet just opens.
 The cards come off the wall, pulled out along its normal and not up, and their tape stays stuck to it with torn bits of the sheets under it (`tape()`, put back when the cards are).
 
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the

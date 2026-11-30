@@ -271,7 +271,52 @@ export function lighting({ scene, rig, objects, light, reduced, pc, wake = () =>
   const slash = objects.pc.getObjectByName("speaker").userData.slash;
   const syncMute = () => (slash.visible = !pc.soundOn());
   addEventListener("gl-redraw", syncMute);
-  let pagerWake = 0;
+  let pagerWake = 0,
+    noteWake = 0;
+  // ---- the fan: while the computer runs, now and then (9 to 30 s, never as hard twice) a breath from its vents lifts the foot of the note, turning it about its stuck top edge, and lets it fall
+  // back over 2 s, fluttering; not while the note is away (its move), nor under reduced motion
+  const noteMesh = objects.pc.getObjectByName("note"),
+    notePivot = (() => {
+      noteMesh.geometry.computeBoundingBox();
+      const b = noteMesh.geometry.boundingBox;
+      return new THREE.Vector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z);
+    })(),
+    gust = { from: 0, next: 0, k: 0 },
+    qNote = new THREE.Quaternion(),
+    yAxis = new THREE.Vector3(0, 1, 0);
+  const calm = () => {
+    gust.from = 0;
+    noteMesh.quaternion.identity();
+    noteMesh.position.set(0, 0, 0);
+  };
+  // 0: it moves (a frame now); a number: ms till it should look again; null: nothing will happen
+  function fan(now) {
+    if (noteMesh.userData.away) return null;
+    if (reduced() || !pc.on) {
+      if (gust.from) {
+        calm();
+        return 0;
+      }
+      gust.next = 0;
+      return null;
+    }
+    if (!gust.next) gust.next = now + 9000 + Math.random() * 21000;
+    if (!gust.from) {
+      if (now < gust.next) return gust.next - now;
+      gust.from = now;
+      gust.k = 0.45 + Math.random() * 0.55;
+    }
+    const u = (now - gust.from) / 2000;
+    if (u >= 1) {
+      calm();
+      gust.next = now + 9000 + Math.random() * 21000;
+      return 0;
+    }
+    qNote.setFromAxisAngle(yAxis, 0.32 * gust.k * Math.sin(Math.PI * u) * (1 + 0.35 * Math.sin(u * 22)));
+    noteMesh.quaternion.copy(qNote);
+    noteMesh.position.copy(notePivot).sub(notePivot.clone().applyQuaternion(qNote));
+    return 0;
+  }
   let coloured = null;
   const lensWas = new THREE.Vector3(1e9, 0, 0);
   // the strengths now
@@ -417,6 +462,9 @@ export function lighting({ scene, rig, objects, light, reduced, pc, wake = () =>
     busy = Math.max(busy, win.tick(now));
     if (updateGold(now)) busy = 2;
     const pg = objects.pager.userData.lcdTick(now, reduced()); // (the pager's message runs, and changes now and then)
+    const fn = fan(now);
+    if (fn === 0) busy = 2;
+    else if (fn !== null && !noteWake) noteWake = setTimeout(() => ((noteWake = 0), wake()), fn);
     if (pg === 0) busy = 2;
     else if (pg !== null && !pagerWake) pagerWake = setTimeout(() => ((pagerWake = 0), wake()), pg); // (nothing else may be asking for frames: it asks itself)
     if (pc.on && !reduced()) {

@@ -12,7 +12,7 @@ export const MOVES = {
   ledger: { page: "cloudbank.html", name: "cloudbank", object: "ledger", normal: [0, 0, 1], up: [0, 1, 0] },
   agenda: { page: "nutreek.html", name: "nutreek", object: "agenda", normal: [0, 0, 1], up: [0, 1, 0] },
   // (the cards come off the wall: they are pulled out of it along its normal, not up, and their tape stays on it)
-  cards: { page: "social-contacts-sync.html", name: "scs", object: "cards", normal: [0, 0, 1], up: [0, 1, 0], out: true },
+  cards: { page: "social-contacts-sync.html", name: "scs", object: "cards", normal: [0, 0, 1], up: [0, 1, 0], out: true, tape: true },
   pager: { page: "asf-plugins.html", name: "asf", object: "pager", normal: [0, 0, 1], up: [0, 1, 0] },
   envelope: { page: "cupid.html", name: "cupid", object: "post", normal: [0, 0, 1], up: [0, 1, 0] },
   // (the mug spills instead of rising: it tips over, and its coffee floods the view)
@@ -20,6 +20,8 @@ export const MOVES = {
   // the camera ejects its print and the print is what rises; the jar's idea comes out of the glass and unfolds
   camera: { page: "about.html", name: "photo", object: "camera", custom: "shoot" },
   jar: { page: "planora.html", name: "planora", object: "jar", custom: "idea" },
+  // the note on the computer peels off its case and the sheet to write to Carlo opens on it (no page: the sheet is a dialog, site.js)
+  note: { name: "sheet", object: "note", custom: "sheet" },
 };
 const FROM = "room:from"; // sessionStorage: the object the reader left by, for the way back
 const ZOOM_FILL = 0.68; // how much of the window's height the object fills
@@ -35,6 +37,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   dim.setAttribute("aria-hidden", "true");
   dim.style.cssText = "position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 22%,rgba(0,0,0,.72) 100%)";
   document.body.append(dim);
+  // the sheet the note opens (site.js builds it; the scene does not load styles.css, which has its look in the CSS room)
+  document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "gl/sheet.css" }));
   let proxy = null; // (the picture of the object, over it, that carries the pair's name)
   let busy = false,
     arrivedAt = 0; // (when a way back began: for the checks)
@@ -117,7 +121,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const t = target(m), // (first: it puts the object back at rest, which is where its tape is left)
       rise = smooth(clamp(p / 0.5)),
       turn = smooth(clamp((p - 0.4) / 0.6));
-    if (m.out && p > 0) tape(true);
+    if (m.tape && p > 0) tape(true);
     const q = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), t.R, turn);
     const c1 = t.c0.clone().addScaledVector(t.dir, t.lift * rise);
     // (turned about its own middle)
@@ -286,6 +290,26 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     });
     return { ...m, obj: print, rest: { p: print.position.clone(), q: print.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0], extraLift: 60 };
   }
+  // ---- the note on the computer: it peels off the case (out and up, the camera in on it), and is put back when the sheet it opened is closed
+  let noteHome = null;
+  function peelNote(m) {
+    const note = objects.pc.getObjectByName("note");
+    noteHome = note.parent;
+    scene.attach(note); // (where it is in the room, now a thing of its own)
+    note.userData.away = true; // (the fan leaves it alone: gl/lighting.js)
+    const n = note.geometry.attributes.normal;
+    return { ...m, obj: note, rest: { p: note.position.clone(), q: note.quaternion.clone() }, normal: [n.getX(0), n.getY(0), n.getZ(0)], up: [0, 0, 1], out: true };
+  }
+  function noteBack() {
+    if (!noteHome) return;
+    const note = objects.pc.getObjectByName("note") || scene.getObjectByName("note");
+    noteHome.add(note);
+    note.position.set(0, 0, 0);
+    note.quaternion.identity();
+    note.userData.away = false;
+    noteHome = null;
+    invalidate();
+  }
   // a slip of paper that was folded small and put in a jar: a little crumpled, its creases catching the light (a few waves and sharp folds, laid in its thickness)
   // `x0` is where the middle of this piece is along the whole slip (the hinge at 0): the two halves are one sheet, so what is done to a place depends on where it is on the
   // slip and not on which half it is on, and they meet without a seam; the end with the name (at -96 to -50) is smoothed out, so that it reads, and the rest is crumpled
@@ -353,6 +377,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
   // the room as it was: the mug up, the puddle and the coffee gone
   function refill() {
+    noteBack();
     const i = objects.jar.getObjectByName("idea");
     const free = (o) =>
       o.traverse((c) => {
@@ -383,6 +408,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     let mm = { ...m, id };
     if (m.custom === "shoot") mm = await shoot(mm);
     else if (m.custom === "idea") mm = idea(mm);
+    else if (m.custom === "sheet") mm = peelNote(mm);
     mm.during?.(1);
     const v = measure(mm);
     mm.during?.(0);
@@ -394,6 +420,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       applyView(v, p);
       dim.style.opacity = String(0.8 * p);
     });
+    mm.v = v; // (how far the camera is in, for the way back from the sheet)
     return mm;
   }
 
@@ -402,6 +429,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   async function leave(spec, href) {
     const m = MOVES[spec.id];
     if (busy) return;
+    if (m.custom === "sheet") return sheet();
     busy = true;
     focused = document.activeElement;
     document.body.inert = true;
@@ -421,6 +449,86 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     putPicture(mm);
     clearTimeout(guard);
     location.href = href;
+  }
+
+  // the pencil of the sheet's buttons (gl/sheet.css): strokes laid in each, new ones at random each time it is pointed at or has the focus (a row at a time, back and forth, each its own
+  // length, slant, strength and moment)
+  function pencil(root) {
+    root.querySelectorAll(".btn, .close").forEach((btn) => {
+      if (btn.querySelector(".pencil")) return;
+      const rows = btn.classList.contains("close") ? 6 : 8,
+        p = document.createElement("span");
+      p.className = "pencil";
+      p.setAttribute("aria-hidden", "true");
+      p.style.setProperty("--n", rows);
+      const strokes = [];
+      for (let k = 0; k < rows; k++) strokes.push(p.appendChild(document.createElement("i")));
+      const lay = () =>
+        strokes.forEach((s, k) => {
+          const rnd = Math.random;
+          s.style.cssText = `--k:${k};--r:${(rnd() * 5 - 2.5).toFixed(2)}deg;--d:${Math.round((k + rnd() * 3) * 45)}ms;--w:${(0.86 + rnd() * 0.2).toFixed(2)};--o:${(0.78 + rnd() * 0.22).toFixed(2)};--from:${rnd() < 0.5 ? "left" : "right"}`;
+        });
+      lay();
+      btn.addEventListener("pointerenter", lay);
+      btn.addEventListener("focus", lay);
+      btn.prepend(p);
+    });
+  }
+  // ---- the note's way out: it peels off and rises, and its picture morphs into the sheet (a view transition in this document, as the CSS room's note does), which opens on the room;
+  // closing the sheet, however it is closed, puts the note back on the computer and the camera out
+  async function sheet() {
+    busy = true;
+    focused = document.activeElement;
+    document.body.inert = true;
+    const dlg = document.querySelector(".sheet-dialog"),
+      opener = document.querySelector(".thing.sticky");
+    let mm;
+    try {
+      mm = await rise("note");
+      invalidate();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      putPicture(mm);
+    } catch (e) {
+      document.body.inert = false;
+      busy = false;
+      noteBack();
+      throw e;
+    }
+    const paper = () => dlg.querySelector(".sheet");
+    const open = () => {
+      if (proxy) {
+        proxy.style.viewTransitionName = "";
+        proxy.style.visibility = "hidden";
+      }
+      document.body.inert = false;
+      opener.click(); // (site.js opens the sheet)
+      pencil(dlg);
+      if (paper()) paper().style.viewTransitionName = "sheet";
+    };
+    dlg.addEventListener("close", () => back(mm), { once: true });
+    if (!opener || !dlg) return back(mm);
+    proxy.style.viewTransitionName = "sheet";
+    if (document.startViewTransition) {
+      const t = document.startViewTransition(open);
+      t.finished.finally(() => paper() && (paper().style.viewTransitionName = ""));
+    } else open();
+  }
+  async function back(mm) {
+    removePicture();
+    await tween(700, (k) => {
+      const p = 1 - ease(k);
+      pose(mm, p);
+      applyView(mm.v, p);
+      dim.style.opacity = String(0.8 * p);
+    });
+    camera.reset();
+    noteBack();
+    dim.style.opacity = "0";
+    busy = false;
+    document.body.inert = false;
+    if (focused?.isConnected) focused.focus({ preventScroll: true });
+    focused = null;
+    invalidate();
   }
 
   // ---- the way back: the new document starts with the object posed and the camera in, names its picture, and puts it down when the transition is over
@@ -452,7 +560,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       });
       camera.reset();
       pose(mm, 0);
-      if (mm.out) tape(false);
+      if (mm.tape) tape(false);
       linkLayer.freeze(mm.id, false);
       busy = false;
       document.body.inert = false;
@@ -476,7 +584,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     for (const [id, m] of Object.entries(MOVES))
       if (!m.custom && state.has(m.object)) {
         pose({ ...m, id }, 0);
-        if (m.out) tape(false);
+        if (m.tape) tape(false);
         linkLayer.freeze(id, false);
       }
     dim.style.opacity = "0";
@@ -640,7 +748,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       });
       camera.reset();
       pose(m, 0);
-      if (m.out) tape(false);
+      if (m.tape) tape(false);
       linkLayer.freeze(id, false);
       invalidate();
     },

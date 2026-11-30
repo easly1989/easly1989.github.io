@@ -197,6 +197,20 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   thing("pager", objects.pager, { lift: V(0, 0, LIFT), move: true });
   thing("mug", objects.mug, { lift: V(0, 0, LIFT), move: true });
   thing("envelope", objects.post, { move: true });
+  // the yellow note on the computer: it peels off the case and the sheet to write to Carlo opens on it (the bench's own note opens the sheet: site.js); under reduced motion the sheet just opens
+  const note = objects.pc.getObjectByName("note");
+  if (note)
+    add({
+      id: "note",
+      kind: "button",
+      name: "Write to me: a project, a licence, or just to talk shop",
+      object: note,
+      tag: { name: "Write to me", small: "A project, a licence, or just to talk shop." },
+      rect: () => rectOf(note),
+      move: true,
+      sheet: true,
+      run: () => bench.querySelector(".thing.sticky")?.click(),
+    });
   // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
   add({
     id: "speaker",
@@ -236,7 +250,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     }
     el.addEventListener("click", (e) => {
       // an object with a move: it plays (gl/moves.js) and the page follows; not under reduced motion, with a modified click or without cross-document view transitions, where the link just opens
-      if (s.move && api.moves && !reduced() && s.kind === "a" && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && "onpagereveal" in window && api.moves.can(s.id)) {
+      if (s.move && api.moves && !reduced() && (s.kind === "a" || s.sheet) && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && (s.sheet || "onpagereveal" in window) && api.moves.can(s.id)) {
         e.preventDefault();
         api.moves.leave(s, s.href);
         return;

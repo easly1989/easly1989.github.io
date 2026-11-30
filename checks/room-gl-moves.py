@@ -147,6 +147,19 @@ try:
     time.sleep(1.5)
     tie = b.js("(() => { const t = ROOMGL.objects.tie; return [t.position.z, ROOMGL.links.specs.find((s) => s.id === 'tie').base.z]; })()")
     check(abs(tie[0] - tie[1]) < 1, f"a fall left running when the page was cached does not go on once the room is back ({tie})")
+    # ---- the note on the computer peels off and the sheet opens; closing the sheet puts the note back and the camera out
+    cam0 = b.js("ROOMGL.camera.left")
+    b.js("document.querySelector('.room-link[aria-label^=\"Write to me\"]').click()")
+    t0 = time.time()
+    while time.time() - t0 < 4 and not b.js("document.querySelector('.sheet-dialog').open"):
+        time.sleep(0.05)
+    took = time.time() - t0
+    mid = b.js("[document.body.inert, ROOMGL.camera.left, !!ROOMGL.objects.pc.getObjectByName('note')]")
+    check(took < 2.0 and mid[0] is False and mid[1] != cam0 and mid[2] is False, f"the note peels off and the sheet opens on it ({took:.2f} s), the room not inert, the note off the computer ({mid})")
+    b.js("document.querySelector('.sheet-dialog').close()")
+    time.sleep(1.4)
+    back = b.js("[document.body.inert, ROOMGL.camera.left, ROOMGL.objects.pc.getObjectByName('note').quaternion.length(), ROOMGL.objects.pc.getObjectByName('note').position.length()]")
+    check(back[0] is False and abs(back[1] - cam0) < 0.01 and back[3] == 0, f"closing the sheet puts the note back on the computer and the camera out ({back})")
     # ---- Donate's gold: it comes gradually, and goes gradually (the strike after is the neon's own)
     b.js("ROOMGL.light.hoverDonate(true)")
     time.sleep(0.25)
@@ -161,6 +174,10 @@ try:
     # ---- reduced motion: the link just opens
     check(load(b, base, "reduce"), "again under reduced motion")
     b.js("sessionStorage.removeItem('room:from')")  # (left by the trips above)
+    b.js("document.querySelector('.room-link[aria-label^=\"Write to me\"]').click()")
+    time.sleep(0.2)
+    check(b.js("document.querySelector('.sheet-dialog').open") and not b.js("document.body.inert") and b.js("!!ROOMGL.objects.pc.getObjectByName('note')"), "under reduced motion the note's sheet just opens, the note stays on the computer")
+    b.js("document.querySelector('.sheet-dialog').close()")
     b.js(f"{link(b, 'CloudBank')}.click()")
     time.sleep(0.15)
     check(not b.js("document.body.inert") and b.js("sessionStorage.getItem('room:from')") is None, "under reduced motion there is no move and nothing is inert")
