@@ -63,32 +63,63 @@ export async function pager(renderer) {
     key.position.set(60, y, 5);
     group.add(key);
   });
-  // the screen: 102 by 28, dark green glass in a darker frame, its message in faint green letters that glow a little
-  const screen = (emit) =>
-    paint(renderer, 102, 28, (g) => {
-      if (!emit) {
-        g.fillStyle = "#0b1510";
-        g.beginPath();
-        g.roundRect(0, 0, 102, 28, 4);
-        g.fill();
-        g.fillStyle = "#14211a";
-        g.beginPath();
-        g.roundRect(2, 2, 98, 24, 3);
-        g.fill();
-      } else {
-        g.fillStyle = "#000";
-        g.fillRect(0, 0, 102, 28);
-      }
-      g.fillStyle = "#9fd8a0";
-      g.font = '500 11.5px "IBM Plex Mono", ui-monospace, monospace';
-      g.textBaseline = "middle";
-      if (emit) {
-        g.shadowColor = "#9fd8a0";
-        g.shadowBlur = 3;
-      }
-      g.fillText("bot2 farming finished", 5, 14.5);
-    }, { k: 8 });
-  const lcd = lying(102, 28, new THREE.MeshStandardMaterial({ map: await screen(false), emissiveMap: await screen(true), emissive: "#ffffff", emissiveIntensity: 0.45, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), H + 0.1);
+  // the screen: 102 by 28, dark green glass in a darker frame, its message in faint green letters that glow a little. The message is one of the ones ASF-Notifier sends
+  // (some of them errors, in red or amber), a new one now and then; a message longer than the window runs to its end and back, as the CSS room's did (index.html)
+  const MESSAGES = [
+    ["bot1 login failed (TwoFactorCodeMismatch), ASF stopped the bot", "#ff8f80"],
+    ["bot3 needs input, ASF stopped the bot", "#ff8f80"],
+    ["bot1 disconnected for 5 minutes (NoConnection)", "#f5c26b"],
+    ["bot1 reconnected after 12 minutes", "#9fd8a0"],
+    ["bot2 farming finished", "#9fd8a0"],
+    ["bot2 started farming", "#9fd8a0"],
+    ["bot2 farming stopped", "#9fd8a0"],
+    ["bot3 stopped", "#9fd8a0"],
+    ["ASF updated since the last start", "#9fd8a0"],
+    ["test message, sent with !notifytest", "#9fd8a0"],
+  ];
+  const FONT = '500 11.5px "IBM Plex Mono", ui-monospace, monospace',
+    WIN = 92; // (the width of the glass the letters run in)
+  const st = { n: 4, x: 0, run: 0, leg: 0, t0: 0, nextAt: 0, drawn: "" };
+  function drawLcd(g, emit, still) {
+    const [text, color] = MESSAGES[st.n];
+    if (!emit) {
+      g.fillStyle = "#0b1510";
+      g.beginPath();
+      g.roundRect(0, 0, 102, 28, 4);
+      g.fill();
+      g.fillStyle = "#14211a";
+      g.beginPath();
+      g.roundRect(2, 2, 98, 24, 3);
+      g.fill();
+    } else {
+      g.fillStyle = "#000";
+      g.fillRect(0, 0, 102, 28);
+    }
+    g.save();
+    g.beginPath();
+    g.rect(5, 2, WIN, 24);
+    g.clip();
+    g.fillStyle = color;
+    g.font = FONT;
+    g.textBaseline = "middle";
+    if (emit) {
+      g.shadowColor = color;
+      g.shadowBlur = 3;
+    }
+    let shown = text;
+    if (still && g.measureText(text).width > WIN) {
+      // (under reduced motion nothing runs: one message, cut short)
+      while (shown.length > 1 && g.measureText(shown + "\u2026").width > WIN) shown = shown.slice(0, -1);
+      shown += "\u2026";
+    }
+    st.run = Math.max(0, g.measureText(text).width - WIN);
+    g.fillText(shown, 5 + st.x, 14.5);
+    g.restore();
+  }
+  const screen = (emit) => paint(renderer, 102, 28, (g) => drawLcd(g, emit, true), { k: 6 }); // (cut short with a dots, as under reduced motion: where nothing runs it, the workbench's, it stays so)
+  const mapTex = await screen(false),
+    emitTex = await screen(true);
+  const lcd = lying(102, 28, new THREE.MeshStandardMaterial({ map: mapTex, emissiveMap: emitTex, emissive: "#ffffff", emissiveIntensity: 0.45, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), H + 0.1);
   lcd.position.set(0, 39 - 22, H + 0.1);
   group.add(lcd);
   // its paper label, "ASF Plugins", 106 by 23 below the screen
@@ -107,6 +138,69 @@ export async function pager(renderer) {
   label.position.set(0, 39 - 47 - 11.5, H + 0.1);
   group.add(label);
   group.userData.lcd = lcd.material; // (its green letters glow more in the dark: gl/lighting.js)
+  // the message and where it has run to, drawn again when either changes. Returns 0 when it has, for a frame at once (gl/lighting.js), else the ms till it should look
+  // again (the line is held at its ends, the next message is some seconds off), or null when nothing will change (reduced motion)
+  const redraw = (still) => {
+    for (const tex of [mapTex, emitTex]) {
+      const g = tex.image.getContext("2d"),
+        k = tex.image.width / 102;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.clearRect(0, 0, 102, 28);
+      drawLcd(g, tex === emitTex, still);
+      tex.needsUpdate = true;
+    }
+  };
+  const smoothstep = (x) => x * x * (3 - 2 * x);
+  group.userData.lcdTick = (now, still) => {
+    let changed = false;
+    if (still) {
+      if (st.drawn !== "still:" + st.n) {
+        st.x = 0;
+        st.drawn = "still:" + st.n;
+        redraw(true);
+        return 0;
+      }
+      return null;
+    }
+    if (!st.t0 || st.drawn.startsWith("still")) {
+      st.t0 = now;
+      st.nextAt = now;
+      st.drawn = "";
+    }
+    if (now >= st.nextAt && !document.hidden) {
+      // a new message, from the start of its line, never before the last has run there and back
+      let n;
+      do n = Math.floor(Math.random() * MESSAGES.length);
+      while (n === st.n);
+      st.n = n;
+      st.x = 0;
+      st.t0 = now;
+      redraw(false);
+      st.leg = st.run ? Math.max(4, st.run / 22 / 0.6) : 0;
+      st.nextAt = now + Math.max(8000 + Math.random() * 17000, 2 * st.leg * 1000 + 1500);
+      changed = true;
+    }
+    if (st.run) {
+      const ph = ((now - st.t0) / (st.leg * 1000)) % 2,
+        u = ph <= 1 ? ph : 2 - ph,
+        x = -st.run * smoothstep(Math.min(1, Math.max(0, (u - 0.2) / 0.6)));
+      if (Math.abs(x - st.x) > 0.02) {
+        st.x = x;
+        redraw(false);
+        changed = true;
+      }
+    }
+    if (changed) return 0;
+    if (document.hidden) return 2000;
+    let wait = st.nextAt - now;
+    if (st.run) {
+      // (held at its start and its end: the time to where it moves again)
+      const ph = ((now - st.t0) / (st.leg * 1000)) % 2;
+      const hold = ph < 0.2 ? 0.2 - ph : ph < 0.8 ? 0 : ph < 1.2 ? 1.2 - ph : ph < 1.8 ? 0 : 2.2 - ph;
+      wait = Math.min(wait, hold * st.leg * 1000);
+    }
+    return Math.max(30, wait);
+  };
   return { group, height: H };
 }
 
@@ -306,6 +400,7 @@ export async function cards(renderer) {
     const t = mesh(new THREE.BoxGeometry(120, 36, 0.5), new THREE.MeshStandardMaterial({ color: "#f0e7cc", transparent: true, opacity: 0.85, roughness: 0.9 }), { cast: false });
     t.position.set(x, y, 6);
     t.rotation.z = (deg * Math.PI) / 180;
+    t.name = "tape"; // (the cards' move leaves them stuck to the wall: gl/moves.js)
     group.add(t);
   }
   // (the wall's own frame: x runs south, y up, z out of the wall into the room, which is west)

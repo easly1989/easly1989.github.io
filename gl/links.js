@@ -117,8 +117,11 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     object: objects.tie,
     tag: { name: "Plain version", small: "" },
     rect: () => rectOf(objects.tie),
-    before: plainHome,
-    wait: 650,
+    before: () => {
+      plainHome();
+      if (!reduced() && api.moves) api.moves.untieTie();
+    },
+    wait: 1300,
     sway: true,
   });
   const thing = (cls, object, opts = {}) => {
@@ -136,7 +139,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       ...opts,
     });
   };
-  thing("bin", objects.bin, { rock: true });
+  // the bin: the papers in it bounce, and the archive follows (reduced motion: it just goes)
+  thing("bin", objects.bin, { rock: true, before: () => !reduced() && api.moves && api.moves.bounceBin(), wait: 850 });
   add({
     id: "neon",
     kind: "button",
@@ -146,7 +150,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     rect: () => rectOf(objects.sign),
     run: () => light.strike(true),
   });
-  thing("cards", objects.cards, { lift: V(-12, 0, 0) });
+  thing("cards", objects.cards, { lift: V(-12, 0, 0), move: true });
   add({
     id: "radio-power",
     kind: "button",
@@ -186,13 +190,27 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     run: () => light.set(!light.on),
   });
   // the camera: its flash goes off, and the page after a moment (the print comes out in the CSS room: with the photos, a later ticket)
-  thing("camera", objects.camera, { lift: V(0, 0, LIFT), before: () => !reduced() && light.flash(), wait: 500 });
-  thing("ledger", objects.ledger, { lift: V(0, 0, LIFT) });
-  thing("jar", objects.jar, { lift: V(0, 0, LIFT) });
-  thing("agenda", objects.agenda, { lift: V(0, 0, LIFT) });
-  thing("pager", objects.pager, { lift: V(0, 0, LIFT) });
-  thing("mug", objects.mug, { lift: V(0, 0, LIFT) });
-  thing("envelope", objects.post, {});
+  thing("camera", objects.camera, { lift: V(0, 0, LIFT), move: true, before: () => !reduced() && light.flash(), wait: 500 });
+  thing("ledger", objects.ledger, { lift: V(0, 0, LIFT), move: true });
+  thing("jar", objects.jar, { lift: V(0, 0, LIFT), move: true });
+  thing("agenda", objects.agenda, { lift: V(0, 0, LIFT), move: true });
+  thing("pager", objects.pager, { lift: V(0, 0, LIFT), move: true });
+  thing("mug", objects.mug, { lift: V(0, 0, LIFT), move: true });
+  thing("envelope", objects.post, { move: true });
+  // the yellow note on the computer: it peels off the case and the sheet to write to Carlo opens on it (the bench's own note opens the sheet: site.js); under reduced motion the sheet just opens
+  const note = objects.pc.getObjectByName("note");
+  if (note)
+    add({
+      id: "note",
+      kind: "button",
+      name: "Write to me: a project, a licence, or just to talk shop",
+      object: note,
+      tag: { name: "Write to me", small: "A project, a licence, or just to talk shop." },
+      rect: () => rectOf(note),
+      move: true,
+      sheet: true,
+      run: () => bench.querySelector(".thing.sticky")?.click(),
+    });
   // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
   add({
     id: "speaker",
@@ -231,6 +249,12 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       if (s.pressed) el.setAttribute("aria-pressed", String(!!s.pressed()));
     }
     el.addEventListener("click", (e) => {
+      // an object with a move: it plays (gl/moves.js) and the page follows; not under reduced motion, with a modified click or without cross-document view transitions, where the link just opens
+      if (s.move && api.moves && !reduced() && (s.kind === "a" || s.sheet) && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && (s.sheet || "onpagereveal" in window) && api.moves.can(s.id)) {
+        e.preventDefault();
+        api.moves.leave(s, s.href);
+        return;
+      }
       if (s.before) s.before();
       if (s.run) {
         e.preventDefault();
@@ -325,6 +349,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     }
     if (showing(s) && s.sway && !reduced()) s.swayAt = performance.now();
     if (showing(s) && s.rock && !reduced()) s.swayAt = performance.now();
+    if (s.id === "nav-donate") light.hoverDonate(showing(s));
     const key = specs.find((x) => x.focused && x.keyboard);
     if (key !== outlined) {
       outlined = key || null;
@@ -347,7 +372,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     last = now;
     let busy = false;
     for (const s of specs) {
-      if (!s.object || !s.base) continue;
+      if (!s.object || !s.base || s.frozen) continue; // (a frozen one is moved by gl/moves.js)
       const target = showing(s) ? 1 : 0;
       if (reduced()) s.k = target;
       else s.k += (target - s.k) * (1 - Math.exp(-dt / 0.1));
@@ -431,8 +456,24 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   });
   addEventListener("resize", () => (dirty = true));
 
-  return {
+  const api = {
+    moves: null, // (gl/moves.js, once it is made)
+    rectOf,
+    project: (v) => {
+      const p = v.clone().project(cam);
+      return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; // (a point of the scene, on the screen)
+    },
+    freeze(id, on) {
+      const s = specs.find((x) => x.id === id);
+      if (s) {
+        s.frozen = on;
+        if (on) s.k = 0;
+      }
+    },
+    base: (id) => specs.find((x) => x.id === id)?.base,
+    rot: (id) => specs.find((x) => x.id === id)?.rot,
     specs,
+    pickAt: (x, y) => pick({ clientX: x, clientY: y })?.id ?? null, // (for the checks: what is under a point)
     sync,
     place,
     tick,
@@ -470,6 +511,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     },
     mark: dirtyNow,
   };
+  return api;
   function dirtyNow() {
     dirty = true;
   }

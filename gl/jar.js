@@ -11,7 +11,7 @@ export async function jar(renderer) {
   const group = new THREE.Group();
   // the glass: a lathed wall 4 thick with a rounded, thick bottom and a rounded lip; clear, with a coat of light on it
   const glass = new THREE.MeshPhysicalMaterial({ color: "#eaf4f2", roughness: 0.03, metalness: 0, transparent: true, opacity: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide, depthWrite: false });
-  const wall = lathe([[0, 0], [66, 0], [73, 2], [R, 8], [R, 196], [R - 0.7, 199], [R - 2.2, 200], [R - 3.6, 199], [R - 4, 196], [R - 4, 14], [66, 9.5], [0, 9]], 96);
+  const wall = lathe([[0, 0.5], [66, 0.5], [73, 2.2], [R, 8], [R, 196], [R - 0.7, 199], [R - 2.2, 200], [R - 3.6, 199], [R - 4, 196], [R - 4, 14], [66, 9.5], [0, 9]], 96); // (its foot 0.5 px off the mat: lying on it, z = 0, the bottom's fan of triangles fought the mat's plane for the depth, and showed as spokes when the camera came in)
   const body = mesh(wall, glass, { cast: false });
   body.renderOrder = 2;
   group.add(body);
@@ -45,6 +45,7 @@ export async function jar(renderer) {
   const folded = mesh(new THREE.BoxGeometry(96, 32, 1.4), [0, 1, 2, 3].map(() => new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 })).concat([new THREE.MeshStandardMaterial({ map: idea, roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 })]));
   folded.position.set(-9, -9, 13.4);
   folded.rotation.z = (16 * Math.PI) / 180;
+  folded.name = "idea"; // (the jar's click takes it out and unfolds it: gl/moves.js)
   group.add(folded);
 
   // what is printed round the glass: pieces of the jar's own curve, laid 0.6 outside it

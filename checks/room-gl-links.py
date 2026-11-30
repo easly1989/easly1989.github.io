@@ -27,7 +27,7 @@ EXPECTED = [
     ("A", "About me: take a photo"), ("A", "CloudBank, a personal finance manager. Open the ledger"), ("A", "Planora, a shared activity planner for groups"),
     ("A", "Nutreek, a weekly nutrition planner. Open the agenda"), ("A", "ASF Plugins, plugins for ArchiSteamFarm: ASF-Notifier reports to a Matrix room"),
     ("A", "Buy me a coffee: ways to support my work"), ("A", "Cupid, a management system for matchmaking agencies"),
-    ("B", "Sound effects"), ("B", "Old computer's power switch"),
+    ("B", "Write to me: a project, a licence, or just to talk shop"), ("B", "Sound effects"), ("B", "Old computer's power switch"),
 ]
 READY = "!!(window.ROOMGL && window.ROOMGL.ready && window.ROOMGL.links)"
 KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"

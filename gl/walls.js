@@ -211,8 +211,29 @@ export async function nav(renderer) {
     inner.add(glow);
     halos.push(glow);
   }
+  // Donate's other colour, gold, for when it is pointed at (gl/lighting.js): a glow of its own, to take over from the blue, and a scatter of glitter along its letters
+  const GOLD = "#ffc247",
+    at = words.length > 2 ? 2 : 0;
+  const goldHalo = await paint(renderer, W + 2 * GL, H + 2 * GL, (g) => haloStrokes(g, 2, words[at].lay, { x: GL + words[at].x, y: GL + BASE }, GOLD, sh, 3.6), { k: 2 });
+  const gold = mesh(new THREE.PlaneGeometry(W + 2 * GL, H + 2 * GL), new THREE.MeshBasicMaterial({ map: goldHalo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }), { cast: false, receive: false });
+  gold.position.z = 3.45;
+  inner.add(gold);
+  const spots = [];
+  for (const line of words[at].lay.lines)
+    for (let i = 0; i < line.length - 1; i++) {
+      const [x0, y0] = line[i],
+        [x1, y1] = line[i + 1],
+        n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 18));
+      for (let k = 0; k < n; k++) {
+        const t = k / n;
+        spots.push([-W / 2 + words[at].x + x0 + (x1 - x0) * t + (Math.random() - 0.5) * 5, H / 2 - BASE + y0 + (y1 - y0) * t + (Math.random() - 0.5) * 5, 9 + Math.random() * 4]);
+      }
+    }
+  const glitter = new THREE.Points(new THREE.BufferGeometry().setFromPoints(spots.map((p) => new THREE.Vector3(...p))), new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, color: "#fff2c4", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  glitter.frustumCulled = false;
+  inner.add(glitter);
   const group = onRight(inner);
-  group.userData.glows = { halos, tubes: lit, words: LINKS.map(([, x, w]) => [x, w]) }; // (a halo and a tube for each word, and where each is on the board)
+  group.userData.glows = { halos, tubes: lit, words: LINKS.map(([, x, w]) => [x, w]), gold: { word: at, halo: gold, glitter, color: GOLD, from: LINKS[at][3] } }; // (a halo and a tube for each word, and where each is on the board)
   return { group, height: H };
 }
 

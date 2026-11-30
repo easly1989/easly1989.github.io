@@ -93,7 +93,7 @@ its red needle (the dial's emissive map, `gl/shelf.js`), the radio's projector (
 while it turns and comes out, so its light comes on only once the lens is in place, to a pool on the right wall with the
 words and a wave in it, and a spot on what is in the way; the words are a placeholder until the radio is in the scene,
 `light.track`), the computer's screen (a spot at the keyboard and a glow on its own case), the pager's screen (bright
-letters, little light) and the camera's flash (`light.flash()`). A click on a neon strikes it (room-gl.js): the name
+letters, little light; its message is drawn again as it runs to its end and back, and is changed now and then, some of them errors in red or amber, gl/things.js `lcdTick`; one message cut short under reduced motion) and the camera's flash (`light.flash()`). A click on a neon strikes it (room-gl.js): the name
 changes colour and all the neon strikes, a word of the navigation strikes alone (`light.strike(change, which)`); the
 navigation's words are fainter than the name, to be read. What only adds light (the halos, the beam,
 the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
@@ -129,6 +129,30 @@ panel picks: `gl/shelf.js`, `projectorStyle`), and its wave swells with the musi
 sets off its flash and goes to its page after half a second (the photos are #172's or later). The shadow maps are drawn
 again only when something that casts moves (`invalidate()` in room-gl.js; `soft()` is a frame for light alone), which is most
 of a frame's cost: with the computer and the radio on, the scene went from 1 frame a second to about 20.
+
+The opening moves (#172, `gl/moves.js`) are, for the ledger, the agenda, the cards, the pager and the envelope: a click lifts the object clear of the desk, turns it to face the reader (its face
+to the camera, its up to the screen's), flies the camera in on it until it fills about two thirds of the window's height, and
+dims the rest of the room (0.7 s), then draws the object alone, on nothing, into a picture laid over where it is, which carries
+the pair's `view-transition-name` (morph.js's PAIRS), and goes to the page: the page's counterpart morphs from the object's own
+pixels as in the CSS room. This document opts in to cross-document view transitions (a `<style>` written by the head's script
+when the scene is chosen). Coming back it cannot be morphed into (the scene is built after the first render): that transition
+is skipped by the head's `pagereveal`, and the scene itself starts with the object raised and the camera in, and after half a
+second puts it down and the camera out (`room:from` in the session says which object). The back/forward cache brings the room
+back as it was left (`pageshow`: `restore()`). Under reduced motion, with a modified click or without cross-document view
+transitions, the link just opens, as in the CSS room. The camera is zoomed about a point in room-gl.js (`view`, `camera.set`).
+The debug panel's Opening moves plays a move without leaving and puts it back.
+The jar, the camera and the mug have a move of their own: the jar's idea is taken out above the glass, turned to the reader and
+unfolds (1.25 s, the longest: it is not to look hurried), a little crumpled as a slip folded small is (two halves, one hinged, creased); the camera sets off its flash and a print slides out of its front, and the print is what rises
+and morphs into About's photo; the mug tips over about the edge of its foot on the side it falls to, it goes over away from the reader so that its inside is not seen, and a glossy puddle with a wavering edge spreads from its mouth, and a circle
+of coffee floods the view (a `div` named `puddle`, as the CSS room's). The bin's click makes the papers in it bounce and then goes to
+the archive; the tie's click runs its knot out down the cloth, and it slips off the armrest and falls (out of the frame at 1440x900), then the plain
+home. Pointing at Donate turns its neon gold, gradually, with a scatter of glitter along its letters; going away it turns back
+gradually and then the word strikes (`light.hoverDonate`, gl/lighting.js `updateGold`); the gold is steadier and brighter than the blue, its glitter shimmers slowly and never flickers.
+The yellow note on the computer is a link of its own: while the computer runs, a breath from its vents lifts the foot of it now and then (every 9 to 30 s, 2 s, gl/lighting.js `fan`),
+and its click peels it off the case (out and up, the camera in on it, `peelNote`), and its picture morphs into the Write to me sheet that site.js opens (a view transition in this
+document, name `sheet`); closing the sheet, however it is closed, puts the note back and the camera out. The sheet is a post-it in the note's yellow, written in a handwriting, its fields lines to write on and its
+button a box drawn by hand that is coloured in with a pencil when pointed at (gl/sheet.css, loaded by gl/moves.js: the scene does not load styles.css). Under reduced motion the sheet just opens.
+The cards come off the wall, pulled out along its normal and not up, and their tape stays stuck to it with torn bits of the sheets under it (`tape()`, put back when the cards are).
 
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
 first frame (`#room-ready` holds it), and framed to the window: it scales until every link and

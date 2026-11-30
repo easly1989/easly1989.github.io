@@ -1,0 +1,193 @@
+/* The Write to me sheet in the scene (site.js builds the dialog; the CSS room has its own look for it in styles.css, which the scene does not load: it would restyle the page).
+   Here it is a post-it, the yellow of the one stuck on the computer (gl/computer.js), written in pen and pencil: its title and what it says in a handwriting, its fields lines to
+   write on, and its button a box drawn by hand that is coloured in with a pencil when it is pointed at. */
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap");
+
+dialog.sheet-dialog {
+  --ink: #2b2400;
+  --hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: visible;
+  font: 500 1.4rem/1.25 var(--hand);
+}
+dialog.sheet-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+dialog.sheet-dialog *,
+dialog.sheet-dialog *::before,
+dialog.sheet-dialog *::after {
+  box-sizing: border-box;
+}
+dialog.sheet-dialog :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+/* the paper: the note's yellow, paler and then a little darker towards its foot, turned a little, its bottom corner curling off */
+dialog.sheet-dialog .sheet {
+  position: relative;
+  display: block;
+  padding: 1.6rem 1.8rem 2.6rem;
+  background: linear-gradient(#ffe36e 0 64%, #ffeb8c 84%, #ffe98a 92%, #e8c450);
+  border-radius: 2px 2px 2px 14px;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25), 0 30px 50px rgba(0, 0, 0, 0.45);
+  transform: rotate(-1deg);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+dialog.sheet-dialog .sheet::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.18) 50%, #d4b140 54%, #f4dc78);
+  border-radius: 0 0 0 0.9rem;
+  pointer-events: none;
+}
+dialog.sheet-dialog .sheet h2 {
+  margin: 0;
+  font: 700 3rem/1 var(--hand);
+  letter-spacing: 0;
+}
+dialog.sheet-dialog .sheet .status {
+  margin: 0.3rem 0 0.4rem;
+  font: 500 1.5rem/1.15 var(--hand);
+  color: var(--ink);
+}
+dialog.sheet-dialog .sheet p {
+  margin: 0 0 0.7rem;
+  font: 500 1.3rem/1.15 var(--hand);
+}
+dialog.sheet-dialog .sheet .direct {
+  margin: 1rem 0 0;
+  font: 500 1.3rem/1.15 var(--hand);
+}
+dialog.sheet-dialog .sheet .direct a {
+  color: var(--ink);
+  text-decoration: underline wavy 1.5px;
+  text-underline-offset: 3px;
+}
+/* the fields: lines to write on, in pencil */
+dialog.sheet-dialog .ask {
+  display: grid;
+  gap: 0;
+  margin: 0 0 0.6rem;
+  font: 700 1.45rem/1.1 var(--hand);
+}
+dialog.sheet-dialog .ask input,
+dialog.sheet-dialog .ask select,
+dialog.sheet-dialog .ask textarea {
+  width: 100%;
+  font: 500 1.55rem/1.3 var(--hand);
+  color: #1f2a55; /* (a ballpoint's blue: what is written is not the printed ink) */
+  padding: 0.1rem 0.2rem;
+  border: 0;
+  border-bottom: 2px solid rgba(43, 36, 0, 0.55);
+  border-radius: 0;
+  background: transparent;
+}
+dialog.sheet-dialog .ask select {
+  appearance: none;
+  padding-right: 1.6rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpath d='M2 3 C6 7 9 9 10 9 C11 9 14 6 18 2' fill='none' stroke='%232b2400' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") right 0.3rem center / 1rem no-repeat;
+}
+dialog.sheet-dialog .ask textarea {
+  resize: none;
+  line-height: 2rem;
+  padding-top: 0;
+  border-bottom: 0;
+  background: repeating-linear-gradient(transparent 0 calc(2rem - 2px), rgba(43, 36, 0, 0.4) calc(2rem - 2px) 2rem);
+  background-attachment: local;
+}
+dialog.sheet-dialog ::placeholder {
+  color: rgba(43, 36, 0, 0.72);
+}
+/* the buttons: a box drawn by hand, and the pencil's colour coming over it in strokes, back and forth, each its own length, slant and moment, when it is pointed at or has the focus
+   (the strokes are made by gl/moves.js `pencil`, drawn again at random each time). The send button is coloured in graphite, the cross red. */
+dialog.sheet-dialog .actions {
+  display: flex;
+  margin-top: 1rem;
+}
+dialog.sheet-dialog .btn,
+dialog.sheet-dialog .close {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 56' preserveAspectRatio='none'%3E%3Cpath d='M5 8 C40 4 120 9 194 5 C197 20 196 36 195 49 C150 53 70 50 6 51 C3 38 4 22 5 8 Z M8 12 C60 9 130 13 191 9' fill='none' stroke='%232b2400' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  color: var(--ink);
+  cursor: pointer;
+  --fill: 40, 36, 20;
+  transition: color 0.1s linear;
+}
+dialog.sheet-dialog .btn {
+  display: inline-block;
+  padding: 0.5rem 1.6rem 0.6rem;
+  font: 700 1.6rem/1.2 var(--hand);
+}
+dialog.sheet-dialog .close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  z-index: 1;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  font: 500 2.2rem/1 var(--hand);
+  --fill: 214, 47, 47;
+}
+dialog.sheet-dialog .pencil {
+  position: absolute;
+  inset: 4px 3px 5px 4px;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+dialog.sheet-dialog .pencil i {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: calc(var(--k) * 100% / var(--n) - 1px);
+  height: calc(100% / var(--n) + 2px);
+  /* (graphite or red, in strokes that slant one way, with a lighter one between them, so that it is not a flat fill) */
+  background: repeating-linear-gradient(112deg, rgba(var(--fill), 0.92) 0 3px, rgba(var(--fill), 0.58) 3px 4px, rgba(var(--fill), 0.86) 4px 6px, rgba(var(--fill), 0.46) 6px 7px);
+  opacity: var(--o, 0.9);
+  transform: rotate(var(--r, 0deg)) scaleX(0);
+  transform-origin: var(--from, left) center;
+  transition: transform 0.1s linear;
+}
+dialog.sheet-dialog .btn:hover:has(.pencil),
+dialog.sheet-dialog .btn:focus-visible:has(.pencil),
+dialog.sheet-dialog .btn:active:has(.pencil) {
+  color: #ffe36e;
+  transition-delay: 0.3s; /* (the letters turn once the pencil is over them) */
+}
+dialog.sheet-dialog .close:hover:has(.pencil),
+dialog.sheet-dialog .close:focus-visible:has(.pencil),
+dialog.sheet-dialog .close:active:has(.pencil) {
+  color: #fff;
+  transition-delay: 0.3s;
+}
+dialog.sheet-dialog .btn:hover .pencil i,
+dialog.sheet-dialog .btn:focus-visible .pencil i,
+dialog.sheet-dialog .btn:active .pencil i,
+dialog.sheet-dialog .close:hover .pencil i,
+dialog.sheet-dialog .close:focus-visible .pencil i,
+dialog.sheet-dialog .close:active .pencil i {
+  transform: rotate(var(--r, 0deg)) scaleX(var(--w, 1));
+  transition-delay: var(--d, 0ms);
+}
+/* nothing runs on its own: the colour is there as soon as it is pointed at */
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not(.motion-ok)) dialog.sheet-dialog .btn,
+  :where(html:not(.motion-ok)) dialog.sheet-dialog .close,
+  :where(html:not(.motion-ok)) dialog.sheet-dialog .pencil i {
+    transition: none !important;
+  }
+}

@@ -23,6 +23,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 import { links } from "./gl/links.js";
 import { createPc } from "./gl/pc.js";
+import { moves } from "./gl/moves.js";
 
 // ---- the room's own numbers (room.js), in px, with y running south ---------------------------------
 const MAT = 4; // the mat's thickness: its top is z = 0, where everything stands
@@ -280,7 +281,7 @@ async function start() {
     await scatter(objects, scene, renderer);
   }
   const pc = createPc(light);
-  lights = lighting({ scene, rig, objects, light, reduced, pc });
+  lights = lighting({ scene, rig, objects, light, reduced, pc, wake: () => soft() });
   // The link layer (gl/links.js): the real, invisible elements over the objects, what is under the pointer, the lift, the tags, and the outline a focus draws along an
   // object's shape (a pass of its own, off while nothing has the keyboard's focus).
   const outline = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, cam);
@@ -288,6 +289,27 @@ async function start() {
   outline.visibleEdgeColor.set("#ffd84a");
   outline.hiddenEdgeColor.set("#ffd84a");
   const linkLayer = links({ scene, cam, canvas, objects, light, outline, invalidate, pc });
+  // The opening moves (gl/moves.js): the camera is zoomed about a point and put back by it.
+  const placeCamera = () => {
+    frame();
+    linkLayer.mark(); // (where everything is on the screen has changed: the link layer's elements)
+    soft(); // (a frame: the shadows are the same)
+  };
+  const camera = {
+    set(z, P, k) {
+      view.z = z;
+      view.P = P;
+      view.k = k;
+      placeCamera();
+    },
+    reset() {
+      view.z = 1;
+      view.k = 0;
+      placeCamera();
+    },
+  };
+  const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light });
+  linkLayer.moves = mv;
   // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {
     const s = document.createElement("script");
@@ -320,7 +342,7 @@ async function start() {
     document.head.append(s);
   }
   // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
-  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc));
+  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)
@@ -405,6 +427,8 @@ async function start() {
   let C = { x: 0, y: 0 },
     S = 1,
     s = 1;
+  // the camera in on something (gl/moves.js): zoomed z times about the screen point P, which goes k of the way to the middle of the window
+  const view = { z: 1, P: [0, 0], k: 0 };
   function frame() {
     const W = innerWidth,
       H = innerHeight,
@@ -415,10 +439,20 @@ async function start() {
     S = s * ZOOM;
     // the stage's middle lies where the box's middle is put, in the middle of the frame
     C = { x: (A.l + A.r) / 2 - (S / ZOOM) * BOX_MIDDLE.x, y: (A.t + A.b) / 2 - (S / ZOOM) * BOX_MIDDLE.y };
-    Object.assign(cam, { left: -C.x / S, right: (W - C.x) / S, top: C.y / S, bottom: -(H - C.y) / S });
+    let Cx = C.x,
+      Cy = C.y,
+      Sz = S;
+    if (view.z !== 1) {
+      const qx = view.P[0] + (W / 2 - view.P[0]) * view.k,
+        qy = view.P[1] + (H / 2 - view.P[1]) * view.k;
+      Cx = qx - (view.P[0] - C.x) * view.z;
+      Cy = qy - (view.P[1] - C.y) * view.z;
+      Sz = S * view.z;
+    }
+    Object.assign(cam, { left: -Cx / Sz, right: (W - Cx) / Sz, top: Cy / Sz, bottom: -(H - Cy) / Sz });
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
-    try {
+    if (view.z === 1) try {
       // what the head reads, to decide before anything is drawn whether the window holds the room
       localStorage.setItem("room-box", JSON.stringify({ w: BOX.w, h: BOX.h, dw: W - aw, dh: H - ah }));
     } catch (e) {}
@@ -526,6 +560,8 @@ async function start() {
     light,
     // the link layer (gl/links.js)
     links: linkLayer,
+    moves: mv,
+    view: camera, // (zoom the camera about a point: set(z, [x, y], k), reset(): gl/moves.js, and the checks)
     get lights() {
       return lights;
     },
@@ -577,6 +613,7 @@ async function start() {
 
   paint();
   resize();
+  mv.arrive(); // (coming back from a page: the object posed and the camera in, before the first frame; it goes down when the room is up)
   // The first load of a visit is dark. The dark is the canvas's, with the lights down; over it lies a picture of the room lit, which CSS keeps hidden for
   // the dark's 4 s and then shows (index.html), so that it ends lit on its own even if nothing runs.
   if (light.dawn) {
@@ -603,6 +640,8 @@ async function start() {
   dirty = false;
   api.ready = true;
   document.documentElement.classList.add("gl-ready");
+  // from the back/forward cache, the room as it was left (gl/moves.js)
+  addEventListener("pageshow", (e) => e.persisted && mv.restore());
   // Willy (willy-gl.js), drawn into this scene, once the room is up: for now only with ?willy (he comes by default when the scene replaces the CSS room)
   const asked = new URLSearchParams(location.search).get("willy");
   if (asked !== null && asked !== "0") {

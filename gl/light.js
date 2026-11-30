@@ -150,6 +150,13 @@ export function createLight() {
       }
       return k;
     },
+    // Pointing at Donate turns it gold, gradually; going away it turns back gradually, and then strikes (gl/lighting.js eases `gold` towards `goldTo`)
+    gold: 0,
+    goldTo: 0,
+    hoverDonate(on) {
+      light.goldTo = on ? 1 : 0;
+      changed();
+    },
     // the camera's flash: a white light that is gone in a third of a second
     flashAt: -1e9,
     there: 0, // (how far out the radio's projector is, 0 to 1: gl/lighting.js; it throws its light only once it is out)

@@ -34,7 +34,7 @@ function crt(t) {
   return va + ((vb - va) * (u - a)) / (b - a);
 }
 
-export function lighting({ scene, rig, objects, light, reduced, pc }) {
+export function lighting({ scene, rig, objects, light, reduced, pc, wake = () => {} }) {
   const { hemi, sun } = rig; // (gl/kit.js addLight)
   scene.updateMatrixWorld(true); // (where things are, for what is lit from them)
   const win = objects.window.userData.outside;
@@ -265,7 +265,58 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     nav = objects.nav.userData.glows,
     plate = objects.switch.userData.lightSwitch;
   for (const g of [sign, nav]) for (const h of g.halos) h.userData.noAO = true;
+  nav.gold.halo.userData.noAO = nav.gold.glitter.userData.noAO = true; // (Donate's gold: a glow and glitter, which cast nothing and are not picked)
 
+  // the speaker's slash: there when the site's sound is off
+  const slash = objects.pc.getObjectByName("speaker").userData.slash;
+  const syncMute = () => (slash.visible = !pc.soundOn());
+  addEventListener("gl-redraw", syncMute);
+  let pagerWake = 0,
+    noteWake = 0;
+  // ---- the fan: while the computer runs, now and then (9 to 30 s, never as hard twice) a breath from its vents lifts the foot of the note, turning it about its stuck top edge, and lets it fall
+  // back over 2 s, fluttering; not while the note is away (its move), nor under reduced motion
+  const noteMesh = objects.pc.getObjectByName("note"),
+    notePivot = (() => {
+      noteMesh.geometry.computeBoundingBox();
+      const b = noteMesh.geometry.boundingBox;
+      return new THREE.Vector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z);
+    })(),
+    gust = { from: 0, next: 0, k: 0 },
+    qNote = new THREE.Quaternion(),
+    yAxis = new THREE.Vector3(0, 1, 0);
+  const calm = () => {
+    gust.from = 0;
+    noteMesh.quaternion.identity();
+    noteMesh.position.set(0, 0, 0);
+  };
+  // 0: it moves (a frame now); a number: ms till it should look again; null: nothing will happen
+  function fan(now) {
+    if (noteMesh.userData.away) return null;
+    if (reduced() || !pc.on) {
+      if (gust.from) {
+        calm();
+        return 0;
+      }
+      gust.next = 0;
+      return null;
+    }
+    if (!gust.next) gust.next = now + 9000 + Math.random() * 21000;
+    if (!gust.from) {
+      if (now < gust.next) return gust.next - now;
+      gust.from = now;
+      gust.k = 0.45 + Math.random() * 0.55;
+    }
+    const u = (now - gust.from) / 2000;
+    if (u >= 1) {
+      calm();
+      gust.next = now + 9000 + Math.random() * 21000;
+      return 0;
+    }
+    qNote.setFromAxisAngle(yAxis, 0.32 * gust.k * Math.sin(Math.PI * u) * (1 + 0.35 * Math.sin(u * 22)));
+    noteMesh.quaternion.copy(qNote);
+    noteMesh.position.copy(notePivot).sub(notePivot.clone().applyQuaternion(qNote));
+    return 0;
+  }
   let coloured = null;
   const lensWas = new THREE.Vector3(1e9, 0, 0);
   // the strengths now
@@ -317,6 +368,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
       nav.halos[i].material.opacity = (dark ? 0.5 : 0.85) * k;
       lamps.nav[i].intensity = Math.PI * NAV_SHARE * 90 ** DECAY * (dark ? k : 0);
     });
+    paintGold(now);
     lamps.switch.intensity = Math.PI * 0.5 * 60 ** DECAY * (dark ? 1 : 0);
     plate.glow(dark ? 1 : 0);
     if (plate.isOn() === dark) plate.setOn(!dark); // (the rocker is pressed in while the light is on)
@@ -328,6 +380,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     D = dark;
     F = fill;
     updatePc(now); // (the screen, its power light, its rocker)
+    syncMute();
     // and the radio's red lamp and its needle's backlight, which come on with it
     const rm = radio.userData;
     rm.led.emissiveIntensity = light.sources.radio ? 1.6 : 0;
@@ -407,6 +460,13 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     wasFlashing = flashing;
     wasBolt = bolt;
     busy = Math.max(busy, win.tick(now));
+    if (updateGold(now)) busy = 2;
+    const pg = objects.pager.userData.lcdTick(now, reduced()); // (the pager's message runs, and changes now and then)
+    const fn = fan(now);
+    if (fn === 0) busy = 2;
+    else if (fn !== null && !noteWake) noteWake = setTimeout(() => ((noteWake = 0), wake()), fn);
+    if (pg === 0) busy = 2;
+    else if (pg !== null && !pagerWake) pagerWake = setTimeout(() => ((pagerWake = 0), wake()), pg); // (nothing else may be asking for frames: it asks itself)
     if (pc.on && !reduced()) {
       updatePc(now); // (the picture, the flicker, the power light)
       busy = 2;
@@ -417,6 +477,41 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
       busy = 2;
     }
     return busy; // (0 nothing moves, 1 only the clouds and the fog, which want few frames, 2 the rest)
+  }
+  // Donate pointed at: its tube, its glow and its wash go from blue to gold over 0.5 s, glitter twinkling along its letters while it is gold; going away they go back over
+  // 0.6 s, and the tube strikes (the word alone). Under reduced motion the colour just changes.
+  const GOLD = new THREE.Color(nav.gold.color),
+    BLUE = new THREE.Color(nav.gold.from);
+  let goldAt = 0;
+  function paintGold(now) {
+    const k = light.gold,
+      w = nav.gold.word,
+      c = BLUE.clone().lerp(GOLD, k),
+      lit = light.tube(w + 1, now);
+    nav.tubes[w].userData.setColor(c);
+    lamps.nav[w].color.copy(c);
+    // (gold is brighter than the blue it came from: a steady glow, stronger the more it has turned, with the tube over-lit and the wash on the board stronger)
+    nav.tubes[w].userData.lit(lit * (1 + 0.7 * k));
+    lamps.nav[w].intensity = Math.PI * NAV_SHARE * 90 ** DECAY * (D ? lit : 0) * (1 + 1.2 * k);
+    nav.gold.halo.material.opacity = Math.min(1, (D ? 0.8 : 1) * k * lit);
+    nav.gold.halo.material.color.setScalar(1 + 0.6 * k);
+    nav.halos[w].material.opacity = (D ? 0.5 : 0.85) * (1 - k) * lit;
+    // (the glitter: a slow shimmer along the letters, never a flicker)
+    const g = nav.gold.glitter;
+    g.material.opacity = k * (0.65 + 0.2 * Math.sin(now / 800));
+    g.material.size = 2.4 + 0.5 * Math.sin(now / 1100);
+    g.visible = k > 0;
+  }
+  function updateGold(now) {
+    const dt = Math.min(0.1, (now - goldAt) / 1000);
+    goldAt = now;
+    const was = light.gold;
+    if (reduced()) light.gold = light.goldTo;
+    else light.gold += Math.sign(light.goldTo - light.gold) * Math.min(Math.abs(light.goldTo - light.gold), dt / (light.goldTo > light.gold ? 0.5 : 0.6));
+    paintGold(now);
+    // back to blue: the strike
+    if (was > 0 && light.gold === 0) light.strike(false, nav.gold.word + 1);
+    return light.gold > 0 && (light.gold < 1 || !reduced());
   }
   let wasFlashing = false,
     wasBolt = false,

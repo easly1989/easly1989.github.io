@@ -368,7 +368,9 @@ export async function tie(renderer) {
   knotGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   knotGeo.setIndex(idx);
   knotGeo.computeVertexNormals();
-  group.add(mesh(knotGeo, silk));
+  const knotMesh = mesh(knotGeo, silk);
+  knotMesh.name = "knot"; // (the tie's click undoes it: gl/moves.js)
+  group.add(knotMesh);
   return { group, height: 2 };
 }
 
@@ -438,6 +440,7 @@ export async function bin(renderer) {
   const paperMat = std("binPaper", 0.9);
   [[-14, 6, 2, 46, 11], [18, -10, 2, 40, 23], [-4, -22, 30, 42, 37], [10, 14, 36, 38, 41], [-16, -6, 64, 36, 53]].forEach(([x, y, z, s, seed]) => {
     const sheet = mesh(crumple((s / 2) * 0.82, seed), paperMat);
+    sheet.name = "paper"; // (the bin's click makes them bounce: gl/moves.js)
     group.add(at(sheet, x, -y, z + s / 2));
   });
   return { group, height: H };
