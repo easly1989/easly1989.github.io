@@ -70,16 +70,15 @@ function caption(p) {
     for (const c of p.caption) {
       const w = g.measureText(c).width;
       if (c !== " ") {
+        // (in photos.js's order, so that a letter leans the same on About's print: the turn, then how far off the line, then the pressure)
+        const lean = ((r() - 0.5) * 9 * Math.PI) / 180,
+          off = (r() - 0.5) * 0.1 * px;
         g.save();
         g.globalAlpha = 0.78 + r() * 0.22;
-        g.translate(x + w / 2, (r() - 0.5) * 0.1 * px);
-        g.rotate(((r() - 0.5) * 9 * Math.PI) / 180);
+        g.translate(x + w / 2, off);
+        g.rotate(lean);
         g.fillText(c, -w / 2, 0);
         g.restore();
-      } else {
-        r();
-        r();
-        r();
       }
       x += w;
     }
@@ -95,16 +94,23 @@ export async function photos({ scene, objects, invalidate, reduced }) {
   const PH = window.PHOTOS;
   if (!PH) return { list: [], print: () => null, take: () => null, land() {}, onChange: null };
   // the hands' typefaces, in before anything is drawn in them
+  let sheet = Promise.resolve();
   if (!document.querySelector("link[data-photo-fonts]")) {
     const l = Object.assign(document.createElement("link"), { rel: "stylesheet", href: FONTS });
     l.dataset.photoFonts = "";
+    sheet = new Promise((r) => {
+      l.onload = l.onerror = r;
+      setTimeout(r, 2500);
+    });
     document.head.append(l);
   }
+  await sheet; // (the faces are only known once the stylesheet is in: loading them before would resolve at once, and the captions would be drawn in a stand-in)
   await Promise.race([Promise.all(['500 12px "Caveat"', '12px "Nanum Pen Script"', '12px "Reenie Beanie"'].map((f) => document.fonts.load(f))).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
 
   const loader = new THREE.TextureLoader(),
     tape = new THREE.MeshStandardMaterial({ color: "#f0e7cc", transparent: true, opacity: 0.85, roughness: 0.9 }),
     cardMat = new THREE.MeshStandardMaterial({ color: "#fbfbf8", roughness: 0.8 });
+  tape.userData.shared = cardMat.userData.shared = true; // (the prints' own, kept when a print for the camera is taken away: gl/moves.js)
   // a print, centred, facing +z, its up +y
   function make(p, onWall) {
     const g = new THREE.Group();
@@ -193,6 +199,7 @@ export async function photos({ scene, objects, invalidate, reduced }) {
   const api = {
     list: placed,
     onChange: null,
+    link: null, // (the link layer, once it is made: room-gl.js)
     changed() {
       invalidate();
       if (api.onChange) api.onChange();
@@ -239,6 +246,7 @@ export async function photos({ scene, objects, invalidate, reduced }) {
               back = g.userData.normal.clone().multiplyScalar(70),
               t0 = performance.now();
             g.userData.landing = true;
+            api.link?.freeze("photo-" + shown.id, true); // (its hover's lift is not to fight the landing)
             const step = (now) => {
               const k = Math.min(1, (now - t0) / 650),
                 e = 1 - (1 - k) ** 3;
@@ -250,6 +258,7 @@ export async function photos({ scene, objects, invalidate, reduced }) {
                 g.position.copy(p0);
                 g.scale.setScalar(1);
                 g.userData.landing = false;
+                api.link?.freeze("photo-" + shown.id, false);
                 api.changed();
               }
             };

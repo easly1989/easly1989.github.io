@@ -293,6 +293,7 @@ async function start() {
   outline.hiddenEdgeColor.set("#ffd84a");
   const linkLayer = links({ scene, cam, canvas, objects, light, outline, invalidate, pc, snaps });
   snaps.onChange = () => linkLayer.mark();
+  snaps.link = linkLayer;
   // The opening moves (gl/moves.js): the camera is zoomed about a point and put back by it.
   const placeCamera = () => {
     frame();
@@ -554,6 +555,7 @@ async function start() {
 
   // ---- what the checks and the later tickets ask of it ----------------------------------------------
   const api = {
+    snaps,
     ready: false,
     drawn: 0,
     scene,

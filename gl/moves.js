@@ -396,7 +396,12 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const free = (o) =>
       o.traverse((c) => {
         c.geometry?.dispose();
-        for (const mat of [].concat(c.material || [])) if (mat !== i?.material) mat.dispose(); // (the idea's own paper is the jar's)
+        for (const mat of [].concat(c.material || []))
+          if (mat !== i?.material && !mat.userData.shared) {
+            // (the idea's own paper is the jar's, and the photos' card and tape are every print's)
+            mat.map?.dispose();
+            mat.dispose();
+          }
       });
     for (const o of made) {
       o.removeFromParent();

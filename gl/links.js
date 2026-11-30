@@ -190,7 +190,10 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     run: () => light.set(!light.on),
   });
   // the camera: its flash goes off, and the page after a moment (the print comes out in the CSS room: with the photos, a later ticket)
-  thing("camera", objects.camera, { lift: V(0, 0, LIFT), move: true, before: () => (snaps.take(), !reduced() && light.flash()), wait: 500 });
+  thing("camera", objects.camera, { lift: V(0, 0, LIFT), move: true, before: (e) => {
+      if (!e || !(e.ctrlKey || e.metaKey || e.shiftKey)) snaps.take(); // (a click that means a new tab takes nothing, as in the CSS room)
+      return !reduced() && light.flash();
+    }, wait: 500 });
   thing("ledger", objects.ledger, { lift: V(0, 0, LIFT), move: true });
   thing("jar", objects.jar, { lift: V(0, 0, LIFT), move: true });
   thing("agenda", objects.agenda, { lift: V(0, 0, LIFT), move: true });
@@ -222,7 +225,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       rect: () => rectOf(g),
       lift: g.userData.normal.clone().multiplyScalar(6),
       move: true,
-      before: () => window.PHOTOS.choose(g.userData.photo),
+      before: (e) => (!e || !(e.ctrlKey || e.metaKey || e.shiftKey)) && window.PHOTOS.choose(g.userData.photo),
       off: () => !g.visible || g.userData.landing,
     });
   // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
@@ -269,7 +272,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
         api.moves.leave(s, s.href);
         return;
       }
-      if (s.before) s.before();
+      if (s.before) s.before(e);
       if (s.run) {
         e.preventDefault();
         s.run();
