@@ -57,17 +57,18 @@ try:
     check(load(b, base, "no-preference"), "the scene is up with its moves")
     # ---- out and back, for each object with a move
     for obj, name, page in OBJECTS:
-        z0 = b.js(f"ROOMGL.objects.{obj}.position.z")
+        p0 = b.js(f"ROOMGL.objects.{obj}.position.toArray()")
+        away = lambda: b.js(f"Math.hypot(...ROOMGL.objects.{obj}.position.toArray().map((v, i) => v - {p0}[i]))")  # (how far it is from where it rests: up for the desk's, out for the cards on the wall)
         b.js(f"{link(b, name)}.click()")
         time.sleep(0.45)
-        mid = b.js(f"[ROOMGL.objects.{obj}.position.z, document.body.inert]")
+        mid = [away(), b.js("document.body.inert")]
         b.js(f"{link(b, name)}.click()")  # (a second click mid-move)
         t0 = time.time()
         while time.time() - t0 < 4 and b.js("location.pathname") != page:
             time.sleep(0.05)
         took = time.time() - t0 + 0.45
         check(b.js("location.pathname") == page and took <= 1.7 + 0.6, f"{name}: it goes to its page ({took:.2f} s after the click)")
-        check(mid[0] > z0 + 40 and mid[1] is True, f"{name}: half way it is raised and the room is inert ({mid[0] - z0:.0f} px up)")
+        check(mid[0] > 40 and mid[1] is True, f"{name}: half way it is raised and the room is inert ({mid[0]:.0f} px off)")
         time.sleep(1.5)
         b.js("document.querySelector('a.crumb') ? document.querySelector('a.crumb').click() : history.back()")
         t0 = time.time()
@@ -79,10 +80,10 @@ try:
                 pass
             time.sleep(0.05)
         arrived = b.js("ROOMGL.moves.arrivedAt") > 0
-        early = b.js(f"ROOMGL.objects.{obj}.position.z") if arrived else None
+        early = away() if arrived else None
         time.sleep(2)
-        late = b.js(f"ROOMGL.objects.{obj}.position.z")
-        check(arrived and early is not None and early > z0 + 40 and abs(late - z0) < 1, f"{name}: back, the room starts with it raised and it goes down ({'' if early is None else round(early - z0)} px up, then {late - z0:.1f})")
+        late = away()
+        check(arrived and early is not None and early > 40 and late < 1, f"{name}: back, the room starts with it raised and it goes down ({'' if early is None else round(early)} px off, then {late:.1f})")
     # ---- the moves that make their own objects or spill: they go to their page within the CSS room's 1.7 s (the camera's flash and print, the jar's idea, the mug's coffee), and the bin's papers bounce first
     for name, page, limit in [("About me: take a photo", "/about.html", 2.3), ("Planora", "/planora.html", 2.3), ("Buy me a coffee", "/donate.html", 2.3), ("Archive", "/archive.html", 1.8)]:
         b.js(f"{link(b, name)}.click()")
@@ -120,11 +121,11 @@ try:
     # ---- the tie comes undone and falls, and the room from the cache has it back; the bin's second click does not stack
     b.js("void ROOMGL.moves.untieTie(); void ROOMGL.moves.untieTie(); void ROOMGL.moves.bounceBin(); void ROOMGL.moves.bounceBin(); 0")
     time.sleep(2.2)
-    tie = b.js("(() => { const t = ROOMGL.objects.tie; return [t.position.z, t.getObjectByName('knot').scale.x, ROOMGL.links.specs.find((s) => s.id === 'tie').base.z]; })()")
-    check(tie[0] < tie[2] - 100 and tie[1] < 0.1, f"the tie is untied and on the floor ({tie})")
+    tie = b.js("(() => { const t = ROOMGL.objects.tie; return [t.position.z, t.getObjectByName('knot').scale.z, ROOMGL.links.specs.find((s) => s.id === 'tie').base.z]; })()")
+    check(tie[0] < tie[2] - 100 and tie[1] > 2, f"the tie is untied (its knot run out, not gone) and on the floor ({tie})")
     b.js("void ROOMGL.moves.restore(); 0")
     time.sleep(0.3)
-    tie = b.js("(() => { const t = ROOMGL.objects.tie; return [t.position.z, t.getObjectByName('knot').scale.x, ROOMGL.links.specs.find((s) => s.id === 'tie').base.z]; })()")
+    tie = b.js("(() => { const t = ROOMGL.objects.tie; return [t.position.z, t.getObjectByName('knot').scale.z, ROOMGL.links.specs.find((s) => s.id === 'tie').base.z]; })()")
     check(abs(tie[0] - tie[2]) < 1 and tie[1] == 1, f"and the room from the cache has it back on the chair ({tie})")
     # ---- Donate's gold: it comes gradually, and goes gradually (the strike after is the neon's own)
     b.js("ROOMGL.light.hoverDonate(true)")

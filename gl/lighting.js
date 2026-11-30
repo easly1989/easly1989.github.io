@@ -34,7 +34,7 @@ function crt(t) {
   return va + ((vb - va) * (u - a)) / (b - a);
 }
 
-export function lighting({ scene, rig, objects, light, reduced, pc }) {
+export function lighting({ scene, rig, objects, light, reduced, pc, wake = () => {} }) {
   const { hemi, sun } = rig; // (gl/kit.js addLight)
   scene.updateMatrixWorld(true); // (where things are, for what is lit from them)
   const win = objects.window.userData.outside;
@@ -267,6 +267,11 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
   for (const g of [sign, nav]) for (const h of g.halos) h.userData.noAO = true;
   nav.gold.halo.userData.noAO = nav.gold.glitter.userData.noAO = true; // (Donate's gold: a glow and glitter, which cast nothing and are not picked)
 
+  // the speaker's slash: there when the site's sound is off
+  const slash = objects.pc.getObjectByName("speaker").userData.slash;
+  const syncMute = () => (slash.visible = !pc.soundOn());
+  addEventListener("gl-redraw", syncMute);
+  let pagerWake = 0;
   let coloured = null;
   const lensWas = new THREE.Vector3(1e9, 0, 0);
   // the strengths now
@@ -330,6 +335,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     D = dark;
     F = fill;
     updatePc(now); // (the screen, its power light, its rocker)
+    syncMute();
     // and the radio's red lamp and its needle's backlight, which come on with it
     const rm = radio.userData;
     rm.led.emissiveIntensity = light.sources.radio ? 1.6 : 0;
@@ -410,6 +416,9 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     wasBolt = bolt;
     busy = Math.max(busy, win.tick(now));
     if (updateGold(now)) busy = 2;
+    const pg = objects.pager.userData.lcdTick(now, reduced()); // (the pager's message runs, and changes now and then)
+    if (pg === 0) busy = 2;
+    else if (pg !== null && !pagerWake) pagerWake = setTimeout(() => ((pagerWake = 0), wake()), pg); // (nothing else may be asking for frames: it asks itself)
     if (pc.on && !reduced()) {
       updatePc(now); // (the picture, the flicker, the power light)
       busy = 2;
@@ -433,12 +442,16 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
       lit = light.tube(w + 1, now);
     nav.tubes[w].userData.setColor(c);
     lamps.nav[w].color.copy(c);
-    nav.gold.halo.material.opacity = (D ? 0.5 : 0.85) * k * lit;
+    // (gold is brighter than the blue it came from: a steady glow, stronger the more it has turned, with the tube over-lit and the wash on the board stronger)
+    nav.tubes[w].userData.lit(lit * (1 + 0.7 * k));
+    lamps.nav[w].intensity = Math.PI * NAV_SHARE * 90 ** DECAY * (D ? lit : 0) * (1 + 1.2 * k);
+    nav.gold.halo.material.opacity = Math.min(1, (D ? 0.8 : 1) * k * lit);
+    nav.gold.halo.material.color.setScalar(1 + 0.6 * k);
     nav.halos[w].material.opacity = (D ? 0.5 : 0.85) * (1 - k) * lit;
-    // (the glitter: each point twinkling, as a flickering of the whole cloud's opacity and size)
+    // (the glitter: a slow shimmer along the letters, never a flicker)
     const g = nav.gold.glitter;
-    g.material.opacity = k * (0.4 + 0.4 * Math.sin(now / 90 + Math.sin(now / 37) * 3));
-    g.material.size = 1.8 + 1.4 * (0.5 + 0.5 * Math.sin(now / 53));
+    g.material.opacity = k * (0.65 + 0.2 * Math.sin(now / 800));
+    g.material.size = 2.4 + 0.5 * Math.sin(now / 1100);
     g.visible = k > 0;
   }
   function updateGold(now) {

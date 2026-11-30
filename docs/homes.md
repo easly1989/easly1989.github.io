@@ -93,7 +93,7 @@ its red needle (the dial's emissive map, `gl/shelf.js`), the radio's projector (
 while it turns and comes out, so its light comes on only once the lens is in place, to a pool on the right wall with the
 words and a wave in it, and a spot on what is in the way; the words are a placeholder until the radio is in the scene,
 `light.track`), the computer's screen (a spot at the keyboard and a glow on its own case), the pager's screen (bright
-letters, little light) and the camera's flash (`light.flash()`). A click on a neon strikes it (room-gl.js): the name
+letters, little light; its message is drawn again as it runs to its end and back, and is changed now and then, some of them errors in red or amber, gl/things.js `lcdTick`; one message cut short under reduced motion) and the camera's flash (`light.flash()`). A click on a neon strikes it (room-gl.js): the name
 changes colour and all the neon strikes, a word of the navigation strikes alone (`light.strike(change, which)`); the
 navigation's words are fainter than the name, to be read. What only adds light (the halos, the beam,
 the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
@@ -142,12 +142,13 @@ back as it was left (`pageshow`: `restore()`). Under reduced motion, with a modi
 transitions, the link just opens, as in the CSS room. The camera is zoomed about a point in room-gl.js (`view`, `camera.set`).
 The debug panel's Opening moves plays a move without leaving and puts it back.
 The jar, the camera and the mug have a move of their own: the jar's idea is taken out above the glass, turned to the reader and
-unfolds (two halves, one hinged); the camera sets off its flash and a print slides out of its front, and the print is what rises
-and morphs into About's photo; the mug tips over towards the reader about the back edge of its foot, a puddle spreads, and a circle
+unfolds, a little crumpled as a slip folded small is (two halves, one hinged, creased); the camera sets off its flash and a print slides out of its front, and the print is what rises
+and morphs into About's photo; the mug tips over about the edge of its foot on the side it falls to, a puddle spreads, and a circle
 of coffee floods the view (a `div` named `puddle`, as the CSS room's). The bin's click makes the papers in it bounce and then goes to
-the archive; the tie's click undoes its knot and it slips off the armrest and falls (out of the frame at 1440x900), then the plain
+the archive; the tie's click runs its knot out down the cloth, and it slips off the armrest and falls (out of the frame at 1440x900), then the plain
 home. Pointing at Donate turns its neon gold, gradually, with a scatter of glitter along its letters; going away it turns back
-gradually and then the word strikes (`light.hoverDonate`, gl/lighting.js `updateGold`).
+gradually and then the word strikes (`light.hoverDonate`, gl/lighting.js `updateGold`); the gold is steadier and brighter than the blue, its glitter shimmers slowly and never flickers.
+The cards come off the wall, pulled out along its normal and not up, and their tape stays stuck to it with torn bits of the sheets under it (`tape()`, put back when the cards are).
 
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
 first frame (`#room-ready` holds it), and framed to the window: it scales until every link and

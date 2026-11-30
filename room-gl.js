@@ -281,7 +281,7 @@ async function start() {
     await scatter(objects, scene, renderer);
   }
   const pc = createPc(light);
-  lights = lighting({ scene, rig, objects, light, reduced, pc });
+  lights = lighting({ scene, rig, objects, light, reduced, pc, wake: () => soft() });
   // The link layer (gl/links.js): the real, invisible elements over the objects, what is under the pointer, the lift, the tags, and the outline a focus draws along an
   // object's shape (a pass of its own, off while nothing has the keyboard's focus).
   const outline = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, cam);

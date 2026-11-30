@@ -127,6 +127,7 @@ export function createPc(light) {
       const mute = !c.muted();
       c.mute(mute);
       window.RADIO?.mute?.(mute);
+      window.dispatchEvent(new Event("gl-redraw")); // (the speaker shows it: gl/lighting.js)
       if (!mute) setTimeout(c.clack, 120); // (once its volume has come up)
     },
   };

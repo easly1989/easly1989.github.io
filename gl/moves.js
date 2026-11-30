@@ -3,7 +3,7 @@
 // drawn alone into a picture and laid over where it is, carry the pair's `view-transition-name`, and the page's counterpart morphs from them. Coming back is the reverse: the new
 // document starts with the object raised and the camera in, names that picture, and when the transition is over the object goes down and the camera out. Under reduced motion (and
 // with a modified click, or a browser without cross-document view transitions) the link just opens, as it does in the CSS room.
-// The pairs are morph.js's PAIRS; which object has which move is `MOVES`. What is not here yet: the moves of the jar, the camera, the mug, the bin and the tie (12b).
+// The pairs are morph.js's PAIRS; which object has which move is `MOVES`. The jar, the camera and the mug have a move of their own, the bin's papers bounce and the tie comes undone and falls.
 
 import { THREE } from "./kit.js";
 
@@ -11,7 +11,8 @@ import { THREE } from "./kit.js";
 export const MOVES = {
   ledger: { page: "cloudbank.html", name: "cloudbank", object: "ledger", normal: [0, 0, 1], up: [0, 1, 0] },
   agenda: { page: "nutreek.html", name: "nutreek", object: "agenda", normal: [0, 0, 1], up: [0, 1, 0] },
-  cards: { page: "social-contacts-sync.html", name: "scs", object: "cards", normal: [0, 0, 1], up: [0, 1, 0] },
+  // (the cards come off the wall: they are pulled out of it along its normal, not up, and their tape stays on it)
+  cards: { page: "social-contacts-sync.html", name: "scs", object: "cards", normal: [0, 0, 1], up: [0, 1, 0], out: true },
   pager: { page: "asf-plugins.html", name: "asf", object: "pager", normal: [0, 0, 1], up: [0, 1, 0] },
   envelope: { page: "cupid.html", name: "cupid", object: "post", normal: [0, 0, 1], up: [0, 1, 0] },
   // (the mug spills instead of rising: it tips over, and its coffee floods the view)
@@ -71,15 +72,53 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const R = new THREE.Quaternion().setFromRotationMatrix(dst.multiply(src.transpose()));
     // rise by half its diagonal and a little more, so that turning it clears the desk and what stands beside it
     const lift = Math.hypot(size.x, size.y, size.z) / 2 + 24 + (m.extraLift || 0);
-    return { rest, R, c0, lift, o };
+    return { rest, R, c0, lift, o, dir: m.out ? n : new THREE.Vector3(0, 0, 1) };
+  }
+  // the cards' tape: it comes off the cards and stays on the wall, with a few torn bits of the sheets under it (put back when the cards are)
+  let held = null;
+  function tape(off) {
+    const holder = objects.cards;
+    if (!holder) return;
+    if (off) {
+      if (held) return;
+      holder.updateWorldMatrix(true, false);
+      const stay = new THREE.Group();
+      holder.matrixWorld.decompose(stay.position, stay.quaternion, stay.scale);
+      scene.add(stay);
+      const strips = [];
+      holder.traverse((c) => c.name === "tape" && strips.push(c));
+      const torn = [[-14, -9], [-3, -12], [10, -10], [16, -1], [9, 3], [11, 11], [-2, 8], [-9, 13], [-17, 4], [-12, -2]];
+      const shape = new THREE.Shape(torn.map(([x, y]) => new THREE.Vector2(x, y)));
+      strips.forEach((t, i) => {
+        stay.attach(t);
+        for (const [dx, dy, a] of [[-26, 3, 0.4], [24, -2, 2.4]]) {
+          const bit = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: "#fbfbf6", roughness: 0.9, side: THREE.DoubleSide }));
+          bit.position.set(t.position.x + dx * Math.cos(t.rotation.z) - dy * Math.sin(t.rotation.z), t.position.y + dx * Math.sin(t.rotation.z) + dy * Math.cos(t.rotation.z), 4.4);
+          bit.rotation.z = a + i;
+          bit.receiveShadow = true;
+          stay.add(bit);
+        }
+      });
+      held = { stay, strips, home: holder.children[0] };
+    } else if (held) {
+      for (const t of held.strips) held.home.attach(t);
+      held.stay.traverse((c) => {
+        c.geometry?.dispose();
+        c.material?.dispose?.();
+      });
+      held.stay.removeFromParent();
+      held = null;
+      invalidate();
+    }
   }
   // the object at progress p (0 rest, 1 posed): the rise in the first half, the turn in the second, as the CSS room's
   function pose(m, p) {
+    if (m.out && p > 0) tape(true);
     const t = target(m),
       rise = smooth(clamp(p / 0.5)),
       turn = smooth(clamp((p - 0.4) / 0.6));
     const q = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), t.R, turn);
-    const c1 = t.c0.clone().add(new THREE.Vector3(0, 0, t.lift * rise));
+    const c1 = t.c0.clone().addScaledVector(t.dir, t.lift * rise);
     // (turned about its own middle)
     t.o.quaternion.copy(q).multiply(t.rest.q);
     t.o.position.copy(t.rest.p).sub(t.c0).applyQuaternion(q).add(c1);
@@ -187,11 +226,11 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       q0 = new THREE.Quaternion().setFromEuler(linkLayer.rot("mug"));
     const d = new THREE.Vector3(-1, -1, 0).normalize(),
       Rm = 62;
-    const pivot = p0.clone().addScaledVector(d, -Rm);
+    const pivot = p0.clone().addScaledVector(d, Rm); // (the edge of its foot it tips over, on the side it falls to: the rest of it goes up and over)
     pivot.z = 0;
     const axis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), d).normalize();
     const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: "#4a2a16", roughness: 0.3, transparent: true, opacity: 0.92 }));
-    puddle.position.copy(p0).addScaledVector(d, Rm + 36);
+    puddle.position.copy(p0).addScaledVector(d, Rm + 70);
     puddle.position.z = 0.7;
     puddle.scale.setScalar(0.01);
     puddle.userData.noAO = true;
@@ -241,6 +280,22 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     await tween(700, (k) => print.position.lerpVectors(from, to, ease(k)));
     return { ...m, obj: print, rest: { p: print.position.clone(), q: print.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0] };
   }
+  // a slip of paper that was folded small and put in a jar: a little crumpled, its creases catching the light (a few waves and sharp folds, laid in its thickness)
+  function crumpled(w, h, d) {
+    const geo = new THREE.BoxGeometry(w, h, d, 10, 4, 1),
+      p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        wave = 0.9 * Math.sin(x * 0.33 + y * 0.21) + 0.6 * Math.sin(x * 0.11 - y * 0.47 + 1.3) + 1.1 * (Math.abs(Math.sin(x * 0.07 + y * 0.31)) - 0.5);
+      const r = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      p.setZ(i, p.getZ(i) + wave * 0.6 + 2.6 * (r - Math.floor(r) - 0.5)); // (and each fold of its own, random but always the same)
+    }
+    const flat = geo.toNonIndexed(); // (so each facet has its own normal: creases, not a swell)
+    flat.computeVertexNormals();
+    geo.dispose();
+    return flat;
+  }
   // ---- the jar: its idea, folded among the slips, is taken out (above the glass), turned to face the reader, and unfolds
   function idea(m) {
     const mesh = objects.jar.getObjectByName("idea");
@@ -250,7 +305,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       q = new THREE.Quaternion();
     hinge.decompose(p, q, new THREE.Vector3());
     const g = new THREE.Group(),
-      half = (material) => new THREE.Mesh(new THREE.BoxGeometry(96, 32, 1.4), material),
+      half = (material) => new THREE.Mesh(crumpled(96, 32, 1.4), material),
       a = half(mesh.material);
     a.position.set(-48, 0, 0);
     const pivot = new THREE.Group(),
@@ -372,6 +427,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       });
       camera.reset();
       pose(mm, 0);
+      if (mm.out) tape(false);
       linkLayer.freeze(mm.id, false);
       busy = false;
       document.body.inert = false;
@@ -393,6 +449,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     for (const [id, m] of Object.entries(MOVES))
       if (!m.custom && state.has(m.object)) {
         pose({ ...m, id }, 0);
+        if (m.out) tape(false);
         linkLayer.freeze(id, false);
       }
     dim.style.opacity = "0";
@@ -439,7 +496,14 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     requestAnimationFrame(step);
   }
 
-  // ---- the tie: the knot comes undone (it loosens and shrinks away), and the tie slides off the armrest and falls to the floor, turning over to lie flat, with a small bounce
+  // ---- the tie: the knot runs out and flattens, and the tie slides off the armrest and falls to the floor, turning over to lie flat, with a small bounce
+  // a knot comes undone by running out: it stretches down the cloth and flattens into the ribbon it is made of (its top stays where the neck comes out; 0 is done up, 1 undone)
+  const loosen = (knot, u) => {
+    const sz = 1 + 1.4 * u,
+      sy = 1 - 0.7 * u;
+    knot.scale.set(1 - 0.15 * u, sy, sz);
+    knot.position.set(0, 27 * (sy - 1), 14 * (sz - 1));
+  };
   let tieOff = false;
   function restoreTie() {
     if (!tieOff) return;
@@ -447,7 +511,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const t = objects.tie;
     t.position.copy(linkLayer.base("tie"));
     t.quaternion.setFromEuler(linkLayer.rot("tie"));
-    t.getObjectByName("knot").scale.setScalar(1);
+    loosen(t.getObjectByName("knot"), 0);
     linkLayer.freeze("tie", false);
     invalidate();
   }
@@ -474,12 +538,11 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
         el = (now - t0) / 1000;
       last = now;
       if (el < 0.4) {
-        // (the knot loosens: it swells a little and then goes, and the tie shivers)
-        const k = el / 0.4;
-        knot.scale.setScalar(k < 0.3 ? 1 + 0.25 * (k / 0.3) : 1.25 * (1 - (k - 0.3) / 0.7) + 0.02);
+        // (the knot runs out down the cloth, and the tie shivers)
+        loosen(knot, smooth(el / 0.4));
         t.rotation.z += Math.sin(el * 60) * 0.004;
       } else {
-        knot.scale.setScalar(0.02);
+        loosen(knot, 1);
         vz -= 1500 * dt;
         z += vz * dt;
         d += 70 * dt;
@@ -543,6 +606,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       });
       camera.reset();
       pose(m, 0);
+      if (m.out) tape(false);
       linkLayer.freeze(id, false);
       invalidate();
     },

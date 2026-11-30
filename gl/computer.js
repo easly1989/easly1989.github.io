@@ -93,6 +93,16 @@ export async function computer(renderer) {
     slit.position.set(-W / 2 + 232 + i * 12 + 2, FY - 1, 28);
     speaker.add(slit);
   }
+  // muted, a red slash across the slits (shown by gl/lighting.js, as the CSS room draws one)
+  const slashMat = plastic("#d8352a", 0.5);
+  slashMat.emissive = new THREE.Color("#ff3b2a");
+  slashMat.emissiveIntensity = 0.7;
+  const slash = mesh(roundedBox(3.4, 1.6, 62, 1, 1), slashMat, { cast: false });
+  slash.position.set(-W / 2 + 246, FY - 2.4, 28);
+  slash.rotation.y = 0.62;
+  slash.visible = false;
+  speaker.userData.slash = slash;
+  speaker.add(slash);
   const hit = proxy(30, 10, 52);
   hit.position.set(-W / 2 + 250, FY - 2, 28);
   speaker.add(hit);
