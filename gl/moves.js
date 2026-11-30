@@ -287,7 +287,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     return { ...m, obj: print, rest: { p: print.position.clone(), q: print.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0] };
   }
   // a slip of paper that was folded small and put in a jar: a little crumpled, its creases catching the light (a few waves and sharp folds, laid in its thickness)
-  function crumpled(w, h, d) {
+  function crumpled(w, h, d, k = 1) { // (k: how much of it, 1 crumpled, 0 flat)
     const NX = 15,
       NY = 5,
       geo = new THREE.BoxGeometry(w, h, d, NX, NY, 1),
@@ -305,13 +305,13 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
         oy = y;
       if (!edge) {
         // the grid shaken: no two facets alike
-        x += (w / NX) * 0.8 * rnd(ox, oy, 1);
-        y += (h / NY) * 0.8 * rnd(ox, oy, 2);
+        x += (w / NX) * 0.8 * k * rnd(ox, oy, 1);
+        y += (h / NY) * 0.8 * k * rnd(ox, oy, 2);
       }
       // a fold or two across it, running where they please, and the rest each place's own
       const fold = (a, b, c) => Math.abs(Math.sin((ox * a + oy * b) * 0.1 + c)) - 0.5;
       const z = 1.6 * fold(0.9, 0.5, 0.7) + 1.2 * fold(-0.4, 1.1, 2.1) + 3.2 * rnd(ox, oy, 3) + 1.4 * rnd(Math.round(ox / 12), Math.round(oy / 9), 4);
-      p.setXYZ(i, x, y, p.getZ(i) + z * 0.8);
+      p.setXYZ(i, x, y, p.getZ(i) + z * 0.8 * k);
     }
     const flat = geo.toNonIndexed(); // (so each facet has its own normal: creases, not a swell)
     flat.computeVertexNormals();
@@ -327,11 +327,11 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       q = new THREE.Quaternion();
     hinge.decompose(p, q, new THREE.Vector3());
     const g = new THREE.Group(),
-      half = (material) => new THREE.Mesh(crumpled(96, 32, 1.4), material),
-      a = half(mesh.material);
+      half = (material, k) => new THREE.Mesh(crumpled(96, 32, 1.4, k), material), // (the half with the name is smoothed out, so that it reads)
+      a = half(mesh.material, 0.22);
     a.position.set(-48, 0, 0);
     const pivot = new THREE.Group(),
-      b = half(new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 }));
+      b = half(new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 }), 1);
     b.position.set(48, 0, 0);
     pivot.add(b);
     g.add(a, pivot);
