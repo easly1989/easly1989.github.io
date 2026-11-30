@@ -128,20 +128,26 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       col = renderer.getClearColor(new THREE.Color());
     scene.background = null;
     renderer.setClearColor(0x000000, 0);
-    renderer.setRenderTarget(rt);
-    renderer.clear();
-    renderer.render(scene, cam);
-    renderer.setRenderTarget(null);
-    scene.background = bg;
-    renderer.setClearColor(col, was);
-    for (const c of hidden) c.visible = true;
     const x = Math.max(0, Math.round(rect[0] * k)),
       y = Math.max(0, Math.round(rect[1] * k)),
       w = Math.min(W - x, Math.round((rect[2] - rect[0]) * k)),
       h = Math.min(H - y, Math.round((rect[3] - rect[1]) * k));
-    const raw = new Uint16Array(w * h * 4);
-    renderer.readRenderTargetPixels(rt, x, H - y - h, w, h, raw);
-    rt.dispose();
+    let raw;
+    try {
+      renderer.setRenderTarget(rt);
+      renderer.clear();
+      renderer.render(scene, cam);
+      renderer.setRenderTarget(null);
+      raw = new Uint16Array(w * h * 4);
+      renderer.readRenderTargetPixels(rt, x, H - y - h, w, h, raw);
+    } finally {
+      // (whatever fails, the room is left as it was found)
+      renderer.setRenderTarget(null);
+      scene.background = bg;
+      renderer.setClearColor(col, was);
+      for (const c of hidden) c.visible = true;
+      rt.dispose();
+    }
     const cv = document.createElement("canvas");
     cv.width = w;
     cv.height = h;
@@ -267,12 +273,21 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
   // the room as it was: the mug up, the puddle and the coffee gone
   function refill() {
-    for (const o of made) o.removeFromParent();
-    made = [];
     const i = objects.jar.getObjectByName("idea");
+    const free = (o) =>
+      o.traverse((c) => {
+        c.geometry?.dispose();
+        for (const mat of [].concat(c.material || [])) if (mat !== i?.material) mat.dispose(); // (the idea's own paper is the jar's)
+      });
+    for (const o of made) {
+      o.removeFromParent();
+      free(o);
+    }
+    made = [];
     if (i) i.visible = true;
     if (!spilled) return;
     spilled.puddle.removeFromParent();
+    free(spilled.puddle);
     spilled.cover?.remove();
     spilled = null;
     const o = objects.mug;
@@ -303,10 +318,12 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
 
   // ---- the way out
+  let focused = null; // (what had the focus, for when the room comes back from the cache)
   async function leave(spec, href) {
     const m = MOVES[spec.id];
     if (busy) return;
     busy = true;
+    focused = document.activeElement;
     document.body.inert = true;
     try {
       sessionStorage.setItem(FROM, JSON.stringify({ id: spec.id, at: Date.now() }));
@@ -343,6 +360,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     applyView(v, 1);
     dim.style.opacity = "0.8";
     invalidate();
+    busy = true; // (a click on another object while it plays would start its move on top of this one)
+    document.body.inert = true;
     // (the room is drawn like that, with nothing between the page it came from and it; after a moment the object goes down and the camera out)
     setTimeout(async () => {
       await tween(700, (k) => {
@@ -354,6 +373,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       camera.reset();
       pose(mm, 0);
       linkLayer.freeze(mm.id, false);
+      busy = false;
+      document.body.inert = false;
       invalidate();
     }, 500);
     return true;
@@ -365,6 +386,10 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     refill();
     removePicture();
     camera.reset();
+    restoreTie();
+    binRunning = false;
+    if (focused?.isConnected) focused.focus({ preventScroll: true });
+    focused = null;
     for (const [id, m] of Object.entries(MOVES))
       if (!m.custom && state.has(m.object)) {
         pose({ ...m, id }, 0);
@@ -375,7 +400,10 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
 
   // ---- the bin: the papers in it jump and bounce, each its own height and moment, and settle (gravity, and a bounce that keeps less than half of its speed)
+  let binRunning = false;
   function bounceBin() {
+    if (binRunning) return; // (a second click on the way out would start the loop again from the height of the first)
+    binRunning = true;
     const papers = [];
     objects.bin.traverse((o) => o.name === "paper" && papers.push({ o, z0: o.position.z, v: 160 + Math.random() * 190, z: 0, at: Math.random() * 0.12, done: false }));
     const g = 1100;
@@ -403,17 +431,34 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       }
       invalidate();
       if (moving) requestAnimationFrame(step);
-      else for (const p of papers) p.o.position.z = p.z0;
+      else {
+        for (const p of papers) p.o.position.z = p.z0;
+        binRunning = false;
+      }
     };
     requestAnimationFrame(step);
   }
 
   // ---- the tie: the knot comes undone (it loosens and shrinks away), and the tie slides off the armrest and falls to the floor, turning over to lie flat, with a small bounce
+  let tieOff = false;
+  function restoreTie() {
+    if (!tieOff) return;
+    tieOff = false;
+    const t = objects.tie;
+    t.position.copy(linkLayer.base("tie"));
+    t.quaternion.setFromEuler(linkLayer.rot("tie"));
+    t.getObjectByName("knot").scale.setScalar(1);
+    linkLayer.freeze("tie", false);
+    invalidate();
+  }
   function untieTie() {
+    if (tieOff) return;
+    tieOff = true;
+    linkLayer.freeze("tie", true); // (the sway of a pointer that has just left it would turn it while it falls)
     const t = objects.tie,
       knot = t.getObjectByName("knot");
-    const p0 = t.position.clone(),
-      q0 = t.quaternion.clone(),
+    const p0 = linkLayer.base("tie").clone(),
+      q0 = new THREE.Quaternion().setFromEuler(linkLayer.rot("tie")),
       floor = -560 + 4; // (the floor's height)
     const out = new THREE.Vector3(1, -1, 0).normalize(), // (away from the chair, towards the reader's side, as it hangs on the outer side of the arm)
       axis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), out).normalize();

@@ -265,6 +265,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     nav = objects.nav.userData.glows,
     plate = objects.switch.userData.lightSwitch;
   for (const g of [sign, nav]) for (const h of g.halos) h.userData.noAO = true;
+  nav.gold.halo.userData.noAO = nav.gold.glitter.userData.noAO = true; // (Donate's gold: a glow and glitter, which cast nothing and are not picked)
 
   let coloured = null;
   const lensWas = new THREE.Vector3(1e9, 0, 0);
