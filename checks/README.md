@@ -86,6 +86,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
   envelope, a click raises the object and makes the room inert, goes to the page within the CSS room's 1.7 s, and a second
   click mid-move is ignored; back, the room starts with it raised and puts it down; the back/forward cache brings the room
   back not inert; a click with a modifier key opens a new tab and moves nothing; under reduced motion the link just opens.
+  The camera, the jar, the mug and the bin go to their pages within the time each takes, and back the room is as it was.
   The morph into the page and the look are judged on a real GPU (headless skips view transitions at random).
 - `room-gl-bench.py` — the modelling workbench (#160, ticket 03), `?roomgl&bench=<name>`: an object of the room
   alone on a piece of the mat, in the room's light, turning (still under reduced motion). For the mug: it

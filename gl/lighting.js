@@ -317,6 +317,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
       nav.halos[i].material.opacity = (dark ? 0.5 : 0.85) * k;
       lamps.nav[i].intensity = Math.PI * NAV_SHARE * 90 ** DECAY * (dark ? k : 0);
     });
+    paintGold(now);
     lamps.switch.intensity = Math.PI * 0.5 * 60 ** DECAY * (dark ? 1 : 0);
     plate.glow(dark ? 1 : 0);
     if (plate.isOn() === dark) plate.setOn(!dark); // (the rocker is pressed in while the light is on)
@@ -407,6 +408,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     wasFlashing = flashing;
     wasBolt = bolt;
     busy = Math.max(busy, win.tick(now));
+    if (updateGold(now)) busy = 2;
     if (pc.on && !reduced()) {
       updatePc(now); // (the picture, the flicker, the power light)
       busy = 2;
@@ -417,6 +419,37 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
       busy = 2;
     }
     return busy; // (0 nothing moves, 1 only the clouds and the fog, which want few frames, 2 the rest)
+  }
+  // Donate pointed at: its tube, its glow and its wash go from blue to gold over 0.5 s, glitter twinkling along its letters while it is gold; going away they go back over
+  // 0.6 s, and the tube strikes (the word alone). Under reduced motion the colour just changes.
+  const GOLD = new THREE.Color(nav.gold.color),
+    BLUE = new THREE.Color(nav.gold.from);
+  let goldAt = 0;
+  function paintGold(now) {
+    const k = light.gold,
+      w = nav.gold.word,
+      c = BLUE.clone().lerp(GOLD, k),
+      lit = light.tube(w + 1, now);
+    nav.tubes[w].userData.setColor(c);
+    lamps.nav[w].color.copy(c);
+    nav.gold.halo.material.opacity = (D ? 0.5 : 0.85) * k * lit;
+    nav.halos[w].material.opacity = (D ? 0.5 : 0.85) * (1 - k) * lit;
+    // (the glitter: each point twinkling, as a flickering of the whole cloud's opacity and size)
+    const g = nav.gold.glitter;
+    g.material.opacity = k * (0.4 + 0.4 * Math.sin(now / 90 + Math.sin(now / 37) * 3));
+    g.material.size = 1.8 + 1.4 * (0.5 + 0.5 * Math.sin(now / 53));
+    g.visible = k > 0;
+  }
+  function updateGold(now) {
+    const dt = Math.min(0.1, (now - goldAt) / 1000);
+    goldAt = now;
+    const was = light.gold;
+    if (reduced()) light.gold = light.goldTo;
+    else light.gold += Math.sign(light.goldTo - light.gold) * Math.min(Math.abs(light.goldTo - light.gold), dt / (light.goldTo > light.gold ? 0.5 : 0.6));
+    paintGold(now);
+    // back to blue: the strike
+    if (was > 0 && light.gold === 0) light.strike(false, nav.gold.word + 1);
+    return light.gold > 0 && (light.gold < 1 || !reduced());
   }
   let wasFlashing = false,
     wasBolt = false,

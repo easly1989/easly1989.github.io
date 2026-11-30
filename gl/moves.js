@@ -14,6 +14,11 @@ export const MOVES = {
   cards: { page: "social-contacts-sync.html", name: "scs", object: "cards", normal: [0, 0, 1], up: [0, 1, 0] },
   pager: { page: "asf-plugins.html", name: "asf", object: "pager", normal: [0, 0, 1], up: [0, 1, 0] },
   envelope: { page: "cupid.html", name: "cupid", object: "post", normal: [0, 0, 1], up: [0, 1, 0] },
+  // (the mug spills instead of rising: it tips over, and its coffee floods the view)
+  mug: { page: "donate.html", name: "puddle", object: "mug", custom: "spill" },
+  // the camera ejects its print and the print is what rises; the jar's idea comes out of the glass and unfolds
+  camera: { page: "about.html", name: "photo", object: "camera", custom: "shoot" },
+  jar: { page: "planora.html", name: "planora", object: "jar", custom: "idea" },
 };
 const FROM = "room:from"; // sessionStorage: the object the reader left by, for the way back
 const ZOOM_FILL = 0.68; // how much of the window's height the object fills
@@ -23,7 +28,7 @@ const smooth = (k) => k * k * (3 - 2 * k);
 const clamp = (k) => Math.max(0, Math.min(1, k));
 const file = (url) => new URL(url, location.href).pathname.split("/").pop() || "index.html";
 
-export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio }) {
+export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light }) {
   const dim = document.createElement("div");
   dim.className = "room-dim";
   dim.setAttribute("aria-hidden", "true");
@@ -41,12 +46,12 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   };
   // where an object ends up: lifted clear of the desk and turned so that its face, normal `n`, looks at the camera with its up on the screen's up
   function target(m) {
-    const o = objects[m.object];
-    if (!state.has(m.object)) {
+    const o = m.obj || objects[m.object];
+    if (!m.rest && !state.has(m.object)) {
       linkLayer.freeze(m.id, true); // (its hover's lift is not to fight the move)
       state.set(m.object, { p: linkLayer.base(m.id).clone(), q: new THREE.Quaternion().setFromEuler(linkLayer.rot(m.id)) });
     }
-    const rest = state.get(m.object);
+    const rest = m.rest || state.get(m.object);
     o.position.copy(rest.p);
     o.quaternion.copy(rest.q);
     o.updateWorldMatrix(true, true);
@@ -65,7 +70,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       dst = new THREE.Matrix4().makeBasis(a2, u, d);
     const R = new THREE.Quaternion().setFromRotationMatrix(dst.multiply(src.transpose()));
     // rise by half its diagonal and a little more, so that turning it clears the desk and what stands beside it
-    const lift = Math.hypot(size.x, size.y, size.z) / 2 + 24;
+    const lift = Math.hypot(size.x, size.y, size.z) / 2 + 24 + (m.extraLift || 0);
     return { rest, R, c0, lift, o };
   }
   // the object at progress p (0 rest, 1 posed): the rise in the first half, the turn in the second, as the CSS room's
@@ -85,7 +90,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   function measure(m) {
     camera.reset();
     pose(m, 1);
-    const [x0, y0, x1, y1] = linkLayer.rectOf(objects[m.object]);
+    const [x0, y0, x1, y1] = linkLayer.rectOf(m.obj || objects[m.object]);
     const z = Math.min((ZOOM_FILL * innerHeight) / Math.max(1, y1 - y0), (0.6 * innerWidth) / Math.max(1, x1 - x0));
     return { z: Math.max(1, z), P: [(x0 + x1) / 2, (y0 + y1) / 2] };
   }
@@ -105,7 +110,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
 
   // ---- the picture of the object alone, with nothing behind it (a half-float target, read back and laid out in sRGB)
   function picture(m) {
-    const o = objects[m.object],
+    const o = m.obj || objects[m.object],
       rect = linkLayer.rectOf(o).map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));
     const k = ratio(),
       W = Math.round(innerWidth * k),
@@ -166,6 +171,137 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     proxy = null;
   }
 
+  // ---- the mug: it tips over towards the reader about the back edge of its foot (0.55 s, gathering speed), a puddle spreads where it lies, and a circle of coffee spreads over the
+  // whole view from the puddle (0.7 s), which carries the pair's name: Donate's page shows it shrinking into its spill
+  let spilled = null; // (what the spill put in the room, to take away again)
+  async function spill() {
+    const o = objects.mug;
+    linkLayer.freeze("mug", true);
+    const p0 = linkLayer.base("mug").clone(),
+      q0 = new THREE.Quaternion().setFromEuler(linkLayer.rot("mug"));
+    const d = new THREE.Vector3(-1, -1, 0).normalize(),
+      Rm = 62;
+    const pivot = p0.clone().addScaledVector(d, -Rm);
+    pivot.z = 0;
+    const axis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), d).normalize();
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: "#4a2a16", roughness: 0.3, transparent: true, opacity: 0.92 }));
+    puddle.position.copy(p0).addScaledVector(d, Rm + 36);
+    puddle.position.z = 0.7;
+    puddle.scale.setScalar(0.01);
+    puddle.userData.noAO = true;
+    scene.add(puddle);
+    spilled = { puddle };
+    await tween(750, (k) => {
+      const fall = clamp(k / 0.65) ** 2,
+        q = new THREE.Quaternion().setFromAxisAngle(axis, (Math.PI / 2) * fall);
+      o.quaternion.copy(q).multiply(q0);
+      o.position.copy(p0).sub(pivot).applyQuaternion(q).add(pivot);
+      puddle.scale.setScalar(Math.max(0.01, 92 * smooth(clamp((k - 0.4) / 0.6))));
+    });
+    // the coffee over the view, from the puddle's middle
+    const [px, py] = linkLayer.project ? linkLayer.project(puddle.position) : [innerWidth / 2, innerHeight / 2];
+    const cover = document.createElement("div");
+    cover.className = "coffee-cover";
+    cover.setAttribute("aria-hidden", "true");
+    cover.style.cssText = `position:fixed;inset:0;z-index:90;pointer-events:none;background:radial-gradient(circle at ${px}px ${py}px,#6b3d20,#4a2a16 55%,#3a2010);filter:brightness(${document.documentElement.classList.contains("lights-off") ? 0.4 : 1})`;
+    document.body.append(cover);
+    spilled.cover = cover;
+    await cover.animate([{ clipPath: `circle(0px at ${px}px ${py}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${px}px ${py}px)` }], { duration: 600, delay: 50, easing: "cubic-bezier(.55,0,.8,.4)", fill: "forwards" }).finished;
+    cover.style.viewTransitionName = "puddle";
+  }
+  // ---- the camera: its flash goes off and a print slides out of its front; the print is what then rises, turns and flies in on
+  let made = []; // (what a move put in the room, to take away again)
+  function makePrint() {
+    const g = new THREE.Group(),
+      card = new THREE.Mesh(new THREE.BoxGeometry(58, 72, 1.2), new THREE.MeshStandardMaterial({ color: "#f6f3ea", roughness: 0.8 })),
+      photo = new THREE.Mesh(new THREE.PlaneGeometry(48, 46), new THREE.MeshStandardMaterial({ color: "#26302c", roughness: 0.4 }));
+    photo.position.set(0, 6, 0.65);
+    g.add(card, photo);
+    return g;
+  }
+  async function shoot(m) {
+    const cam3 = objects.camera;
+    cam3.updateWorldMatrix(true, false);
+    light.flash();
+    window.CRT?.shutter?.();
+    setTimeout(() => window.CRT?.eject?.(0.5), 200);
+    const print = makePrint();
+    const from = cam3.localToWorld(new THREE.Vector3(0, -62, 14)),
+      to = cam3.localToWorld(new THREE.Vector3(0, -118, 3));
+    print.position.copy(from);
+    print.quaternion.copy(cam3.getWorldQuaternion(new THREE.Quaternion()));
+    scene.add(print);
+    made.push(print);
+    await tween(700, (k) => print.position.lerpVectors(from, to, ease(k)));
+    return { ...m, obj: print, rest: { p: print.position.clone(), q: print.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0] };
+  }
+  // ---- the jar: its idea, folded among the slips, is taken out (above the glass), turned to face the reader, and unfolds
+  function idea(m) {
+    const mesh = objects.jar.getObjectByName("idea");
+    mesh.updateWorldMatrix(true, false);
+    const hinge = new THREE.Matrix4().multiplyMatrices(mesh.matrixWorld, new THREE.Matrix4().makeTranslation(48, 0, 0)),
+      p = new THREE.Vector3(),
+      q = new THREE.Quaternion();
+    hinge.decompose(p, q, new THREE.Vector3());
+    const g = new THREE.Group(),
+      half = (material) => new THREE.Mesh(new THREE.BoxGeometry(96, 32, 1.4), material),
+      a = half(mesh.material);
+    a.position.set(-48, 0, 0);
+    const pivot = new THREE.Group(),
+      b = half(new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 }));
+    b.position.set(48, 0, 0);
+    pivot.add(b);
+    g.add(a, pivot);
+    g.position.copy(p);
+    g.quaternion.copy(q);
+    mesh.visible = false;
+    scene.add(g);
+    made.push(g);
+    const during = (pr) => {
+      const th = Math.PI * (1 - smooth(clamp((pr - 0.4) / 0.5)));
+      pivot.rotation.y = th;
+      pivot.position.z = -1.4 * (th / Math.PI);
+    };
+    during(0);
+    return { ...m, obj: g, rest: { p: g.position.clone(), q: g.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0], extraLift: 200, during };
+  }
+  // the room as it was: the mug up, the puddle and the coffee gone
+  function refill() {
+    for (const o of made) o.removeFromParent();
+    made = [];
+    const i = objects.jar.getObjectByName("idea");
+    if (i) i.visible = true;
+    if (!spilled) return;
+    spilled.puddle.removeFromParent();
+    spilled.cover?.remove();
+    spilled = null;
+    const o = objects.mug;
+    o.position.copy(linkLayer.base("mug"));
+    o.quaternion.setFromEuler(linkLayer.rot("mug"));
+    linkLayer.freeze("mug", false);
+    invalidate();
+  }
+
+  // the object (made, for the camera's print and the jar's idea) up, turned, the camera in and the room dimmed (0.7 s); what it is, for the picture
+  async function rise(id) {
+    const m = MOVES[id];
+    let mm = { ...m, id };
+    if (m.custom === "shoot") mm = await shoot(mm);
+    else if (m.custom === "idea") mm = idea(mm);
+    mm.during?.(1);
+    const v = measure(mm);
+    mm.during?.(0);
+    pose(mm, 0);
+    await tween(700, (k) => {
+      const p = ease(k);
+      mm.during?.(p);
+      pose(mm, p);
+      applyView(v, p);
+      dim.style.opacity = String(0.8 * p);
+    });
+    return mm;
+  }
+
   // ---- the way out
   async function leave(spec, href) {
     const m = MOVES[spec.id];
@@ -176,15 +312,13 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       sessionStorage.setItem(FROM, JSON.stringify({ id: spec.id, at: Date.now() }));
     } catch (e) {}
     const guard = setTimeout(() => (location.href = href), 2400); // (whatever happens)
-    const mm = { ...m, id: spec.id },
-      v = measure(mm);
-    pose(mm, 0);
-    await tween(700, (k) => {
-      const p = ease(k);
-      pose(mm, p);
-      applyView(v, p);
-      dim.style.opacity = String(0.8 * p);
-    });
+    if (m.custom === "spill") {
+      await spill();
+      clearTimeout(guard);
+      location.href = href;
+      return;
+    }
+    const mm = await rise(spec.id);
     invalidate();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // (a frame drawn with it posed)
     putPicture(mm);
@@ -202,7 +336,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     } catch (er) {}
     if (!from || !left || Date.now() - left.at > 3600000) return false;
     const m = MOVES[left.id];
-    if (!m || file(from.url) !== m.page) return false;
+    if (!m || m.custom || file(from.url) !== m.page) return false; // (the customs are made again by the click, not on the way back)
     const mm = { ...m, id: left.id };
     arrivedAt = performance.now();
     const v = measure(mm);
@@ -228,10 +362,11 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   function restore() {
     document.body.inert = false;
     busy = false;
+    refill();
     removePicture();
     camera.reset();
     for (const [id, m] of Object.entries(MOVES))
-      if (state.has(m.object)) {
+      if (!m.custom && state.has(m.object)) {
         pose({ ...m, id }, 0);
         linkLayer.freeze(id, false);
       }
@@ -239,7 +374,94 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     invalidate();
   }
 
+  // ---- the bin: the papers in it jump and bounce, each its own height and moment, and settle (gravity, and a bounce that keeps less than half of its speed)
+  function bounceBin() {
+    const papers = [];
+    objects.bin.traverse((o) => o.name === "paper" && papers.push({ o, z0: o.position.z, v: 160 + Math.random() * 190, z: 0, at: Math.random() * 0.12, done: false }));
+    const g = 1100;
+    let last = performance.now();
+    const t0 = last;
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      let moving = false;
+      for (const p of papers) {
+        if (p.done || (now - t0) / 1000 < p.at) {
+          moving = moving || !p.done;
+          continue;
+        }
+        p.v -= g * dt;
+        p.z += p.v * dt;
+        if (p.z <= 0) {
+          p.z = 0;
+          p.v = Math.abs(p.v) > 60 ? -p.v * 0.45 : 0;
+          if (!p.v) p.done = true;
+        }
+        p.o.position.z = p.z0 + p.z;
+        p.o.rotation.x += 0.04 * Math.sign(p.v);
+        moving = true;
+      }
+      invalidate();
+      if (moving) requestAnimationFrame(step);
+      else for (const p of papers) p.o.position.z = p.z0;
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ---- the tie: the knot comes undone (it loosens and shrinks away), and the tie slides off the armrest and falls to the floor, turning over to lie flat, with a small bounce
+  function untieTie() {
+    const t = objects.tie,
+      knot = t.getObjectByName("knot");
+    const p0 = t.position.clone(),
+      q0 = t.quaternion.clone(),
+      floor = -560 + 4; // (the floor's height)
+    const out = new THREE.Vector3(1, -1, 0).normalize(), // (away from the chair, towards the reader's side, as it hangs on the outer side of the arm)
+      axis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), out).normalize();
+    let vz = 0,
+      z = 0,
+      d = 0,
+      turn = 0,
+      landed = false;
+    const t0 = performance.now();
+    let last = t0;
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000),
+        el = (now - t0) / 1000;
+      last = now;
+      if (el < 0.4) {
+        // (the knot loosens: it swells a little and then goes, and the tie shivers)
+        const k = el / 0.4;
+        knot.scale.setScalar(k < 0.3 ? 1 + 0.25 * (k / 0.3) : 1.25 * (1 - (k - 0.3) / 0.7) + 0.02);
+        t.rotation.z += Math.sin(el * 60) * 0.004;
+      } else {
+        knot.scale.setScalar(0.02);
+        vz -= 1500 * dt;
+        z += vz * dt;
+        d += 70 * dt;
+        turn = Math.min(Math.PI / 2, turn + (1.6 + Math.abs(vz) / 500) * dt);
+        // (the origin of it, at the arm, lands on the floor only when it lies flat: the blade is 262 long)
+        const lowest = p0.z + z - (1 - turn / (Math.PI / 2)) * 262;
+        if (lowest <= floor) {
+          z = floor + (1 - turn / (Math.PI / 2)) * 262 - p0.z;
+          if (Math.abs(vz) > 120) vz = -vz * 0.3;
+          else {
+            vz = 0;
+            landed = true;
+          }
+        }
+        t.position.set(p0.x + out.x * d, p0.y + out.y * d, p0.z + z);
+        t.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(axis, turn)).multiply(q0);
+      }
+      invalidate();
+      if (!landed || turn < Math.PI / 2) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    // ((the page is left on 1.3 s after: the tie put back by the way back, a fresh room)
+  }
+
   return {
+    untieTie,
+    bounceBin,
     get arrivedAt() {
       return arrivedAt;
     },
@@ -248,6 +470,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     restore,
     // for the debug panel: a move without leaving, and the way back
     async play(id) {
+      if (MOVES[id].custom === "spill") return spill();
+      if (MOVES[id].custom) return rise(id);
       const m = { ...MOVES[id], id },
         v = measure(m);
       pose(m, 0);
@@ -258,6 +482,13 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       });
     },
     async undo(id) {
+      if (MOVES[id].custom) {
+        refill();
+        camera.reset();
+        dim.style.opacity = "0";
+        invalidate();
+        return;
+      }
       const m = { ...MOVES[id], id },
         v = measure(m);
       await tween(700, (k) => {

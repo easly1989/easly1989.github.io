@@ -45,6 +45,7 @@ export async function jar(renderer) {
   const folded = mesh(new THREE.BoxGeometry(96, 32, 1.4), [0, 1, 2, 3].map(() => new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 })).concat([new THREE.MeshStandardMaterial({ map: idea, roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 })]));
   folded.position.set(-9, -9, 13.4);
   folded.rotation.z = (16 * Math.PI) / 180;
+  folded.name = "idea"; // (the jar's click takes it out and unfolds it: gl/moves.js)
   group.add(folded);
 
   // what is printed round the glass: pieces of the jar's own curve, laid 0.6 outside it

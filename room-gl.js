@@ -308,7 +308,7 @@ async function start() {
       placeCamera();
     },
   };
-  const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio });
+  const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light });
   linkLayer.moves = mv;
   // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {

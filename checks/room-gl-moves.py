@@ -83,6 +83,19 @@ try:
         time.sleep(2)
         late = b.js(f"ROOMGL.objects.{obj}.position.z")
         check(arrived and early is not None and early > z0 + 40 and abs(late - z0) < 1, f"{name}: back, the room starts with it raised and it goes down ({'' if early is None else round(early - z0)} px up, then {late - z0:.1f})")
+    # ---- the moves that make their own objects or spill: they go to their page within the CSS room's 1.7 s (the camera's flash and print, the jar's idea, the mug's coffee), and the bin's papers bounce first
+    for name, page, limit in [("About me: take a photo", "/about.html", 2.3), ("Planora", "/planora.html", 2.3), ("Buy me a coffee", "/donate.html", 2.3), ("Archive", "/archive.html", 1.8)]:
+        b.js(f"{link(b, name)}.click()")
+        t0 = time.time()
+        while time.time() - t0 < 5 and b.js("location.pathname") != page:
+            time.sleep(0.05)
+        took = time.time() - t0
+        check(b.js("location.pathname") == page and took <= limit, f"{name}: it goes to its page ({took:.2f} s after the click)")
+        time.sleep(1.5)
+        b.js("document.querySelector('a.crumb') ? document.querySelector('a.crumb').click() : history.back()")
+        wait(b, "location.pathname === '/index.html' && !!(window.ROOMGL && ROOMGL.moves)", 10)
+        time.sleep(2)
+        check(not b.js("document.body.inert") and not b.js("document.querySelector('.coffee-cover')"), f"{name}: back, the room is as it was (not inert, no coffee over it)")
     # ---- the back/forward cache: as it was left
     b.js(f"{link(b, 'CloudBank')}.click()")
     wait(b, "location.pathname === '/cloudbank.html'", 6)

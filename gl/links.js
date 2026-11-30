@@ -117,8 +117,11 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     object: objects.tie,
     tag: { name: "Plain version", small: "" },
     rect: () => rectOf(objects.tie),
-    before: plainHome,
-    wait: 650,
+    before: () => {
+      plainHome();
+      if (!reduced() && api.moves) api.moves.untieTie();
+    },
+    wait: 1300,
     sway: true,
   });
   const thing = (cls, object, opts = {}) => {
@@ -136,7 +139,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       ...opts,
     });
   };
-  thing("bin", objects.bin, { rock: true });
+  // the bin: the papers in it bounce, and the archive follows (reduced motion: it just goes)
+  thing("bin", objects.bin, { rock: true, before: () => !reduced() && api.moves && api.moves.bounceBin(), wait: 850 });
   add({
     id: "neon",
     kind: "button",
@@ -186,12 +190,12 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     run: () => light.set(!light.on),
   });
   // the camera: its flash goes off, and the page after a moment (the print comes out in the CSS room: with the photos, a later ticket)
-  thing("camera", objects.camera, { lift: V(0, 0, LIFT), before: () => !reduced() && light.flash(), wait: 500 });
+  thing("camera", objects.camera, { lift: V(0, 0, LIFT), move: true, before: () => !reduced() && light.flash(), wait: 500 });
   thing("ledger", objects.ledger, { lift: V(0, 0, LIFT), move: true });
-  thing("jar", objects.jar, { lift: V(0, 0, LIFT) });
+  thing("jar", objects.jar, { lift: V(0, 0, LIFT), move: true });
   thing("agenda", objects.agenda, { lift: V(0, 0, LIFT), move: true });
   thing("pager", objects.pager, { lift: V(0, 0, LIFT), move: true });
-  thing("mug", objects.mug, { lift: V(0, 0, LIFT) });
+  thing("mug", objects.mug, { lift: V(0, 0, LIFT), move: true });
   thing("envelope", objects.post, { move: true });
   // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
   add({
@@ -331,6 +335,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     }
     if (showing(s) && s.sway && !reduced()) s.swayAt = performance.now();
     if (showing(s) && s.rock && !reduced()) s.swayAt = performance.now();
+    if (s.id === "nav-donate") light.hoverDonate(showing(s));
     const key = specs.find((x) => x.focused && x.keyboard);
     if (key !== outlined) {
       outlined = key || null;
@@ -440,6 +445,10 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   const api = {
     moves: null, // (gl/moves.js, once it is made)
     rectOf,
+    project: (v) => {
+      const p = v.clone().project(cam);
+      return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; // (a point of the scene, on the screen)
+    },
     freeze(id, on) {
       const s = specs.find((x) => x.id === id);
       if (s) {
