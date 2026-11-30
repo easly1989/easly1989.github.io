@@ -116,7 +116,7 @@ export async function pager(renderer) {
     g.fillText(shown, 5 + st.x, 14.5);
     g.restore();
   }
-  const screen = (emit) => paint(renderer, 102, 28, (g) => drawLcd(g, emit, false), { k: 6 });
+  const screen = (emit) => paint(renderer, 102, 28, (g) => drawLcd(g, emit, true), { k: 6 }); // (cut short with a dots, as under reduced motion: where nothing runs it, the workbench's, it stays so)
   const mapTex = await screen(false),
     emitTex = await screen(true);
   const lcd = lying(102, 28, new THREE.MeshStandardMaterial({ map: mapTex, emissiveMap: emitTex, emissive: "#ffffff", emissiveIntensity: 0.45, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), H + 0.1);
@@ -190,7 +190,16 @@ export async function pager(renderer) {
         changed = true;
       }
     }
-    return changed ? 0 : Math.max(50, Math.min(st.nextAt - now, 400));
+    if (changed) return 0;
+    if (document.hidden) return 2000;
+    let wait = st.nextAt - now;
+    if (st.run) {
+      // (held at its start and its end: the time to where it moves again)
+      const ph = ((now - st.t0) / (st.leg * 1000)) % 2;
+      const hold = ph < 0.2 ? 0.2 - ph : ph < 0.8 ? 0 : ph < 1.2 ? 1.2 - ph : ph < 1.8 ? 0 : 2.2 - ph;
+      wait = Math.min(wait, hold * st.leg * 1000);
+    }
+    return Math.max(30, wait);
   };
   return { group, height: H };
 }

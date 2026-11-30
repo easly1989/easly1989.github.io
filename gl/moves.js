@@ -114,10 +114,10 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
   // the object at progress p (0 rest, 1 posed): the rise in the first half, the turn in the second, as the CSS room's
   function pose(m, p) {
-    if (m.out && p > 0) tape(true);
-    const t = target(m),
+    const t = target(m), // (first: it puts the object back at rest, which is where its tape is left)
       rise = smooth(clamp(p / 0.5)),
       turn = smooth(clamp((p - 0.4) / 0.6));
+    if (m.out && p > 0) tape(true);
     const q = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), t.R, turn);
     const c1 = t.c0.clone().addScaledVector(t.dir, t.lift * rise);
     // (turned about its own middle)
@@ -273,7 +273,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     setTimeout(() => window.CRT?.eject?.(0.5), 200);
     const print = makePrint();
     const from = cam3.localToWorld(new THREE.Vector3(0, -62, 14)),
-      to = cam3.localToWorld(new THREE.Vector3(0, -118, 3));
+      to = cam3.localToWorld(new THREE.Vector3(0, -134, 3));
     print.position.copy(from);
     print.quaternion.copy(cam3.getWorldQuaternion(new THREE.Quaternion()));
     scene.add(print);
@@ -284,10 +284,12 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
         down = smooth(clamp((k - 0.7) / 0.3));
       print.position.set(from.x + (to.x - from.x) * out, from.y + (to.y - from.y) * out, from.z + (to.z - from.z) * down);
     });
-    return { ...m, obj: print, rest: { p: print.position.clone(), q: print.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0] };
+    return { ...m, obj: print, rest: { p: print.position.clone(), q: print.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0], extraLift: 60 };
   }
   // a slip of paper that was folded small and put in a jar: a little crumpled, its creases catching the light (a few waves and sharp folds, laid in its thickness)
-  function crumpled(w, h, d, k = 1) { // (k: how much of it, 1 crumpled, 0 flat)
+  // `x0` is where the middle of this piece is along the whole slip (the hinge at 0): the two halves are one sheet, so what is done to a place depends on where it is on the
+  // slip and not on which half it is on, and they meet without a seam; the end with the name (at -96 to -50) is smoothed out, so that it reads, and the rest is crumpled
+  function crumpled(w, h, d, x0) {
     const NX = 15,
       NY = 5,
       geo = new THREE.BoxGeometry(w, h, d, NX, NY, 1),
@@ -300,17 +302,18 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i),
         y = p.getY(i);
-      const edge = Math.abs(x) > w / 2 - 0.01 || Math.abs(y) > h / 2 - 0.01,
-        ox = x,
+      const gx = x + x0,
+        k = 0.18 + 0.82 * smooth(clamp((gx + 70) / 70)),
+        edge = Math.abs(x) > w / 2 - 0.01 || Math.abs(y) > h / 2 - 0.01,
         oy = y;
       if (!edge) {
         // the grid shaken: no two facets alike
-        x += (w / NX) * 0.8 * k * rnd(ox, oy, 1);
-        y += (h / NY) * 0.8 * k * rnd(ox, oy, 2);
+        x += (w / NX) * 0.8 * k * rnd(gx, oy, 1);
+        y += (h / NY) * 0.8 * k * rnd(gx, oy, 2);
       }
       // a fold or two across it, running where they please, and the rest each place's own
-      const fold = (a, b, c) => Math.abs(Math.sin((ox * a + oy * b) * 0.1 + c)) - 0.5;
-      const z = 1.6 * fold(0.9, 0.5, 0.7) + 1.2 * fold(-0.4, 1.1, 2.1) + 3.2 * rnd(ox, oy, 3) + 1.4 * rnd(Math.round(ox / 12), Math.round(oy / 9), 4);
+      const fold = (a, b, c) => Math.abs(Math.sin((gx * a + oy * b) * 0.1 + c)) - 0.5;
+      const z = 1.6 * fold(0.9, 0.5, 0.7) + 1.2 * fold(-0.4, 1.1, 2.1) + 3.2 * rnd(gx, oy, 3) + 1.4 * rnd(Math.round(gx / 12), Math.round(oy / 9), 4);
       p.setXYZ(i, x, y, p.getZ(i) + z * 0.8 * k);
     }
     const flat = geo.toNonIndexed(); // (so each facet has its own normal: creases, not a swell)
@@ -327,11 +330,11 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       q = new THREE.Quaternion();
     hinge.decompose(p, q, new THREE.Vector3());
     const g = new THREE.Group(),
-      half = (material, k) => new THREE.Mesh(crumpled(96, 32, 1.4, k), material), // (the half with the name is smoothed out, so that it reads)
-      a = half(mesh.material, 0.22);
+      half = (material, x0) => new THREE.Mesh(crumpled(96, 32, 1.4, x0), material),
+      a = half(mesh.material, -48);
     a.position.set(-48, 0, 0);
     const pivot = new THREE.Group(),
-      b = half(new THREE.MeshStandardMaterial({ color: "#f1e9d4", roughness: 0.85 }), 1);
+      b = half(new THREE.MeshStandardMaterial({ color: "#fbf6e8", roughness: 0.85 }), 48); // (the colour of the face the other half has)
     b.position.set(48, 0, 0);
     pivot.add(b);
     g.add(a, pivot);
@@ -466,6 +469,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     camera.reset();
     restoreTie();
     binRunning = false;
+    binRun++;
+    for (const o of [objects.bin]) o.traverse((c) => c.name === "paper" && c.userData.z0 !== undefined && (c.position.z = c.userData.z0));
     if (focused?.isConnected) focused.focus({ preventScroll: true });
     focused = null;
     for (const [id, m] of Object.entries(MOVES))
@@ -479,16 +484,19 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
 
   // ---- the bin: the papers in it jump and bounce, each its own height and moment, and settle (gravity, and a bounce that keeps less than half of its speed)
-  let binRunning = false;
+  let binRunning = false,
+    binRun = 0; // (a run's own number: a loop that is not the latest stops, as one left running while the page was in the cache would)
   function bounceBin() {
     if (binRunning) return; // (a second click on the way out would start the loop again from the height of the first)
     binRunning = true;
+    const run = ++binRun;
     const papers = [];
-    objects.bin.traverse((o) => o.name === "paper" && papers.push({ o, z0: o.position.z, v: 160 + Math.random() * 190, z: 0, at: Math.random() * 0.12, done: false }));
+    objects.bin.traverse((o) => o.name === "paper" && papers.push({ o, z0: (o.userData.z0 ??= o.position.z), v: 160 + Math.random() * 190, z: 0, at: Math.random() * 0.12, done: false }));
     const g = 1100;
     let last = performance.now();
     const t0 = last;
     const step = (now) => {
+      if (run !== binRun) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       let moving = false;
@@ -526,10 +534,12 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     knot.scale.set(1 - 0.15 * u, sy, sz);
     knot.position.set(0, 27 * (sy - 1), 14 * (sz - 1));
   };
-  let tieOff = false;
+  let tieOff = false,
+    tieRun = 0;
   function restoreTie() {
     if (!tieOff) return;
     tieOff = false;
+    tieRun++;
     const t = objects.tie;
     t.position.copy(linkLayer.base("tie"));
     t.quaternion.setFromEuler(linkLayer.rot("tie"));
@@ -540,6 +550,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   function untieTie() {
     if (tieOff) return;
     tieOff = true;
+    const run = ++tieRun;
     linkLayer.freeze("tie", true); // (the sway of a pointer that has just left it would turn it while it falls)
     const t = objects.tie,
       knot = t.getObjectByName("knot");
@@ -556,6 +567,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const t0 = performance.now();
     let last = t0;
     const step = (now) => {
+      if (run !== tieRun) return;
       const dt = Math.min(0.05, (now - last) / 1000),
         el = (now - t0) / 1000;
       last = now;
