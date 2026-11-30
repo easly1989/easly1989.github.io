@@ -130,5 +130,14 @@ export function createPc(light) {
       if (!mute) setTimeout(c.clack, 120); // (once its volume has come up)
     },
   };
+  // (the light's screen source can be set by others, the debug panel: the computer follows it)
+  light.onChange(() => {
+    const on = !!light.sources.screen;
+    if (on !== pc.on) {
+      pc.state = on ? "ready" : "off";
+      pc.key = "";
+    }
+  });
+  document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's mono once it is there)
   return pc;
 }

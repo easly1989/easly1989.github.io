@@ -13,7 +13,8 @@ import { THREE } from "./kit.js";
 const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const LIFT = 18; // px an object rises when pointed at (the CSS room's --lift)
-const TAG = "position:fixed;left:0;top:0;z-index:12;pointer-events:none;opacity:0;translate:0 6px;rotate:-2deg;transition:opacity .2s,translate .25s cubic-bezier(.2,.8,.2,1);" +
+const TR = "opacity .2s,translate .25s cubic-bezier(.2,.8,.2,1)";
+const TAG = "position:fixed;left:0;top:0;z-index:12;pointer-events:none;opacity:0;translate:0 6px;rotate:-2deg;transition:" + TR + ";" +
   "background:var(--paper,#fbfbf6);color:var(--paper-ink,#1d211f);border-radius:3px 3px 3px 12px;padding:6px 12px 7px;box-shadow:0 6px 14px rgba(0,0,0,.35);" +
   "font:700 1.05rem/1.2 'Bricolage Grotesque',sans-serif;white-space:nowrap";
 
@@ -46,7 +47,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   const meshes = (obj) => {
     const out = [];
     obj.traverse((o) => {
-      if (o.isMesh && o.visible && !o.userData.noAO) out.push(o);
+      if (o.isMesh && o.visible && !o.userData.noAO && !o.userData.proxy) out.push(o);
     });
     return out;
   };
@@ -207,7 +208,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     id: "pc-power",
     kind: "button",
     name: "Old computer's power switch",
-    object: objects.pc.children[0], // (the case: the keyboard and the mouse are not the switch)
+    object: objects.pc.getObjectByName("power-switch"), // (the switch and its hit area: not the case, the screen, the keyboard)
     focusOn: () => [objects.pc.userData.rocker],
     pressed: () => pc.on,
     rect: () => rectOf(objects.pc.userData.rocker),
@@ -215,6 +216,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   });
 
   // ---- the elements themselves: invisible, real, in that order
+  let navEl = null;
   for (const s of specs) {
     const el = document.createElement(s.kind);
     el.className = "room-link";
@@ -261,7 +263,14 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       el.addEventListener("focus", () => (el.style.cssText = "position:fixed;left:12px;top:12px;z-index:30;padding:10px 16px;background:var(--paper,#fbfbf6);color:var(--paper-ink,#1d211f);font:700 1rem sans-serif;border-radius:6px;outline:3px solid var(--focus,#ffd84a);outline-offset:3px;box-shadow:0 0 0 3px #1d211f,0 0 0 9px #1d211f"));
       el.addEventListener("blur", () => (el.style.cssText = hide));
     }
-    layer.append(el);
+    if (s.id.startsWith("nav-")) {
+      if (!navEl) {
+        navEl = document.createElement("nav"); // (the menu is a landmark, as the CSS room's nav.plexi)
+        navEl.setAttribute("aria-label", "Site");
+        layer.append(navEl);
+      }
+      navEl.append(el);
+    } else layer.append(el);
     if (s.tag && (s.tag.name || s.tag.small)) {
       const t = document.createElement("span");
       t.style.cssText = TAG;
@@ -288,6 +297,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   let dirty = true;
   function place() {
     for (const s of specs) {
+      if (s.id === "skip") continue; // (it shows itself where it likes, while it has the focus)
       const [x0, y0, x1, y1] = s.rect();
       const w = Math.max(4, x1 - x0),
         h = Math.max(4, y1 - y0);
@@ -311,7 +321,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     if (s.tagEl) {
       s.tagEl.style.opacity = showing(s) ? "1" : "0";
       s.tagEl.style.translate = showing(s) ? "0 0" : "0 6px";
-      if (reduced()) s.tagEl.style.transition = "none";
+      s.tagEl.style.transition = reduced() ? "none" : TR; // (asked each time)
     }
     if (showing(s) && s.sway && !reduced()) s.swayAt = performance.now();
     if (showing(s) && s.rock && !reduced()) s.swayAt = performance.now();
@@ -329,7 +339,6 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     for (const s of specs) if (s.pressed) s.el.setAttribute("aria-pressed", String(!!s.pressed()));
   };
   light.onChange(sync);
-  if (window.RADIO) window.RADIO.onChange?.(sync);
 
   // ---- the lift and the sway, eased; true while anything is moving
   let last = performance.now();
@@ -367,7 +376,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   function pick(e) {
     ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
     ray.setFromCamera(ndc, cam);
-    const hit = ray.intersectObjects(pickable, true).find((h) => h.object.visible && !h.object.userData.noAO);
+    const hit = ray.intersectObjects(pickable, true).find((h) => shown(h.object) && !h.object.userData.noAO);
     if (!hit) return null;
     const mine = specs.filter((s) => s.object && s.object.getObjectById(hit.object.id));
     if (!mine.length) return null;
@@ -378,6 +387,10 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     }
     return mine[0];
   }
+  const shown = (o) => {
+    for (let a = o; a; a = a.parent) if (!a.visible) return false;
+    return true;
+  };
   let frame = 0,
     ev = null;
   canvas.addEventListener("pointermove", (e) => {
@@ -395,6 +408,9 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     });
   });
   canvas.addEventListener("pointerleave", () => {
+    ev = null; // (a move waiting for its frame is not to bring the highlight back)
+    cancelAnimationFrame(frame);
+    frame = 0;
     const was = hovered;
     hovered = null;
     canvas.style.cursor = "";
@@ -417,6 +433,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
 
   return {
     specs,
+    sync,
     place,
     tick,
     get dirty() {

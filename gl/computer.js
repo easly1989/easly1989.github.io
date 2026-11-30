@@ -81,6 +81,11 @@ export async function computer(renderer) {
   group.add(busy);
 
   // the speaker: three slits 4 px wide, 12 apart; the power switch, a rocker with its light, at the bottom right
+  const proxy = (w, h, d) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+    m.userData.proxy = true;
+    return m;
+  };
   const speaker = new THREE.Group(); // (the link layer's: it is the switch of the site's sound, gl/links.js)
   speaker.name = "speaker";
   for (let i = 0; i < 3; i++) {
@@ -88,11 +93,18 @@ export async function computer(renderer) {
     slit.position.set(-W / 2 + 232 + i * 12 + 2, FY - 1, 28);
     speaker.add(slit);
   }
+  const hit = proxy(30, 10, 52);
+  hit.position.set(-W / 2 + 250, FY - 2, 28);
+  speaker.add(hit);
   group.add(speaker);
   const rocker = mesh(roundedBox(36, 6, 36, 3, 2), plastic("#5a5248", 0.45));
-  rocker.position.set(-W / 2 + 318, FY - 3, 32);
   rocker.name = "power-rocker";
-  group.add(rocker);
+  // (the switch and a hit area round it, which draws nothing: what the pointer finds, gl/links.js)
+  const power = new THREE.Group();
+  power.name = "power-switch";
+  power.position.set(-W / 2 + 318, FY - 3, 32);
+  power.add(rocker, proxy(48, 12, 48));
+  group.add(power);
   const ledMat = plastic("#4d5a4f", 0.4);
   ledMat.emissive = new THREE.Color("#3dff6a"); // (its power light: lit while the screen is on, gl/lighting.js)
   ledMat.emissiveIntensity = 0;

@@ -407,7 +407,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     wasFlashing = flashing;
     wasBolt = bolt;
     busy = Math.max(busy, win.tick(now));
-    if (pc.on) {
+    if (pc.on && !reduced()) {
       updatePc(now); // (the picture, the flicker, the power light)
       busy = 2;
     }

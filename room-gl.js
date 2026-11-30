@@ -292,7 +292,10 @@ async function start() {
   {
     const s = document.createElement("script");
     s.src = "crt.js";
-    s.onload = () => window.RADIO && window.RADIO.mute(window.CRT.muted());
+    s.onload = () => {
+      if (window.RADIO) window.RADIO.mute(window.CRT.muted());
+      linkLayer.sync(); // (the speaker says whether the sound is on)
+    };
     document.head.append(s);
   }
   // the radio's own code, for what it plays: its power and tuning are the radio's, and the lamp and the projector follow them
@@ -310,6 +313,7 @@ async function start() {
         c.setStation(window.RADIO.stations > 1 ? window.RADIO.state().station / (window.RADIO.stations - 1) : 0.5);
       };
       window.RADIO.onChange(sync);
+      window.RADIO.onChange(linkLayer.sync);
       if (window.CRT) window.RADIO.mute(window.CRT.muted());
       sync();
     };

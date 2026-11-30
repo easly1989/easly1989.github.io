@@ -88,7 +88,7 @@ try:
     check(b.js("document.querySelector('.room-link[aria-label=\"Projects\"]').getAttribute('aria-current')") == "page", "the menu's own page is marked as the current one")
     check(b.js("[...document.querySelectorAll('button.room-link[aria-label=\"Radio\"], button.room-link[aria-label=\"Projector\"], button.room-link[aria-label=\"Room light\"]')].every((e) => e.getAttribute('aria-pressed') !== null)"), "the radio, the projector and the light's switch say whether they are on")
     boxes = b.js("ROOMGL.links.specs.map((s) => s.box)")
-    check(all(w > 3 and h > 3 for (_, _, w, h) in boxes) and all(0 <= x < 1440 and 0 <= y < 900 for (x, y, _, _) in boxes[1:]), "each element lies over its object, inside the window")
+    check(all(w > 3 and h > 3 for (_, _, w, h) in boxes[1:]) and all(0 <= x < 1440 and 0 <= y < 900 for (x, y, _, _) in boxes[1:]), "each element lies over its object, inside the window")
 
     # ---- Tab walks them in that order, each with the keyboard's focus shown
     b.js("document.activeElement && document.activeElement.blur()")
@@ -139,6 +139,22 @@ try:
     click(b, x, y)
     power_label = "document.querySelector('.room-link[aria-label=\"Old computer\\'s power switch\"]').getAttribute('aria-pressed')"
     check(b.js("ROOMGL.light.sources.screen") is True and b.js(power_label) == "true", "a click on the old computer's power switch turns it on, and it says so")
+    # the computer's screen and the speaker are not the switch: a click on the glass leaves it on, and the speaker has a target of its own
+    sx, sy = b.js("(() => { const T = ROOMGL.THREE, pc = ROOMGL.objects.pc, q = pc.localToWorld(pc.userData.glass.clone()), p = ROOMGL.project(q.x + 640, 440 - q.y, q.z); return p; })()")
+    was = b.js("ROOMGL.light.sources.screen")
+    click(b, sx, sy)
+    check(b.js("ROOMGL.light.sources.screen") == was, "a click on the computer's screen does not work its power switch")
+    x, y = centre(b, "speaker")
+    sound = b.js("document.querySelector('.room-link[aria-label=\"Sound effects\"]').getAttribute('aria-pressed')")
+    click(b, x, y)
+    after = b.js("document.querySelector('.room-link[aria-label=\"Sound effects\"]').getAttribute('aria-pressed')")
+    check(after != sound and b.js("ROOMGL.light.sources.screen") == was, f"a click on the speaker turns the site's sound off or on, not the computer ({sound} then {after})")
+    click(b, x, y)
+    b.js("ROOMGL.links.focus('skip')")
+    wd = b.js("document.querySelector('.room-link[aria-label=\"Plain version of this site\"]').getBoundingClientRect().width")
+    b.js("document.activeElement.blur()")
+    check(wd > 100, f"the skip link shows itself whole while it has the focus ({wd:.0f} px wide)")
+    check(b.js("document.querySelectorAll('.room-links nav[aria-label=\"Site\"] a').length") == 4, "the menu's four links are in a navigation landmark, as the CSS room's")
     x, y = centre(b, "mug")
     click(b, x, y)
     time.sleep(1)

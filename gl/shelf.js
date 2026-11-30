@@ -266,24 +266,30 @@ export async function radio(renderer) {
   group.userData.projector = projector;
   // what turns and slides when the radio is switched on and tuned (the link layer, gl/links.js): the power knob a sixth of a turn, the tuning knob a sixth more at each
   // press, the needle to its station (0 to 1 along the dial); eased in 0.35 s, at once under reduced motion
-  const tween = (set, from, to) => {
+  const rafs = {};
+  const tween = (key, set, from, to) => {
+    cancelAnimationFrame(rafs[key]); // (a new press takes over from the last)
     const t0 = performance.now();
     const step = (now) => {
       const k = reduced() ? 1 : Math.min(1, (now - t0) / 350);
       set(from + (to - from) * (k * k * (3 - 2 * k)));
       window.dispatchEvent(new Event("gl-redraw"));
-      if (k < 1) requestAnimationFrame(step);
+      if (k < 1) rafs[key] = requestAnimationFrame(step);
     };
-    requestAnimationFrame(step);
+    rafs[key] = requestAnimationFrame(step);
   };
+  let tuneTo = null;
   const power = group.getObjectByName("knob-power"),
     tune = group.getObjectByName("knob-tune"),
     off = power.rotation.x;
   group.userData.controls = {
     projectorStyle: (name) => (style = name),
-    setPower: (on) => tween((v) => (power.rotation.x = v), power.rotation.x, off + (on ? Math.PI / 3 : 0)),
-    tune: () => tween((v) => (tune.rotation.x = v), tune.rotation.x, tune.rotation.x + Math.PI / 3),
-    setStation: (f) => tween((v) => (needle.position.y = v), needle.position.y, 105 - (NEEDLE.from + f * NEEDLE.span)),
+    setPower: (on) => tween("power", (v) => (power.rotation.x = v), power.rotation.x, off + (on ? Math.PI / 3 : 0)),
+    tune: () => {
+      tuneTo = (tuneTo ?? tune.rotation.x) + Math.PI / 3; // (on the sixth-of-a-turn grid however fast it is pressed)
+      tween("tune", (v) => (tune.rotation.x = v), tune.rotation.x, tuneTo);
+    },
+    setStation: (f) => tween("needle", (v) => (needle.position.y = v), needle.position.y, 105 - (NEEDLE.from + f * NEEDLE.span)),
   };
   // (the clip follows where the radio stands, set again before each of the projector's two meshes is drawn)
   const follow = () => {
