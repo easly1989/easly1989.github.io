@@ -31,7 +31,10 @@ const smooth = (k) => k * k * (3 - 2 * k);
 const clamp = (k) => Math.max(0, Math.min(1, k));
 const file = (url) => new URL(url, location.href).pathname.split("/").pop() || "index.html";
 
-export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light }) {
+export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps }) {
+  // the photos pinned in the room: picked up, each rises and goes to About on itself (its picture morphs into About's photo)
+  for (const g of snaps ? snaps.list : [])
+    MOVES["photo-" + g.userData.photo] = { page: "about.html", name: "photo", object: "photo-" + g.userData.photo, obj: g, normal: [0, 0, 1], up: [0, 1, 0], out: true, before: () => window.PHOTOS.choose(g.userData.photo) };
   const dim = document.createElement("div");
   dim.className = "room-dim";
   dim.setAttribute("aria-hidden", "true");
@@ -285,7 +288,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     light.flash();
     window.CRT?.shutter?.();
     setTimeout(() => window.CRT?.eject?.(0.5), 200);
-    const print = makePrint();
+    const shot = snaps && snaps.take(); // (the next photo, which leaves its place if it is out)
+    const print = (shot && snaps.print(shot)) || makePrint();
     const from = cam3.localToWorld(new THREE.Vector3(0, -62, 14)),
       to = cam3.localToWorld(new THREE.Vector3(0, -134, 3));
     print.position.copy(from);
@@ -392,7 +396,12 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const free = (o) =>
       o.traverse((c) => {
         c.geometry?.dispose();
-        for (const mat of [].concat(c.material || [])) if (mat !== i?.material) mat.dispose(); // (the idea's own paper is the jar's)
+        for (const mat of [].concat(c.material || []))
+          if (mat !== i?.material && !mat.userData.shared) {
+            // (the idea's own paper is the jar's, and the photos' card and tape are every print's)
+            mat.map?.dispose();
+            mat.dispose();
+          }
       });
     for (const o of made) {
       o.removeFromParent();
@@ -440,6 +449,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const m = MOVES[spec.id];
     if (busy) return;
     if (m.custom === "sheet") return sheet();
+    m.before?.(); // (a photo picked up: it developed long ago)
     busy = true;
     focused = document.activeElement;
     document.body.inert = true;

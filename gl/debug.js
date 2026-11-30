@@ -5,7 +5,7 @@
 
 import { LOOKS } from "./weather.js";
 
-export function debugPanel(light, linkLayer, pc, mv) {
+export function debugPanel(light, linkLayer, pc, mv, snaps) {
   const box = document.createElement("div");
   box.className = "room-debug";
   box.style.cssText = "position:fixed;left:8px;top:8px;z-index:20;font:12px/1.3 system-ui,sans-serif;color:#eee;background:rgba(20,22,28,.88);border:1px solid #556;border-radius:6px;max-width:300px";
@@ -109,11 +109,30 @@ export function debugPanel(light, linkLayer, pc, mv) {
     const rm = row("Opening moves");
     const pick = document.createElement("select");
     pick.style.cssText = "max-width:100%;margin:2px 0;font:inherit";
-    for (const s of linkLayer.specs.filter((x) => x.move && mv.can(x.id))) pick.append(new Option(s.name, s.id));
+    for (const s of linkLayer.specs.filter((x) => x.move && mv.can(x.id) && !x.id.startsWith("photo-"))) pick.append(new Option(s.name, s.id));
     rm.append(pick);
     button(rm, "Play it (stay)", () => mv.play(pick.value));
     button(rm, "Put it back", () => mv.undo(pick.value));
     button(rm, "Leave for its page", () => linkLayer.specs.find((s) => s.id === pick.value).el.click());
+  }
+  // the camera's photos (#192): all of them pinned in their places, none, the next one taken without leaving, the one About showed landing again
+  if (snaps && window.PHOTOS) {
+    const pr = row("Photos");
+    button(pr, "Pin all", () => {
+      window.PHOTOS.setOut(window.PHOTOS.all.map((p) => p.id));
+      snaps.land();
+    });
+    button(pr, "Clear all", () => {
+      window.PHOTOS.setOut([]);
+      snaps.land();
+    });
+    button(pr, "Take the next (stay)", () => snaps.take());
+    button(pr, "Land the last one", () => {
+      const p = window.PHOTOS.current();
+      window.PHOTOS.setOut(window.PHOTOS.out().filter((id) => id !== p.id));
+      window.PHOTOS.setShown(p.id);
+      snaps.land();
+    });
   }
   // how the radio's projector comes out of it: the three ways, each played again from the radio off
   const rp = row("Projector's way out");

@@ -113,7 +113,7 @@ its paper tag shows; the keyboard's focus does the same and adds a yellow outlin
 (that is #172): a link goes to its page (the menu's words strike alone first, the tie swings a moment, unless motion is
 reduced), the switch toggles the light, the neon name strikes all the neon, the tuning knob turns and tunes (`radio.js`
 is loaded in the scene: its power drives the lamp and the projector, and its track is what the projector throws). Not
-yet in the scene: the photos, the toys, the computer's controls, the contact sheet, the weather link, Willy's own button
+yet in the scene: the toys, the computer's controls, the contact sheet, the weather link, Willy's own button
 (their tickets). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
 boxes; it goes with the other panels at #175.
 
@@ -126,7 +126,7 @@ at random when it is ready), red for an error (`pc.error`: the broken machine is
 is a button that silences every sound of the site, `crt.js`'s and the radio's (`RADIO.mute`). The radio's power knob turns,
 its red lamp lights and its needle slides along the dial to the station; the projector comes out in one of three ways (the
 panel picks: `gl/shelf.js`, `projectorStyle`), and its wave swells with the music as the CSS room's does. The camera's click
-sets off its flash and goes to its page after half a second (the photos are #172's or later). The shadow maps are drawn
+takes the next photo (see below), sets off its flash and goes to its page. The shadow maps are drawn
 again only when something that casts moves (`invalidate()` in room-gl.js; `soft()` is a frame for light alone), which is most
 of a frame's cost: with the computer and the radio on, the scene went from 1 frame a second to about 20.
 
@@ -153,6 +153,15 @@ and its click peels it off the case (out and up, the camera in on it, `peelNote`
 document, name `sheet`); closing the sheet, however it is closed, puts the note back and the camera out. The sheet is a post-it in the note's yellow, written in a handwriting, its fields lines to write on and its
 button a box drawn by hand that is coloured in with a pencil when pointed at (gl/sheet.css, loaded by gl/moves.js: the scene does not load styles.css). Under reduced motion the sheet just opens.
 The cards come off the wall, pulled out along its normal and not up, and their tape stays stuck to it with torn bits of the sheets under it (`tape()`, put back when the cards are).
+
+The photos the camera takes (#192, `gl/photos.js`, `photos.js`): seven prints, each with its place as the CSS room has them (`SPOTS`, from room.js's `SNAP_SPOTS`: on the back wall
+round the name and the poster, or stuck on the old computer's side round the note, laid out in the note's own frame, read from its geometry). A print is 84 by 102: the white border,
+the thumbnail cut to fit, what is written on its bottom edge in its hand (drawn letter by letter on a canvas, each leaning and off the line a little, shrunk to stay on the edge), and a
+strip of tape on the wall. Each click on the camera takes the next photo (`snaps.take()`, `PHOTOS.shoot()`: never the one just taken; one already out leaves its place); the print that
+slides out of the camera is that photo; About shows it (it reads `PHOTOS.current()` in a visit to the room), and back in the room (`snaps.land()`: at load and from the back/forward
+cache) it lands in its place, off the wall and larger, settling, unless it was picked up by its own move. A photo that is out is a link to About on itself (`photo-<id>`): picked up
+(`PHOTOS.choose`) it rises like the other objects and its picture morphs into About's photo, developed. What is out lasts for the visit (sessionStorage). A photo that is not out is
+not in the Tab order (`off` in the link layer: its element is not displayed).
 
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
 first frame (`#room-ready` holds it), and framed to the window: it scales until every link and

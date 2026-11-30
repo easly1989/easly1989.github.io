@@ -81,14 +81,14 @@ b = Browser(1440, 900, headless=False)
 try:
     b.size(1440, 900)
     check(load(b, base), "the scene is up with its link layer")
-    got = b.js("[...document.querySelectorAll('.room-link')].map((e) => [e.tagName[0], e.getAttribute('aria-label')])")
+    got = b.js("[...document.querySelectorAll('.room-link')].filter((e) => e.getClientRects().length).map((e) => [e.tagName[0], e.getAttribute('aria-label')])")
     check(got == [list(e) for e in EXPECTED], f"every element is there, a link or a button as in the CSS room, named as it names it, in its order ({len(got)} of {len(EXPECTED)})")
     if got != [list(e) for e in EXPECTED]:
         print("   got:", got)
     check(b.js("document.querySelector('.room-link[aria-label=\"Projects\"]').getAttribute('aria-current')") == "page", "the menu's own page is marked as the current one")
     check(b.js("[...document.querySelectorAll('button.room-link[aria-label=\"Radio\"], button.room-link[aria-label=\"Projector\"], button.room-link[aria-label=\"Room light\"]')].every((e) => e.getAttribute('aria-pressed') !== null)"), "the radio, the projector and the light's switch say whether they are on")
-    boxes = b.js("ROOMGL.links.specs.map((s) => s.box)")
-    check(all(w > 3 and h > 3 for (_, _, w, h) in boxes[1:]) and all(0 <= x < 1440 and 0 <= y < 900 for (x, y, _, _) in boxes[1:]), "each element lies over its object, inside the window")
+    boxes = b.js("ROOMGL.links.specs.map((s) => s.box).filter(Boolean)")
+    check(all(w > 3 and h > 3 for (_, _, w, h) in boxes) and all(0 <= x < 1440 and 0 <= y < 900 for (x, y, _, _) in boxes), "each element lies over its object, inside the window")
 
     # ---- Tab walks them in that order, each with the keyboard's focus shown
     b.js("document.activeElement && document.activeElement.blur()")
