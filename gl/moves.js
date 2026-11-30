@@ -72,7 +72,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const R = new THREE.Quaternion().setFromRotationMatrix(dst.multiply(src.transpose()));
     // rise by half its diagonal and a little more, so that turning it clears the desk and what stands beside it
     const lift = Math.hypot(size.x, size.y, size.z) / 2 + 24 + (m.extraLift || 0);
-    return { rest, R, c0, lift, o, dir: m.out ? n : new THREE.Vector3(0, 0, 1) };
+    // (the cards leave the wall out and up, so that they turn clear of the jar and what stands on the desk below them)
+    return { rest, R, c0, lift, o, dir: m.out ? n.clone().add(new THREE.Vector3(0, 0, 0.8)).normalize() : new THREE.Vector3(0, 0, 1) };
   }
   // the cards' tape: it comes off the cards and stays on the wall, with a few torn bits of the sheets under it (put back when the cards are)
   let held = null;
@@ -277,19 +278,40 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     print.quaternion.copy(cam3.getWorldQuaternion(new THREE.Quaternion()));
     scene.add(print);
     made.push(print);
-    await tween(700, (k) => print.position.lerpVectors(from, to, ease(k)));
+    // (out of its slot straight, at the slot's height, and down to rest only once it is clear of the case)
+    await tween(700, (k) => {
+      const out = smooth(clamp(k / 0.7)),
+        down = smooth(clamp((k - 0.7) / 0.3));
+      print.position.set(from.x + (to.x - from.x) * out, from.y + (to.y - from.y) * out, from.z + (to.z - from.z) * down);
+    });
     return { ...m, obj: print, rest: { p: print.position.clone(), q: print.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0] };
   }
   // a slip of paper that was folded small and put in a jar: a little crumpled, its creases catching the light (a few waves and sharp folds, laid in its thickness)
   function crumpled(w, h, d) {
-    const geo = new THREE.BoxGeometry(w, h, d, 10, 4, 1),
+    const NX = 15,
+      NY = 5,
+      geo = new THREE.BoxGeometry(w, h, d, NX, NY, 1),
       p = geo.attributes.position;
+    // (random, but the same for the same place, so that the vertices a face and its edge share stay together)
+    const rnd = (x, y, k) => {
+      const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453;
+      return v - Math.floor(v) - 0.5;
+    };
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = p.getY(i),
-        wave = 0.9 * Math.sin(x * 0.33 + y * 0.21) + 0.6 * Math.sin(x * 0.11 - y * 0.47 + 1.3) + 1.1 * (Math.abs(Math.sin(x * 0.07 + y * 0.31)) - 0.5);
-      const r = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-      p.setZ(i, p.getZ(i) + wave * 0.6 + 2.6 * (r - Math.floor(r) - 0.5)); // (and each fold of its own, random but always the same)
+      let x = p.getX(i),
+        y = p.getY(i);
+      const edge = Math.abs(x) > w / 2 - 0.01 || Math.abs(y) > h / 2 - 0.01,
+        ox = x,
+        oy = y;
+      if (!edge) {
+        // the grid shaken: no two facets alike
+        x += (w / NX) * 0.8 * rnd(ox, oy, 1);
+        y += (h / NY) * 0.8 * rnd(ox, oy, 2);
+      }
+      // a fold or two across it, running where they please, and the rest each place's own
+      const fold = (a, b, c) => Math.abs(Math.sin((ox * a + oy * b) * 0.1 + c)) - 0.5;
+      const z = 1.6 * fold(0.9, 0.5, 0.7) + 1.2 * fold(-0.4, 1.1, 2.1) + 3.2 * rnd(ox, oy, 3) + 1.4 * rnd(Math.round(ox / 12), Math.round(oy / 9), 4);
+      p.setXYZ(i, x, y, p.getZ(i) + z * 0.8);
     }
     const flat = geo.toNonIndexed(); // (so each facet has its own normal: creases, not a swell)
     flat.computeVertexNormals();
