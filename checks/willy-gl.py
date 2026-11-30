@@ -19,7 +19,8 @@ from serve import serve
 failures = []
 ENTER = chr(13)
 LABEL = "Willy. You can pet him!"
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1')"
+# (and the room's light on, as left: a first load of a visit is dark for a few seconds, and the pictures he is compared in would change with it)
+KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
 
 
 def check(ok, what):

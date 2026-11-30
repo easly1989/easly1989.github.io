@@ -63,9 +63,10 @@ export async function computer(renderer) {
   const bezel = new THREE.ExtrudeGeometry(roundedRect(248 + 28, 184 + 28, 40, hole), { depth: 9, bevelEnabled: true, bevelThickness: 1.5, bevelSize: 1.2, bevelSegments: 3, curveSegments: 32 });
   group.add(mesh(onFace(bezel, "front", [GX, FY, GZ]), dark));
   // the glass itself, 256 by 192, its edge tucked 3 px under the bezel and dished out to a middle 9 px proud of that
-  const glass = new THREE.MeshPhysicalMaterial({ map: await offScreen(renderer), roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
+  // (the tube glows as its own light, from the first, so that nothing is built again when the screen goes on: gl/lighting.js sets emissiveIntensity)
+  const tube = await offScreen(renderer);
+  const glass = new THREE.MeshPhysicalMaterial({ map: tube, emissiveMap: tube, emissive: "#b4ffc4", emissiveIntensity: 0, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
   group.add(mesh(onFace(dish(256, 192, 9), "front", [GX, FY - 4, GZ]), glass, { cast: false }));
-
   // the floppy drive: a raised panel 176 by 48 with its slot, and the light that says it is reading
   const DX = -W / 2 + 32 + 88,
     DZ = H - 240 - 24;
@@ -149,7 +150,8 @@ export async function computer(renderer) {
   // (its middle: 96 + 90 px from the back, 288 - 75 up; a paper that is a little turned, as stuck by hand)
   const noteMesh = mesh(onFace(paper, "west", [WX - 0.9, D / 2 - (96 + 90), 288 - 75]), noteMat);
   group.add(noteMesh);
-  group.userData = { front: FY, west: WX, height: H };
+  // (what the light draws, gl/lighting.js: glass, just off the middle of the screen, where its light comes from, and the glass's material, which glows when the screen is on)
+  group.userData = { front: FY, west: WX, height: H, glass: new THREE.Vector3(GX, FY - 12, GZ), glassMaterial: glass };
   return { group, height: H };
 }
 
@@ -287,6 +289,8 @@ export async function pc(renderer) {
   const c = await computer(renderer);
   c.group.position.z = -4;
   set.add(c.group);
+  set.userData.glass = c.group.userData.glass.clone().add(c.group.position); // (where the screen's light comes from, in the set's frame: gl/lighting.js)
+  set.userData.glassMaterial = c.group.userData.glassMaterial;
   const k = await keyboard(renderer);
   k.group.position.set(0, -240, 0);
   set.add(k.group);

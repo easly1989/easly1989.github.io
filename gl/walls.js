@@ -108,6 +108,7 @@ export async function sign(renderer) {
   lineMesh.position.set(17, -104, 0.1); // (the CSS room's p box: its middle 17 east and 104 under the board's middle)
   inner.add(lineMesh);
   const group = onBack(inner);
+  group.userData.glows = { halos: [glow], tubes: [tg] }; // (what the light drives, gl/lighting.js)
   // the colour the tube is: a hex colour; the glass, the core and the glow take it
   group.userData.neon = {
     get color() {
@@ -187,9 +188,6 @@ export async function nav(renderer) {
   const words = LINKS.map(([t, x, w, c]) => ({ x, c, lay: layout(t, w, CAP) }));
   const face = await paint(renderer, W, H, (g) => board(g, W, H, 14, 2), { k: 4 });
   const GL = 40;
-  const halo = await paint(renderer, W + 2 * GL, H + 2 * GL, (g) => {
-    for (const w of words) haloStrokes(g, 2, w.lay, { x: GL + w.x, y: GL + BASE }, w.c, sh, 3.6);
-  }, { k: 2 });
   const plate = mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: face, transparent: true, roughness: 0.25 }), { cast: false });
   plate.position.z = 3.1;
   inner.add(plate);
@@ -197,21 +195,32 @@ export async function nav(renderer) {
   slab.position.z = 0;
   inner.add(slab);
   inner.add(screws(W, H, 3.1));
+  const lit = [];
   for (const w of words) {
     const tg = tubes(w.lay, { r: 1.9, lift: 3.5, neon: w.c });
     tg.position.set(-W / 2 + w.x, H / 2 - BASE, 3.1);
     inner.add(tg);
+    lit.push(tg);
   }
-  const glow = mesh(new THREE.PlaneGeometry(W + 2 * GL, H + 2 * GL), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }), { cast: false, receive: false });
-  glow.position.z = 3.4;
-  inner.add(glow);
-  return { group: onRight(inner), height: H };
+  // each word's glow a plane of its own, so that one word can strike alone
+  const halos = [];
+  for (const w of words) {
+    const halo = await paint(renderer, W + 2 * GL, H + 2 * GL, (g) => haloStrokes(g, 2, w.lay, { x: GL + w.x, y: GL + BASE }, w.c, sh, 3.6), { k: 2 });
+    const glow = mesh(new THREE.PlaneGeometry(W + 2 * GL, H + 2 * GL), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }), { cast: false, receive: false });
+    glow.position.z = 3.4;
+    inner.add(glow);
+    halos.push(glow);
+  }
+  const group = onRight(inner);
+  group.userData.glows = { halos, tubes: lit, words: LINKS.map(([, x, w]) => [x, w]) }; // (a halo and a tube for each word, and where each is on the board)
+  return { group, height: H };
 }
 
 // ---- the light switch: a cream plate 64 by 100 standing 10 off the wall, a rocker on it (pressed at its top, which is "on"), a small orange lamp above ----
 export async function lightSwitch(renderer) {
   const inner = new THREE.Group();
-  const plate = mesh(roundedBox(64, 100, 9, 3, 2), std("#f1ece2", 0.45));
+  const plateMat = std("#f1ece2", 0.45, { emissive: "#fff1dc", emissiveIntensity: 0 });
+  const plate = mesh(roundedBox(64, 100, 9, 3, 2), plateMat);
   plate.position.z = 1;
   inner.add(plate);
   const rocker = new THREE.Group();
@@ -237,6 +246,10 @@ export async function lightSwitch(renderer) {
   let on = true;
   group.userData.lightSwitch = {
     isOn: () => on,
+    // the plate glows in the dark, where the room's light is off (the CSS room's hole round it): 0 to 1
+    glow(k) {
+      plateMat.emissiveIntensity = 0.55 * k;
+    },
     setOn(next) {
       on = !!next;
       rocker.rotation.x = ((on ? -14 : 14) * Math.PI) / 180;

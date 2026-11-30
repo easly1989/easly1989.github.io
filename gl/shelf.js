@@ -143,7 +143,23 @@ export async function radio(renderer) {
     g.arc(18, 66, 4.5, 0, Math.PI * 2);
     g.fill();
   });
-  const faceMesh = mesh(new THREE.PlaneGeometry(210, 120), new THREE.MeshStandardMaterial({ map: face, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { cast: false });
+  // the dial is lit from behind by the radio's lamp when it plays: what glows is only the dial's cream (with its ticks darker and its needle red), as an emissive
+  // map; its strength is `userData.dial.emissiveIntensity`, which gl/lighting.js sets
+  const glowMap = await paint(renderer, 210, 120, (g) => {
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, 210, 120);
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.roundRect(10, 10, 190, 34, 4);
+    g.fill();
+    g.fillStyle = "#6f6246";
+    for (let x = 16; x < 196; x += 9) g.fillRect(x, 30, 1, 12);
+    g.fillStyle = "#ff6a4a";
+    g.fillRect(70, 12, 3, 30);
+  });
+  const faceMat = new THREE.MeshStandardMaterial({ map: face, emissive: "#ffd9a0", emissiveMap: glowMap, emissiveIntensity: 0, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  group.userData.dial = faceMat;
+  const faceMesh = mesh(new THREE.PlaneGeometry(210, 120), faceMat, { cast: false });
   // (its basis: x runs south, y up, normal west)
   faceMesh.geometry.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
   faceMesh.position.set(-42.2, 0, 60);

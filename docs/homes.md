@@ -71,6 +71,37 @@ a window that holds the room), and the name in the address is only ever shown as
 old computer with its keyboard and mouse (`gl/computer.js`, `pc` on the bench; the case's middle at (-907.46,
 76.17), turned 12 degrees counterclockwise from above, as the CSS room's `rotateZ(-12deg)`).
 
+The scene's light (#170) is `gl/light.js`, the state, and `gl/lighting.js`, what draws it. The state is the CSS
+room's (`room.js`): whether the room's own light is on, kept in the visit (`room-light`); the first load of a visit
+in the dark, the name striking, until the light comes on within about 4 s (once what holds it is ready, Willy
+through `holdLight`); the weather in Pesaro and the light it lets in (`gl/weather.js`, the CSS room's code taken
+over as it is: the same `weather` in the session, `?weather=<look>-day|night` and `&wind=1`); the sources that glow
+in the dark (the computer's screen, the radio's lamp), and the neon's colour and strike. `?light=on|off`, `?pc=1`
+and `?radio=1` force them for a check. The light is lights and emissive materials, all of them there from the
+start with only their strength changing, so that no shader is built again once the room is up: the room's sun and
+sky (by day), a dark blue ambient (with the light off), a spot far outside the window that the wall's slabs shadow,
+so that it shines in through the window only, with the frame's and the mullions' shadows (the sun's or the moon's,
+softer under cloud), the neon's wash on the walls, the screen's spot and the radio's, and the switch's plate. The
+window's sky, its weather's clouds, fog, rain, snow and storm are planes painted from the state (`gl/window.js`,
+`outside.set`). The dark of the first load is the canvas drawn with the lights down, with a picture of the room lit
+over it that CSS (`gl-dawn`, index.html) keeps hidden for 4 s and then shows: if nothing runs, it ends lit on its
+own, as the CSS room's did. Under reduced motion there is no first-load dark, the screen holds steady, and what
+falls and the storm's flash are still; otherwise the weather never stops: rain and snow fall, the clouds drift, a storm
+has lightning every one to five minutes at random (one to three weak flashes that light the sky and, through the window, the room: `light.thunder()`), the fog breathes (the frames go on at some thirty a second while it does). The other
+sources are lights too: the radio's lamp, a bulb behind the tuning dial that lights that cream rectangle with its ticks and
+its red needle (the dial's emissive map, `gl/shelf.js`), the radio's projector (a soft cone from its lens, wherever it is
+while it turns and comes out, so its light comes on only once the lens is in place, to a pool on the right wall with the
+words and a wave in it, and a spot on what is in the way; the words are a placeholder until the radio is in the scene,
+`light.track`), the computer's screen (a spot at the keyboard and a glow on its own case), the pager's screen (bright
+letters, little light) and the camera's flash (`light.flash()`). A click on a neon strikes it (room-gl.js): the name
+changes colour and all the neon strikes, a word of the navigation strikes alone (`light.strike(change, which)`); the
+navigation's words are fainter than the name, to be read. What only adds light (the halos, the beam,
+the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
+room in its shape. `gl/debug.js` is a panel of buttons for all of it (the light, the weather by look and by day or
+night, the sources, the strike, the flash, the first load's dark again), in the scene while it is rebuilt: the checks'
+browsers set `room-debug` to 0 (cdp.py), which keeps it away. Not yet in the scene: the screen's own picture, a click
+on the switch (the link layer, #171); the CSS room's copy of the weather goes with it (#175).
+
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
 first frame (`#room-ready` holds it), and framed to the window: it scales until every link and
 button in it fits with a margin. A new link in the room must sit inside that box, or the room

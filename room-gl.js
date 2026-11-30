@@ -13,6 +13,8 @@
 // flat palette on 2026-11-27.
 
 import { THREE, pal, scheme, renderer as makeRenderer, ratio, addLight, grain, matTexture } from "./gl/kit.js";
+import { createLight } from "./gl/light.js";
+import { lighting } from "./gl/lighting.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -42,7 +44,8 @@ const FIT_FOOT = 64;
 const BOX = { w: 1595.5723, h: 884.6808 };
 const BOX_MIDDLE = { x: -120.918 * ZOOM, y: -89.457 * ZOOM };
 
-const reduced = window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches;
+// (motion.js's answer, or the browser's where it never ran; asked each time something is decided, never kept)
+const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 const FLOOR_BOARDS = ["#8a6a4c", "#7d5f43", "#8f6f50", "#7a5c41"]; // the boards' colours across the room, as the CSS gradient had them
 // anything failing: the professional home, for this visit (the head reads the flag), and the reason said; with
@@ -81,7 +84,11 @@ async function start() {
 
   // ---- light ---------------------------------------------------------------------------------------
   // up, to the west and the south: what the camera sees of a box is lit as the CSS room lights it
-  addLight(scene, renderer, at(-700, 1100, 2100));
+  const rig = addLight(scene, renderer, at(-700, 1100, 2100));
+  // whether it is on, the weather outside, what else gives light (gl/light.js); drawn with the lights of gl/lighting.js, once the objects are in
+  const light = createLight();
+  let lights = null,
+    rest = null; // (the picture of the room lit that the first load's dark lies over: below)
 
   // ---- materials: the room's colours, on surfaces with a grain and a gloss ------------------------
   const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0 });
@@ -198,6 +205,7 @@ async function start() {
     M.matTop.color.set("#fff");
     paintMat();
     scene.background = new THREE.Color(p.back);
+    lights?.apply(); // (the window's sky follows the scheme where there is no weather)
     invalidate();
   }
 
@@ -266,6 +274,38 @@ async function start() {
     // the odds and ends, a few of the seven on each visit, put where they go into nothing (all seven with ?odds)
     await scatter(objects, scene, renderer);
   }
+  lights = lighting({ scene, rig, objects, light, reduced });
+  // A click on a neon strikes it: the name's changes its colour and strikes all the neon, a word of the navigation strikes alone (its link, #171, comes with the
+  // link layer). What is under the pointer is what the scene's own picking says.
+  {
+    const ray = new THREE.Raycaster(),
+      ndc = new THREE.Vector2();
+    let down = null;
+    canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+    canvas.addEventListener("pointerup", (e) => {
+      // (a click: the main button, let go where it was pressed; and the first thing under it that is there, not a glow or a beam: what stands in front of a neon hides it)
+      if (e.button !== 0 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+      ray.setFromCamera(ndc, cam);
+      const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.visible && !h.object.userData.noAO);
+      if (!hit) return;
+      if (objects.sign.getObjectById(hit.object.id)) return light.strike(true);
+      if (!objects.nav.getObjectById(hit.object.id)) return;
+      const x = objects.nav.worldToLocal(hit.point.clone()).x + 350; // (px from the board's left)
+      const i = objects.nav.userData.glows.words.findIndex(([from, w]) => x > from - 12 && x < from + w + 12);
+      if (i >= 0) light.strike(false, i + 1);
+    });
+  }
+  // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
+  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light));
+  light.onChange(() => {
+    if (!light.dawn && rest) {
+      rest.remove(); // (the dark has ended: the canvas is lit itself)
+      rest = null;
+    }
+    lights.apply();
+    invalidate();
+  });
 
   // ---- where the loose things go, on every visit (room.js: put, faults, tallOnes) ----------------------------------
   // Three to five of the seven (all of them with ?odds), anywhere on the desk where they go into no solid thing and are not hidden, on the screen,
@@ -371,6 +411,17 @@ async function start() {
       ao = new GTAOPass(scene, cam, innerWidth, innerHeight);
       ao.output = GTAOPass.OUTPUT.Default;
       ao.updateGtaoMaterial({ radius: 60, distanceExponent: 1, thickness: 10, scale: 1, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
+      // (what only adds light, marked noAO by gl/lighting.js, is not seen by it)
+      const hide = ao._overrideVisibility.bind(ao);
+      ao._overrideVisibility = () => {
+        hide();
+        scene.traverse((o) => {
+          if (o.userData.noAO && o.visible) {
+            o.visible = false;
+            ao._visibilityCache.push(o);
+          }
+        });
+      };
       composer.addPass(ao);
     } catch (e) {
       console.warn("[room-gl] no ambient occlusion", e);
@@ -390,6 +441,11 @@ async function start() {
   // drawn when something asks for it (a frame at most per frame of the screen), not all the time; what is in hooks runs just before and just after
   // each frame (Willy is moved to where he stands only while a frame is drawn: willy.js)
   const hooks = { before: [], after: [] };
+  // (what moves in the light, the neon's strike, the screen's flicker, rain: a frame after a frame while it does)
+  hooks.before.push(() => {
+    const m = lights.tick(performance.now());
+    if (m) setTimeout(invalidate, m > 1 ? 30 : 100); // (some thirty frames a second for rain, the screen's flicker, a strike; ten for drifting clouds)
+  });
   function render() {
     for (const f of hooks.before) f();
     try {
@@ -426,6 +482,11 @@ async function start() {
     camera: cam,
     THREE,
     objects,
+    // the room's light: whether it is on, the weather, the sources (gl/light.js); what draws it (gl/lighting.js)
+    light,
+    get lights() {
+      return lights;
+    },
     // where the scene is not the CSS room's on purpose: how far an object was moved, [x, y], from the place the CSS room gives it
     shifts,
     loose: api_loose,
@@ -474,6 +535,26 @@ async function start() {
 
   paint();
   resize();
+  // The first load of a visit is dark. The dark is the canvas's, with the lights down; over it lies a picture of the room lit, which CSS keeps hidden for
+  // the dark's 4 s and then shows (index.html), so that it ends lit on its own even if nothing runs.
+  if (light.dawn) {
+    // (drawn as the room is with its light on: the window's sky and beam too, which go by the state)
+    light.dawn = false;
+    light.on = true;
+    lights.apply();
+    render();
+    rest = document.createElement("canvas");
+    rest.className = "room-gl-rest";
+    rest.setAttribute("aria-hidden", "true");
+    rest.width = canvas.width;
+    rest.height = canvas.height;
+    rest.getContext("2d").drawImage(canvas, 0, 0);
+    canvas.after(rest);
+    light.dawn = true;
+    light.on = false;
+    lights.apply();
+  }
+  light.begin();
   render(); // (the first frame, before anything is said to be ready)
   drawn++;
   api.drawn = drawn;
@@ -485,7 +566,7 @@ async function start() {
   if (asked !== null && asked !== "0") {
     try {
       const { roomApi } = await import("./gl/room-api.js");
-      window.ROOM = roomApi({ objects, project: api.project });
+      window.ROOM = roomApi({ objects, project: api.project, light });
       import("./willy-gl.js").catch((e) => console.warn("No Willy:", e));
     } catch (e) {
       console.warn("No Willy:", e); // (nothing of his is a reason to lose the room)
