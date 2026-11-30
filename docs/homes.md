@@ -154,6 +154,13 @@ document, name `sheet`); closing the sheet, however it is closed, puts the note 
 button a box drawn by hand that is coloured in with a pencil when pointed at (gl/sheet.css, loaded by gl/moves.js: the scene does not load styles.css). Under reduced motion the sheet just opens.
 The cards come off the wall, pulled out along its normal and not up, and their tape stays stuck to it with torn bits of the sheets under it (`tape()`, put back when the cards are).
 
+What moves by physics (ticket 13, `gl/physics.js`, Rapier in `vendor/rapier`): the room is still colliders (the floor, the back and right walls, the desk, the mat that grips; a convex hull for
+each mesh of each object of the scene; the triangles of Willy's box and the wastebasket, so that things go into them), and the odds and ends on the desk are bodies by their shape (the
+pencil and the coin are cylinders and roll, the rest boxes), asleep until pushed, drawn where they are while anything moves (the scene is asked for a frame, shadows included), asleep
+again once still, and taken out of the room once they are out of the frame. The API is the CSS room's `fall` (room-fall.js) with the scene's objects and scene px: `push`, `flick`, `paw`,
+`where`, `state`, `rebox`, and `on("knocked")`; `add(object, { shape })` makes any object a body, `world` and `RAPIER` are there for the toys' rope (slice B) and the plant's pot (slice D).
+Nothing falls under reduced motion. Willy does not use it yet (slice C): his actions on the desk are still skipped in the scene. The debug panel's Physics section drops and rolls balls.
+
 The photos the camera takes (#192, `gl/photos.js`, `photos.js`): seven prints, each with its place as the CSS room has them (`SPOTS`, from room.js's `SNAP_SPOTS`: on the back wall
 round the name and the poster, or stuck on the old computer's side round the note, laid out in the note's own frame, read from its geometry). A print is 84 by 102: the white border,
 the thumbnail cut to fit, what is written on its bottom edge in its hand (drawn letter by letter on a canvas, each leaning and off the line a little, shrunk to stay on the edge), and a

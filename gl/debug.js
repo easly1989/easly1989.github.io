@@ -5,7 +5,7 @@
 
 import { LOOKS } from "./weather.js";
 
-export function debugPanel(light, linkLayer, pc, mv, snaps) {
+export function debugPanel(light, linkLayer, pc, mv, snaps, phys) {
   const box = document.createElement("div");
   box.className = "room-debug";
   box.style.cssText = "position:fixed;left:8px;top:8px;z-index:20;font:12px/1.3 system-ui,sans-serif;color:#eee;background:rgba(20,22,28,.88);border:1px solid #556;border-radius:6px;max-width:300px";
@@ -114,6 +114,33 @@ export function debugPanel(light, linkLayer, pc, mv, snaps) {
     button(rm, "Play it (stay)", () => mv.play(pick.value));
     button(rm, "Put it back", () => mv.undo(pick.value));
     button(rm, "Leave for its page", () => linkLayer.specs.find((s) => s.id === pick.value).el.click());
+  }
+  // what moves by physics (ticket 13): a ball dropped, a ball rolled at the mug, the odds and ends pushed, the balls taken away
+  if (phys) {
+    const yr = row("Physics");
+    const balls = [];
+    const ball = (x, y, z, vel) => {
+      const T = window.ROOMGL.THREE,
+        m = new T.Mesh(new T.SphereGeometry(28, 24, 16), new T.MeshStandardMaterial({ color: "#c0392b", roughness: 0.4 }));
+      m.position.set(x, y, z);
+      m.castShadow = m.receiveShadow = true;
+      window.ROOMGL.scene.add(m);
+      phys.add(m, { shape: { ball: 28 }, name: "ball" });
+      phys.push(m, vel);
+      balls.push(m);
+    };
+    button(yr, "Drop a ball", () => ball(-300 + Math.random() * 600, -100 + Math.random() * 200, 280, [0, 0, 0]));
+    button(yr, "Roll a ball at the mug", () => ball(-100, -265, 30, [900, 0, 0]));
+    button(yr, "Push the odds and ends", () => {
+      for (const [n, o] of Object.entries(window.ROOMGL.objects)) if (n.startsWith("loose-")) phys.push(o, [(Math.random() - 0.5) * 900, (Math.random() - 0.5) * 900, 150], [Math.random(), Math.random(), Math.random()]);
+    });
+    button(yr, "Clear the balls", () => {
+      for (const m of balls.splice(0)) {
+        phys.drop(m);
+        m.removeFromParent();
+      }
+      phys.run(); // (a frame, to draw the room without them)
+    });
   }
   // the camera's photos (#192): all of them pinned in their places, none, the next one taken without leaving, the one About showed landing again
   if (snaps && window.PHOTOS) {

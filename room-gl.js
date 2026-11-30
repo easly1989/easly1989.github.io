@@ -25,6 +25,7 @@ import { links } from "./gl/links.js";
 import { createPc } from "./gl/pc.js";
 import { moves } from "./gl/moves.js";
 import { photos } from "./gl/photos.js";
+import { physics } from "./gl/physics.js";
 
 // ---- the room's own numbers (room.js), in px, with y running south ---------------------------------
 const MAT = 4; // the mat's thickness: its top is z = 0, where everything stands
@@ -315,6 +316,8 @@ async function start() {
   };
   const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps });
   linkLayer.moves = mv;
+  // what moves by physics: the odds and ends on the desk, the room's solid things round them (gl/physics.js)
+  const phys = await physics({ scene, objects, invalidate, reduced, project: (p) => linkLayer.project(p) });
   // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {
     const s = document.createElement("script");
@@ -347,7 +350,7 @@ async function start() {
     document.head.append(s);
   }
   // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
-  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps));
+  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, phys));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)
@@ -556,6 +559,7 @@ async function start() {
   // ---- what the checks and the later tickets ask of it ----------------------------------------------
   const api = {
     snaps,
+    physics: phys,
     ready: false,
     drawn: 0,
     scene,
