@@ -280,12 +280,17 @@ async function start() {
   {
     const ray = new THREE.Raycaster(),
       ndc = new THREE.Vector2();
+    let down = null;
+    canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
     canvas.addEventListener("pointerup", (e) => {
+      // (a click: the main button, let go where it was pressed; and the first thing under it that is there, not a glow or a beam: what stands in front of a neon hides it)
+      if (e.button !== 0 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
       ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
       ray.setFromCamera(ndc, cam);
-      const hit = ray.intersectObjects([objects.sign, objects.nav], true)[0];
+      const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.visible && !h.object.userData.noAO);
       if (!hit) return;
       if (objects.sign.getObjectById(hit.object.id)) return light.strike(true);
+      if (!objects.nav.getObjectById(hit.object.id)) return;
       const x = objects.nav.worldToLocal(hit.point.clone()).x + 350; // (px from the board's left)
       const i = objects.nav.userData.glows.words.findIndex(([from, w]) => x > from - 12 && x < from + w + 12);
       if (i >= 0) light.strike(false, i + 1);
@@ -438,7 +443,8 @@ async function start() {
   const hooks = { before: [], after: [] };
   // (what moves in the light, the neon's strike, the screen's flicker, rain: a frame after a frame while it does)
   hooks.before.push(() => {
-    if (lights.tick(performance.now())) setTimeout(invalidate, 30); // (some thirty frames a second: it is only the weather, the screen's flicker, a strike)
+    const m = lights.tick(performance.now());
+    if (m) setTimeout(invalidate, m > 1 ? 30 : 100); // (some thirty frames a second for rain, the screen's flicker, a strike; ten for drifting clouds)
   });
   function render() {
     for (const f of hooks.before) f();

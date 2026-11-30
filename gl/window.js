@@ -251,7 +251,7 @@ export async function windowSet(renderer) {
   // the fog breathes.
   const rnd = () => Math.random();
   const out = {
-    moving: false, // (whether anything is moving: the frames go on while it is)
+    moving: 0, // (0 nothing moves, 1 clouds or fog drift, 2 rain or snow falls: the frames go on while it does)
     set(next, now = performance.now(), still = false) {
       driven = true;
       const was = st;
@@ -279,7 +279,7 @@ export async function windowSet(renderer) {
         fall.each = kind === "rain" ? 450 : 3000;
       }
       this.began = now;
-      this.moving = !still && (!!kind || st.look === "fog" || ["partly", "overcast", "rain", "snow", "storm"].includes(st.look));
+      this.moving = still ? 0 : kind ? 2 : st.look === "fog" || ["partly", "overcast"].includes(st.look) ? 1 : 0; // (what falls wants smooth frames, drifting clouds and fog few)
       this.tick(now);
     },
     // the sky brightens by half at the height of a flash of lightning (0 to 1), gl/lighting.js

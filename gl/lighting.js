@@ -22,6 +22,7 @@ const SHARE = 1.6; // (the neon's wash, as a share of a white face at the board'
 const G = 1; // how much of a share of the CSS room's is one of this scene's
 const WIN_ON = 0.6, // the window's light with the room's light on, by day (DAY.window)
   WIN_OFF = 0.5; // and with it off (NIGHT.window is 1: this scene's night is fainter, as the patch of moon on the desk is in the CSS room)
+const COLD = new THREE.Color("#dbe6ff"); // (what lightning lets in)
 const TO_SCENE = ([x, y, z]) => V(x - 640, 440 - y, z);
 // the screen's flicker, as room.css's keyframes have the CRT's over 3.3 s
 const CRT = [[0, 1], [0.06, 0.9], [0.08, 1], [0.31, 0.95], [0.33, 0.82], [0.35, 0.97], [0.58, 0.92], [0.74, 1], [0.76, 0.86], [0.78, 0.99], [1, 1]];
@@ -112,9 +113,11 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     c.width = 256;
     c.height = 96;
     const g = c.getContext("2d");
-    g.filter = "blur(9px)";
-    g.fillStyle = "rgba(255,205,150,0.8)";
-    g.fillRect(24, 28, 208, 40);
+    g.shadowColor = "rgba(255,205,150,0.9)"; // (the rectangle's shadow alone, off the canvas, as the neon's glows are drawn: a canvas filter is not in every browser)
+    g.shadowBlur = 18;
+    g.shadowOffsetX = 2000;
+    g.fillStyle = "#000";
+    g.fillRect(24 - 2000, 28, 208, 40);
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(240, 90), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide }));
     halo.geometry.applyMatrix4(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(0, 0, 1), V(-1, 0, 0)));
     halo.position.copy(dial).add(V(-1, 0, 0));
@@ -234,6 +237,7 @@ export function lighting({ scene, rig, objects, light, reduced }) {
   for (const g of [sign, nav]) for (const h of g.halos) h.userData.noAO = true;
 
   let coloured = null;
+  const lensWas = new THREE.Vector3(1e9, 0, 0);
   // the strengths now
   function apply() {
     const out = light.outside(),
@@ -241,9 +245,8 @@ export function lighting({ scene, rig, objects, light, reduced }) {
       fill = out.fill,
       now = performance.now();
     if (dark) {
-      const c = DARK.clone().lerp(WHITE, fill);
-      hemi.color.copy(c);
-      hemi.groundColor.copy(c);
+      hemi.color.copy(DARK).lerp(WHITE, fill);
+      hemi.groundColor.copy(hemi.color);
       hemi.intensity = BASE.hemi * (NIGHT_AMBIENT + (DAY_AMBIENT - NIGHT_AMBIENT) * fill);
       sun.intensity = 0;
     } else {
@@ -258,7 +261,7 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     // lightning: the window lets a cold white in, on the room as on the sky, for a moment (not much: the beam of an overcast sky is none, and this is not the sun)
     const bolt = light.lightningK(now);
     win.flash(bolt);
-    lamps.window.color.lerp(new THREE.Color("#dbe6ff"), bolt);
+    lamps.window.color.lerp(COLD, bolt);
     lamps.window.intensity = Math.PI * G * ((dark ? WIN_OFF : WIN_ON) * w.power + 0.7 * bolt);
     hemi.intensity *= 1 + 0.25 * bolt;
     lamps.window.shadow.radius = 4 + 8 * out.soft; // (softer under cloud)
@@ -304,7 +307,12 @@ export function lighting({ scene, rig, objects, light, reduced }) {
       pj = (light.sources.projector ? (dark ? 1 - 0.8 * fill : 0.35) : 0) * there;
     const lens = lensAt();
     lamps.projector.position.copy(lens);
-    beamAt(lens);
+    if (!lens.equals(lensWas)) {
+      beamAt(lens);
+      lensWas.copy(lens);
+      light.at.projector = [lens.x + 640, 440 - lens.y, lens.z]; // (where Willy finds it)
+    }
+    light.there = there; // (Willy reads it each time he asks)
     lamps.projector.intensity = Math.PI * G * (dark ? 3.4 : 1.2) * (light.sources.projector ? (dark ? 1 - fill : 1) : 0) * there;
     lamps.words.material.opacity = pj;
     lamps.beam.material.opacity = pj;
@@ -315,24 +323,24 @@ export function lighting({ scene, rig, objects, light, reduced }) {
   }
   // what moves: the strike, the screen's flicker, the flash, what falls in the window; true while anything does
   function tick(now = performance.now()) {
-    let busy = false;
+    let busy = 0;
     const flashing = light.flashK(now) > 0;
     const out = radioApi.pose().out,
       moved = out !== lastOut; // (the projector, turning and coming out or going in, and once more where it stops)
     lastOut = out;
-    const bolt = light.lightningK(now) > 0;
+    const bolt = light.lightning(now);
     if (light.striking(now) || flashing || wasFlashing || moved || bolt || wasBolt) {
       apply(); // (once more when the flash is out, for its last frame)
-      busy = true;
+      busy = 2;
     }
     wasFlashing = flashing;
     wasBolt = bolt;
-    if (win.tick(now)) busy = true;
+    busy = Math.max(busy, win.tick(now));
     if (lamps.screen.userData.full > 0 && !reduced()) {
       lamps.screen.intensity = lamps.screen.userData.full * crt(now);
-      busy = true;
+      busy = 2;
     }
-    return busy;
+    return busy; // (0 nothing moves, 1 only the clouds and the fog, which want few frames, 2 the rest)
   }
   let wasFlashing = false,
     wasBolt = false,

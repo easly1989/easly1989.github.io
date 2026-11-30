@@ -68,7 +68,7 @@ export function createLight() {
     clearTimeout(stormTimer);
     if (!weather || look(weather) !== "storm" || reduced()) return;
     stormTimer = setTimeout(() => {
-      light.thunder();
+      light.thunder(); // (asked again, since the timer may have been armed before motion was reduced)
       storm();
     }, 60000 + Math.random() * 240000);
   }
@@ -130,6 +130,7 @@ export function createLight() {
     // 0 to 1 and what the window and the room do with it is gl/lighting.js's. None under reduced motion.
     flashes: [],
     thunder() {
+      if (reduced()) return;
       const n = 1 + Math.floor(Math.random() * 3);
       let t = performance.now();
       light.flashes = [];
@@ -139,6 +140,8 @@ export function createLight() {
       }
       changed();
     },
+    // whether a flash is yet to come or still going (the frames go on till then)
+    lightning: (now = performance.now()) => light.flashes.length > 0 && now < Math.max(...light.flashes) + 450,
     lightningK(now = performance.now()) {
       let k = 0;
       for (const t of light.flashes) {
@@ -149,6 +152,7 @@ export function createLight() {
     },
     // the camera's flash: a white light that is gone in a third of a second
     flashAt: -1e9,
+    there: 0, // (how far out the radio's projector is, 0 to 1: gl/lighting.js; it throws its light only once it is out)
     flash() {
       light.flashAt = performance.now();
       changed();
@@ -168,7 +172,7 @@ export function createLight() {
         { name: "window", at: [WIN.along + WIN.w / 2, BACK - 1000, WIN.top - WIN.h / 2 + 1000 * HIGH], color: sky.colour, power: (light.dark ? 1 : 0.35) * sky.beam, reach: 0, fill: sky.fill, soft: sky.soft, day: !!sky.day },
         { name: "screen", at: light.at.screen, color: "#c8ffd2", power: s.screen ? 1 : 0, reach: 700 },
         { name: "radio", at: light.at.radio, color: "#ffcd96", power: s.radio ? 1 : 0, reach: 450 },
-        { name: "projector", at: light.at.projector, color: "#ffe6c0", power: s.projector ? 1 : 0, reach: 400 },
+        { name: "projector", at: light.at.projector, color: "#ffe6c0", power: s.projector ? light.there : 0, reach: 400 },
       ];
     },
     // whether the moon or the sun, through the window, falls on x, y at height z: the ray through it lands that much nearer the wall the higher
@@ -197,7 +201,7 @@ export function createLight() {
     // (the neon colour is the name's: the words keep their own); under reduced motion the colour just changes
     strike(change, which = null, now = performance.now()) {
       const all = which === null;
-      if (all ? light.striking(now) : now - light.struck[which] < STRIKE) return;
+      if (now - light.struck[all ? 0 : which] < STRIKE) return;
       const next = () => {
         if (change) light.hue = (light.hue + 1) % NEON.length;
         changed();
@@ -231,5 +235,10 @@ export function createLight() {
     },
   };
   sky();
+  // the reader's choice of motion changes: the lightning, and what moves in the scene, follow
+  addEventListener("motion-change", () => {
+    storm();
+    changed();
+  });
   return light;
 }
