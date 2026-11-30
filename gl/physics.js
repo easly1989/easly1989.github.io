@@ -27,7 +27,7 @@ const OPEN = new Set(["nest", "bin"]);
 // what each small thing is, for the way it moves: the axis of a cylinder (it rolls), or a box (it slides and tips)
 const SHAPES = { pencil: { cylinder: "x" }, coin: { cylinder: "z" }, "bottle-cap": { cylinder: "z" } };
 
-export async function physics({ scene, objects, invalidate, reduced, project }) {
+export async function physics({ scene, objects, invalidate, reduced, project, zoomed = () => false }) {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: 0, z: -G });
   world.integrationParameters.dt = STEP;
@@ -59,10 +59,17 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
     }
     return out;
   };
+  const shownUp = (m, root) => {
+    for (let a = m; a; a = a.parent) {
+      if (!a.visible) return false;
+      if (a === root) break;
+    }
+    return true;
+  };
   const meshesOf = (o) => {
     const list = [];
     o.traverse((m) => {
-      if (!m.isMesh || !m.visible || m.userData.noAO || m.userData.proxy || !m.geometry.attributes.position) return;
+      if (!m.isMesh || !shownUp(m, o) || m.userData.noAO || m.userData.proxy || !m.geometry.attributes.position) return;
       const mat = [].concat(m.material || [])[0];
       if (mat && (mat.blending === THREE.AdditiveBlending || mat.visible === false)) return; // (glows, hit areas)
       list.push(m);
@@ -109,7 +116,7 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
     }
     return n;
   }
-  const solids = build();
+  let solids = build();
 
   // ---- the small things: bodies, each by its object
   const bodies = new Map(); // object -> { b, c, off (the body's middle in the object's frame), half, shown, fell }
@@ -139,7 +146,7 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
         .setTranslation(c0.x / U, c0.y / U, c0.z / U)
         .setRotation({ x: turn.x, y: turn.y, z: turn.z, w: turn.w })
         .setLinearDamping(0.05)
-        .setAngularDamping(0.1)
+        .setAngularDamping(shape ? 2 : 0.1) // (what rolls loses some of its roll to the desk, or it would never stop)
         .setCcdEnabled(true)
         .setCanSleep(true),
     );
@@ -152,7 +159,7 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
       // (Rapier's cylinder stands on y: turned to lie on the axis asked)
       const ax = shape.cylinder;
       const half = ax === "x" ? hx : ax === "y" ? hy : hz,
-        r = (ax === "x" ? Math.max(hy, hz) : ax === "y" ? Math.max(hx, hz) : Math.max(hx, hy));
+        r = ax === "x" ? Math.min(hy, hz) : ax === "y" ? Math.min(hx, hz) : Math.min(hx, hy); // (the smaller half of its section, so that it lies on the desk by its own base)
       desc = RAPIER.ColliderDesc.cylinder(half, r);
       const rot = new THREE.Quaternion().setFromEuler(new THREE.Euler(ax === "z" ? Math.PI / 2 : 0, 0, ax === "x" ? -Math.PI / 2 : 0));
       desc.setRotation({ x: rot.x, y: rot.y, z: rot.z, w: rot.w });
@@ -181,7 +188,7 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
     flicked = null;
   const pawBody = () => {
     if (paw) return paw;
-    const b = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    const b = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicVelocityBased());
     const c = world.createCollider(RAPIER.ColliderDesc.ball(PAW / U).setFriction(0.2).setRestitution(0).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), b);
     return (paw = { b, c });
   };
@@ -202,7 +209,7 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
   function gone(o, r) {
     const t = r.b.translation();
     if (t.z * U < FLOOR - 250 || Math.abs(t.x * U) > 3000 || Math.abs(t.y * U) > 3000) return true;
-    if (!project) return false;
+    if (!project || zoomed()) return false; // (not while the camera is zoomed in on an object: the frame is not the room's)
     const [x, y] = project(tmp.set(t.x * U, t.y * U, t.z * U));
     return x < -300 || x > innerWidth + 300 || y < -300 || y > innerHeight + 300;
   }
@@ -212,7 +219,6 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
     acc += dt;
     let steps = 0;
     while (acc >= STEP && steps++ < 8) {
-      if (pawing && paw) paw.b.setNextKinematicTranslation(pawTo);
       world.step(events);
       acc -= STEP;
       events.drainCollisionEvents((h1, h2, started) => {
@@ -257,7 +263,6 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
     acc = 0;
     requestAnimationFrame(frame);
   }
-  let pawTo = { x: 0, y: 0, z: 0 };
   const wake = (r) => {
     r.b.wakeUp();
     r.shown = true;
@@ -268,7 +273,9 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
     RAPIER,
     world,
     U,
-    solids, // (how many colliders the room has)
+    get solids() {
+      return solids; // (how many colliders the room has)
+    },
     add,
     drop,
     on(name, f) {
@@ -284,7 +291,24 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
     },
     // the room's things measured again (what was put down since): the room's colliders are built again
     rebox() {
-      return build();
+      return (solids = build());
+    },
+    // the thing o put at p (its origin, in scene px), still: to set a place up, as a toy put down
+    place(o, p) {
+      const r = bodies.get(o);
+      if (!r) return false;
+      // (set down upright, as it was made, turned only about z as it is now: a thing that had rolled over is not put down on its back, half in the desk)
+      const rot = r.b.rotation();
+      q.set(rot.x, rot.y, rot.z, rot.w);
+      q.setFromEuler(new THREE.Euler(0, 0, new THREE.Euler().setFromQuaternion(q, "ZYX").z));
+      r.b.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+      tmp.copy(r.off).applyQuaternion(q);
+      r.b.setTranslation(v(p[0] + tmp.x, p[1] + tmp.y, p[2] + tmp.z), true);
+      r.b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      r.b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      wake(r);
+      run();
+      return true;
     },
     // push the thing o: its middle given a velocity in px/s, and a spin in turns/s round each axis; whether it was
     push(o, vel, spin = [0, 0, 0]) {
@@ -311,13 +335,18 @@ export async function physics({ scene, objects, invalidate, reduced, project }) 
       }
       if (reduced()) return;
       const w = pawBody();
-      pawTo = v(...p);
+      const pawTo = v(...p);
       if (!pawing) {
         w.b.setTranslation(pawTo, true);
+        w.b.setLinvel({ x: 0, y: 0, z: 0 }, true);
         pawing = true;
         run();
         return;
       }
+      // (at the speed that takes it there in dt: what it meets is pushed as hard as it moves)
+      const here = w.b.translation(),
+        k = 1 / Math.max(1 / 240, dt);
+      w.b.setLinvel({ x: (pawTo.x - here.x) * k, y: (pawTo.y - here.y) * k, z: (pawTo.z - here.z) * k }, true);
       for (const r of bodies.values()) {
         const t = r.b.translation();
         if (r.b.isSleeping() && Math.hypot(t.x - pawTo.x, t.y - pawTo.y, t.z - pawTo.z) < (PAW + Math.max(r.half.x, r.half.y)) / U) wake(r);

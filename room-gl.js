@@ -25,7 +25,6 @@ import { links } from "./gl/links.js";
 import { createPc } from "./gl/pc.js";
 import { moves } from "./gl/moves.js";
 import { photos } from "./gl/photos.js";
-import { physics } from "./gl/physics.js";
 
 // ---- the room's own numbers (room.js), in px, with y running south ---------------------------------
 const MAT = 4; // the mat's thickness: its top is z = 0, where everything stands
@@ -316,8 +315,7 @@ async function start() {
   };
   const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps });
   linkLayer.moves = mv;
-  // what moves by physics: the odds and ends on the desk, the room's solid things round them (gl/physics.js)
-  const phys = await physics({ scene, objects, invalidate, reduced, project: (p) => linkLayer.project(p) });
+  let phys = null; // (what moves by physics, gl/physics.js: made once the room is up, below)
   // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {
     const s = document.createElement("script");
@@ -350,7 +348,7 @@ async function start() {
     document.head.append(s);
   }
   // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
-  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, phys));
+  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, () => phys));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)
@@ -559,7 +557,7 @@ async function start() {
   // ---- what the checks and the later tickets ask of it ----------------------------------------------
   const api = {
     snaps,
-    physics: phys,
+    physics: null, // (once it is made)
     ready: false,
     drawn: 0,
     scene,
@@ -624,6 +622,12 @@ async function start() {
   paint();
   resize();
   snaps.land(); // (the photo About showed goes to its place)
+  // What moves by physics: the odds and ends on the desk, the room's solid things round them. An extra, made once the room is up: if the engine cannot load, or one of the room's
+  // meshes does not suit it, the room stays as it is.
+  import("./gl/physics.js")
+    .then((m) => m.physics({ scene, objects, invalidate, reduced, project: (p) => linkLayer.project(p), zoomed: () => view.z !== 1 }))
+    .then((p) => (api.physics = phys = p))
+    .catch((e) => console.warn("[room-gl] no physics:", e));
   mv.arrive(); // (coming back from a page: the object posed and the camera in, before the first frame; it goes down when the room is up)
   // The first load of a visit is dark. The dark is the canvas's, with the lights down; over it lies a picture of the room lit, which CSS keeps hidden for
   // the dark's 4 s and then shows (index.html), so that it ends lit on its own even if nothing runs.

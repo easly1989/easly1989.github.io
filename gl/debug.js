@@ -5,7 +5,7 @@
 
 import { LOOKS } from "./weather.js";
 
-export function debugPanel(light, linkLayer, pc, mv, snaps, phys) {
+export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   const box = document.createElement("div");
   box.className = "room-debug";
   box.style.cssText = "position:fixed;left:8px;top:8px;z-index:20;font:12px/1.3 system-ui,sans-serif;color:#eee;background:rgba(20,22,28,.88);border:1px solid #556;border-radius:6px;max-width:300px";
@@ -116,7 +116,8 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, phys) {
     button(rm, "Leave for its page", () => linkLayer.specs.find((s) => s.id === pick.value).el.click());
   }
   // what moves by physics (ticket 13): a ball dropped, a ball rolled at the mug, the odds and ends pushed, the balls taken away
-  if (phys) {
+  if (getPhys) {
+    const live = () => getPhys(); // (made once the room is up)
     const yr = row("Physics");
     const balls = [];
     const ball = (x, y, z, vel) => {
@@ -125,21 +126,21 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, phys) {
       m.position.set(x, y, z);
       m.castShadow = m.receiveShadow = true;
       window.ROOMGL.scene.add(m);
-      phys.add(m, { shape: { ball: 28 }, name: "ball" });
-      phys.push(m, vel);
+      live()?.add(m, { shape: { ball: 28 }, name: "ball" });
+      live()?.push(m, vel);
       balls.push(m);
     };
     button(yr, "Drop a ball", () => ball(-300 + Math.random() * 600, -100 + Math.random() * 200, 280, [0, 0, 0]));
     button(yr, "Roll a ball at the mug", () => ball(-100, -265, 30, [900, 0, 0]));
     button(yr, "Push the odds and ends", () => {
-      for (const [n, o] of Object.entries(window.ROOMGL.objects)) if (n.startsWith("loose-")) phys.push(o, [(Math.random() - 0.5) * 900, (Math.random() - 0.5) * 900, 150], [Math.random(), Math.random(), Math.random()]);
+      for (const [n, o] of Object.entries(window.ROOMGL.objects)) if (n.startsWith("loose-")) live()?.push(o, [(Math.random() - 0.5) * 900, (Math.random() - 0.5) * 900, 150], [Math.random(), Math.random(), Math.random()]);
     });
     button(yr, "Clear the balls", () => {
       for (const m of balls.splice(0)) {
-        phys.drop(m);
+        live()?.drop(m);
         m.removeFromParent();
       }
-      phys.run(); // (a frame, to draw the room without them)
+      live()?.run(); // (a frame, to draw the room without them)
     });
   }
   // the camera's photos (#192): all of them pinned in their places, none, the next one taken without leaving, the one About showed landing again
