@@ -168,11 +168,34 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
       g.fillText(light.track.title, W / 2, 38);
       g.font = '400 13px "Atkinson Hyperlegible", sans-serif';
       g.fillText(light.track.author, W / 2, 58);
-      for (let i = 0; i < 44; i++) {
-        const h = 10 + 28 * Math.abs(Math.sin(i * 0.55) * Math.sin(i * 0.17 + 1));
-        g.fillRect(20 + i * 4.5, 112 - h / 2, 2.5, h);
+      // the wave: two waves tapering to nothing at the ends, swelling with the music's loudness, 220 by 44 under the words
+      g.strokeStyle = "rgba(255,240,214,0.95)";
+      g.lineWidth = 3;
+      g.lineJoin = g.lineCap = "round";
+      g.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const f = i / 80,
+          v = (0.7 * Math.sin(f * Math.PI * 6 + wave.phase) + 0.3 * Math.sin(f * Math.PI * 14 - wave.phase * 1.7)) * Math.sin(f * Math.PI),
+          y = 112 - v * (0.15 + 0.85 * Math.min(1, wave.amp)) * 18;
+        if (i) g.lineTo(20 + f * 220, y);
+        else g.moveTo(20, y);
       }
+      g.stroke();
       projectionMap.needsUpdate = true;
+    };
+    // (measured against the loudest of the last few seconds, so that every track fills it; still, at mid height, under reduced motion or before the music can be read)
+    const wave = { loud: 0.02, amp: 0.5, phase: 0 };
+    lamps.wave = () => {
+      const bins = !reduced() && window.RADIO && window.RADIO.wave();
+      if (bins) {
+        let sq = 0;
+        for (let k = 0; k < bins.length; k++) sq += ((bins[k] - 128) / 128) ** 2;
+        const rms = Math.sqrt(sq / bins.length);
+        wave.loud = Math.max(rms, wave.loud * 0.995, 0.01);
+        wave.amp = wave.amp * 0.6 + (rms / wave.loud) * 0.4;
+        wave.phase += 0.12;
+      }
+      paint();
     };
     paint();
     lamps.repaint = () => {
@@ -338,7 +361,14 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     F = 0;
   const src = (n) => (D && light.sources[n] ? 1 - F : 0);
   const proj = { I: 0, op: 0 };
-  const flickScreen = (now) => (reduced() ? 1 : crt(now) * (0.94 + 0.06 * crt(now * 2.3 + 500)));
+  // (the CRT's slow curve, a quick unsteadiness over it, and now and then, about once in three seconds, a dip of a tenth of a second: noticed, not tiring)
+  let dipUntil = 0;
+  const flickScreen = (now) => {
+    if (reduced()) return 1;
+    if (now > dipUntil && Math.random() < 0.012) dipUntil = now + 70 + Math.random() * 90;
+    return crt(now) * (0.93 + 0.07 * crt(now * 2.3 + 500)) * (0.94 + 0.06 * Math.random()) * (now < dipUntil ? 0.62 : 1);
+  };
+  let projDip = 0;
   function updatePc(now) {
     pc.step(now);
     const on = pc.on;
@@ -355,7 +385,9 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     rocker.rotation.x = on ? -0.14 : 0.14;
   }
   function flickProjector(now) {
-    const f = reduced() ? 1 : 0.94 + 0.06 * crt(now * 1.1 + 300);
+    // (a lamp's: softer than the screen's, a dip now and then)
+    if (!reduced() && now > projDip && Math.random() < 0.006) projDip = now + 100 + Math.random() * 120;
+    const f = reduced() ? 1 : (0.9 + 0.1 * crt(now * 1.1 + 300)) * (0.96 + 0.04 * Math.random()) * (now < projDip ? 0.75 : 1);
     lamps.projector.intensity = proj.I * f;
     lamps.words.material.opacity = proj.op * f;
     lamps.beam.material.opacity = proj.op * f;
@@ -381,6 +413,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc }) {
     }
     if (proj.op > 0 && !reduced()) {
       flickProjector(now);
+      if (window.RADIO && window.RADIO.state().on) lamps.wave(); // (the wave moves with the music)
       busy = 2;
     }
     return busy; // (0 nothing moves, 1 only the clouds and the fog, which want few frames, 2 the rest)

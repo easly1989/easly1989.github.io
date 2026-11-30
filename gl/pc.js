@@ -38,7 +38,7 @@ export function createPc(light) {
   texture.colorSpace = THREE.SRGBColorSpace;
   const crt = () => window.CRT;
   const pc = {
-    state: "off", // off, booting, ready
+    state: light.sources.screen ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1)
     at: 0,
     error: false,
     texture,

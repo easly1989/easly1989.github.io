@@ -70,9 +70,11 @@ async function start() {
   canvas.setAttribute("aria-hidden", "true");
   document.body.prepend(canvas);
   const renderer = makeRenderer(canvas);
+  renderer.shadowMap.autoUpdate = false; // (drawn when something that casts moves: render())
   renderer.setPixelRatio(ratio());
 
-  let dirty = false,
+  let hard = true, // (whether the shadows are drawn again in the next frame)
+    dirty = false,
     pending = false,
     drawn = 0;
   const scene = new THREE.Scene();
@@ -463,13 +465,15 @@ async function start() {
   hooks.before.push(() => {
     if (linkLayer.tick(performance.now())) setTimeout(invalidate, 16); // (what is lifted or swaying)
     const m = lights.tick(performance.now());
-    if (m) setTimeout(invalidate, m > 1 ? 30 : 100); // (some thirty frames a second for rain, the screen's flicker, a strike; ten for drifting clouds)
+    if (m) setTimeout(soft, m > 1 ? 30 : 100); // (some thirty frames a second for rain, the screen's flicker, a strike; ten for drifting clouds)
   });
   hooks.after.push(() => {
     if (linkLayer.dirty) linkLayer.place(); // (the elements over their objects, where they are now)
   });
   function render() {
     for (const f of hooks.before) f();
+    renderer.shadowMap.needsUpdate = hard;
+    hard = false;
     try {
       composer.render();
     } finally {
@@ -488,7 +492,17 @@ async function start() {
     drawn++;
     api.drawn = drawn;
   }
+  // A frame for what only changes light (a flicker, the weather): the shadow maps are not drawn again, which is most of a frame's cost; anything that moves a thing that casts
+  // a shadow asks with invalidate() and has them drawn.
+  function soft() {
+    dirty = true;
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(draw);
+    }
+  }
   function invalidate() {
+    hard = true;
     dirty = true;
     if (!pending) {
       pending = true;
