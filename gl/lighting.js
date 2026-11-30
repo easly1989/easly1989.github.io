@@ -34,7 +34,7 @@ function crt(t) {
   return va + ((vb - va) * (u - a)) / (b - a);
 }
 
-export function lighting({ scene, rig, objects, light, reduced }) {
+export function lighting({ scene, rig, objects, light, reduced, pc }) {
   const { hemi, sun } = rig; // (gl/kit.js addLight)
   scene.updateMatrixWorld(true); // (where things are, for what is lit from them)
   const win = objects.window.userData.outside;
@@ -168,13 +168,40 @@ export function lighting({ scene, rig, objects, light, reduced }) {
       g.fillText(light.track.title, W / 2, 38);
       g.font = '400 13px "Atkinson Hyperlegible", sans-serif';
       g.fillText(light.track.author, W / 2, 58);
-      for (let i = 0; i < 44; i++) {
-        const h = 10 + 28 * Math.abs(Math.sin(i * 0.55) * Math.sin(i * 0.17 + 1));
-        g.fillRect(20 + i * 4.5, 112 - h / 2, 2.5, h);
+      // the wave: two waves tapering to nothing at the ends, swelling with the music's loudness, 220 by 44 under the words
+      g.strokeStyle = "rgba(255,240,214,0.95)";
+      g.lineWidth = 3;
+      g.lineJoin = g.lineCap = "round";
+      g.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const f = i / 80,
+          v = (0.7 * Math.sin(f * Math.PI * 6 + wave.phase) + 0.3 * Math.sin(f * Math.PI * 14 - wave.phase * 1.7)) * Math.sin(f * Math.PI),
+          y = 112 - v * (0.15 + 0.85 * Math.min(1, wave.amp)) * 18;
+        if (i) g.lineTo(20 + f * 220, y);
+        else g.moveTo(20, y);
       }
+      g.stroke();
       projectionMap.needsUpdate = true;
     };
+    // (measured against the loudest of the last few seconds, so that every track fills it; still, at mid height, under reduced motion or before the music can be read)
+    const wave = { loud: 0.02, amp: 0.5, phase: 0 };
+    lamps.wave = () => {
+      const bins = !reduced() && window.RADIO && window.RADIO.wave();
+      if (bins) {
+        let sq = 0;
+        for (let k = 0; k < bins.length; k++) sq += ((bins[k] - 128) / 128) ** 2;
+        const rms = Math.sqrt(sq / bins.length);
+        wave.loud = Math.max(rms, wave.loud * 0.995, 0.01);
+        wave.amp = wave.amp * 0.6 + (rms / wave.loud) * 0.4;
+        wave.phase += 0.12;
+      }
+      paint();
+    };
     paint();
+    lamps.repaint = () => {
+      paint(); // (the radio's track changed: light.track)
+      window.dispatchEvent(new Event("gl-redraw"));
+    };
     document.fonts.ready.then(() => {
       paint();
       window.dispatchEvent(new Event("gl-redraw"));
@@ -230,7 +257,10 @@ export function lighting({ scene, rig, objects, light, reduced }) {
   lamps.flash = neon("camera", [30, -90, 100], "#ffffff");
   // (what only adds light, the halos and the beam and the words, is left out of the ambient occlusion pass, room-gl.js: it would darken the room in their shape)
   for (const o of [lamps.radioHalo, lamps.words, lamps.beam]) o.userData.noAO = true;
-  const tube = objects.pc.userData.glassMaterial;
+  const tube = objects.pc.userData.glassMaterial,
+    screenOff = objects.pc.userData.screenOff,
+    pcLed = objects.pc.userData.led,
+    rocker = objects.pc.userData.rocker;
   const sign = objects.sign.userData.glows,
     nav = objects.nav.userData.glows,
     plate = objects.switch.userData.lightSwitch;
@@ -292,13 +322,16 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     if (plate.isOn() === dark) plate.setOn(!dark); // (the rocker is pressed in while the light is on)
     // the sources, in the dark only, as strong as the CSS room's night gave them (NIGHT: screen 1.8, radio 0.6, projector 3.4) and lost in the daylight that fills it
     const src = (n) => (dark && light.sources[n] ? 1 - fill : 0);
-    lamps.screen.userData.full = Math.PI * G * 1.8 * src("screen");
-    lamps.screen.intensity = lamps.screen.userData.full * (reduced() ? 1 : crt(now));
-    lamps.screenGlow.intensity = Math.PI * 0.55 * 70 ** DECAY * src("screen");
     lamps.radio.intensity = Math.PI * G * 0.2 * src("radio");
     lamps.radioHalo.material.opacity = 0.4 * src("radio");
     radio.userData.dial.emissiveIntensity = 0.65 * src("radio");
-    tube.emissiveIntensity = 0.9 * src("screen");
+    D = dark;
+    F = fill;
+    updatePc(now); // (the screen, its power light, its rocker)
+    // and the radio's red lamp and its needle's backlight, which come on with it
+    const rm = radio.userData;
+    rm.led.emissiveIntensity = light.sources.radio ? 1.6 : 0;
+    rm.needle.emissiveIntensity = 1.4 * src("radio");
     // the projector, by day too (DAY: 1.2), fainter, from the lens where it is now, and only once it is out: the light fades in over the last tenth of the way
     // and out over the first tenth of the way back
     if (radioApi.isOn() !== !!light.sources.radio) radioApi.setOn(light.sources.radio);
@@ -313,13 +346,51 @@ export function lighting({ scene, rig, objects, light, reduced }) {
       light.at.projector = [lens.x + 640, 440 - lens.y, lens.z]; // (where Willy finds it)
     }
     light.there = there; // (Willy reads it each time he asks)
-    lamps.projector.intensity = Math.PI * G * (dark ? 3.4 : 1.2) * (light.sources.projector ? (dark ? 1 - fill : 1) : 0) * there;
-    lamps.words.material.opacity = pj;
-    lamps.beam.material.opacity = pj;
+    proj.I = Math.PI * G * (dark ? 3.4 : 1.2) * (light.sources.projector ? (dark ? 1 - fill : 1) : 0) * there;
+    proj.op = pj;
+    flickProjector(now);
     // the pager's letters, and the camera's flash
     lamps.pager.intensity = Math.PI * 0.12 * 50 ** DECAY * (dark ? 1 : 0);
     lcd.emissiveIntensity = dark ? 2.4 : 0.45;
     lamps.flash.intensity = Math.PI * 2.5 * 250 ** DECAY * light.flashK(now);
+  }
+  // The old computer's screen and the projector are old technology, not LEDs: they flicker, and the light they throw with them (the CRT's curve of room.css, 3.3 s, and a
+  // slower unsteadiness over it; the projector's lamp less). The screen's letters and lines are gl/pc.js's; its power light changes colour (green, yellow for the disk, red for
+  // an error, out when it is off) and flickers as it starts. Steady under reduced motion.
+  let D = false,
+    F = 0;
+  const src = (n) => (D && light.sources[n] ? 1 - F : 0);
+  const proj = { I: 0, op: 0 };
+  // (the CRT's slow curve, a quick unsteadiness over it, and now and then, about once in three seconds, a dip of a tenth of a second: noticed, not tiring)
+  let dipUntil = 0;
+  const flickScreen = (now) => {
+    if (reduced()) return 1;
+    if (now > dipUntil && Math.random() < 0.012) dipUntil = now + 70 + Math.random() * 90;
+    return crt(now) * (0.93 + 0.07 * crt(now * 2.3 + 500)) * (0.94 + 0.06 * Math.random()) * (now < dipUntil ? 0.62 : 1);
+  };
+  let projDip = 0;
+  function updatePc(now) {
+    pc.step(now);
+    const on = pc.on;
+    const want = on ? pc.texture : screenOff;
+    if (tube.map !== want) tube.map = tube.emissiveMap = want;
+    if (on) pc.paint(now);
+    const f = on ? flickScreen(now) : 1;
+    tube.emissiveIntensity = on ? (D ? 0.9 * (1 - F) : 0.45) * f : 0;
+    lamps.screen.intensity = Math.PI * G * 1.8 * src("screen") * f;
+    lamps.screenGlow.intensity = Math.PI * 0.55 * 70 ** DECAY * src("screen") * f;
+    const led = pc.led(now);
+    pcLed.emissive.set(led.color);
+    pcLed.emissiveIntensity = 1.4 * led.k;
+    rocker.rotation.x = on ? -0.14 : 0.14;
+  }
+  function flickProjector(now) {
+    // (a lamp's: softer than the screen's, a dip now and then)
+    if (!reduced() && now > projDip && Math.random() < 0.006) projDip = now + 100 + Math.random() * 120;
+    const f = reduced() ? 1 : (0.9 + 0.1 * crt(now * 1.1 + 300)) * (0.96 + 0.04 * Math.random()) * (now < projDip ? 0.75 : 1);
+    lamps.projector.intensity = proj.I * f;
+    lamps.words.material.opacity = proj.op * f;
+    lamps.beam.material.opacity = proj.op * f;
   }
   // what moves: the strike, the screen's flicker, the flash, what falls in the window; true while anything does
   function tick(now = performance.now()) {
@@ -336,8 +407,13 @@ export function lighting({ scene, rig, objects, light, reduced }) {
     wasFlashing = flashing;
     wasBolt = bolt;
     busy = Math.max(busy, win.tick(now));
-    if (lamps.screen.userData.full > 0 && !reduced()) {
-      lamps.screen.intensity = lamps.screen.userData.full * crt(now);
+    if (pc.on && !reduced()) {
+      updatePc(now); // (the picture, the flicker, the power light)
+      busy = 2;
+    }
+    if (proj.op > 0 && !reduced()) {
+      flickProjector(now);
+      if (window.RADIO && window.RADIO.state().on) lamps.wave(); // (the wave moves with the music)
       busy = 2;
     }
     return busy; // (0 nothing moves, 1 only the clouds and the fog, which want few frames, 2 the rest)

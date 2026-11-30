@@ -130,18 +130,12 @@ export async function radio(renderer) {
     g.fill();
     g.fillStyle = "#8d8169";
     for (let x = 16; x < 196; x += 9) g.fillRect(x, 30, 1, 12);
-    g.fillStyle = "#c0392b";
-    g.fillRect(70, 12, 3, 30);
     g.fillStyle = "#5a4a36";
     g.beginPath();
     g.roundRect(100, 48, 100, 64, 8);
     g.fill();
     g.fillStyle = "#8a7556";
     for (let x = 103; x < 198; x += 7) g.fillRect(x, 50, 4, 60);
-    g.fillStyle = "#4a2a22";
-    g.beginPath();
-    g.arc(18, 66, 4.5, 0, Math.PI * 2);
-    g.fill();
   });
   // the dial is lit from behind by the radio's lamp when it plays: what glows is only the dial's cream (with its ticks darker and its needle red), as an emissive
   // map; its strength is `userData.dial.emissiveIntensity`, which gl/lighting.js sets
@@ -154,8 +148,6 @@ export async function radio(renderer) {
     g.fill();
     g.fillStyle = "#6f6246";
     for (let x = 16; x < 196; x += 9) g.fillRect(x, 30, 1, 12);
-    g.fillStyle = "#ff6a4a";
-    g.fillRect(70, 12, 3, 30);
   });
   const faceMat = new THREE.MeshStandardMaterial({ map: face, emissive: "#ffd9a0", emissiveMap: glowMap, emissiveIntensity: 0, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   group.userData.dial = faceMat;
@@ -164,6 +156,21 @@ export async function radio(renderer) {
   faceMesh.geometry.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
   faceMesh.position.set(-42.2, 0, 60);
   group.add(faceMesh);
+  // the needle, which slides along the dial with the station, and the red lamp that says the radio is on: parts of their own, in front of the face (u runs south from
+  // the dial's north end, 105 at the face's middle; the dial is 33 down from the face's middle)
+  const onFace = (geo) => geo.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
+  const part = (geo, color, emissive) => {
+    const m = mesh(onFace(geo), new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { cast: false });
+    group.add(m);
+    return m;
+  };
+  const needle = part(new THREE.PlaneGeometry(4.5, 32), "#c0392b", "#ff3b20");
+  const NEEDLE = { from: 16, span: 177 }; // (where it stands, from the dial's north end, for the first station and the last)
+  needle.position.set(-42.7, 105 - (NEEDLE.from + 0.4 * NEEDLE.span), 93);
+  const lamp = part(new THREE.CircleGeometry(4.5, 20), "#4a2a22", "#ff2a1a");
+  lamp.position.set(-42.7, 105 - 18, 60 + 60 - 66);
+  group.userData.needle = needle.material;
+  group.userData.led = lamp.material;
   // the two knobs, 34 across and 8 proud, below the dial, each with a notch, turned differently
   const knobMat = new THREE.MeshStandardMaterial({ color: "#3b3027", roughness: 0.5 });
   const notch = new THREE.MeshStandardMaterial({ color: "#e8dcc0", roughness: 0.6 });
@@ -176,6 +183,7 @@ export async function radio(renderer) {
     n.position.set(-4.2, 0, 6);
     k.add(n);
     k.rotation.x = i ? 0.5 : -1.0;
+    k.name = i ? "knob-tune" : "knob-power"; // (the link layer's: gl/links.js)
     k.position.set(-46, 105 - u, 31);
     group.add(k);
   });
@@ -207,10 +215,27 @@ export async function radio(renderer) {
   let t = 0, // 0 in, 1 out
     on = false,
     raf = 0;
+  // How it comes out (the owner picks, with the panel's buttons): the first look (rising and turning together, smooth), a spring (it overshoots and settles), or a turret
+  // (it rises straight up first, then turns to its aim with a little overshoot, and nods once as it stops)
+  const smooth = (k) => k * k * (3 - 2 * k);
+  const back = (k) => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;
+  const clamp = (k) => Math.max(0, Math.min(1, k));
+  let style = "turret";
   const pose = () => {
-    const e = t * t * (3 - 2 * t); // (eased)
-    projector.position.set(0, 65, IN.z + (OUT.z - IN.z) * e);
-    projector.rotation.z = IN.turn + (OUT.turn - IN.turn) * e;
+    let rise = smooth(t),
+      turn = rise,
+      nod = 0;
+    if (style === "spring") {
+      rise = back(t);
+      turn = back(clamp((t - 0.1) / 0.9));
+    } else if (style === "turret") {
+      rise = smooth(clamp(t / 0.5));
+      turn = back(clamp((t - 0.4) / 0.6));
+      nod = t > 0.85 ? Math.sin(((t - 0.85) / 0.15) * Math.PI) * 0.06 : 0;
+    }
+    projector.position.set(0, 65, IN.z + (OUT.z - IN.z) * rise);
+    projector.rotation.z = IN.turn + (OUT.turn - IN.turn) * turn;
+    projector.rotation.x = nod;
     projector.visible = t > 0.001;
     clip.constant = -group.localToWorld(new THREE.Vector3(0, 0, 120)).z; // (the case's top, wherever the radio stands)
     window.dispatchEvent(new Event("gl-redraw"));
@@ -239,6 +264,33 @@ export async function radio(renderer) {
   };
   group.userData.radio = api;
   group.userData.projector = projector;
+  // what turns and slides when the radio is switched on and tuned (the link layer, gl/links.js): the power knob a sixth of a turn, the tuning knob a sixth more at each
+  // press, the needle to its station (0 to 1 along the dial); eased in 0.35 s, at once under reduced motion
+  const rafs = {};
+  const tween = (key, set, from, to) => {
+    cancelAnimationFrame(rafs[key]); // (a new press takes over from the last)
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = reduced() ? 1 : Math.min(1, (now - t0) / 350);
+      set(from + (to - from) * (k * k * (3 - 2 * k)));
+      window.dispatchEvent(new Event("gl-redraw"));
+      if (k < 1) rafs[key] = requestAnimationFrame(step);
+    };
+    rafs[key] = requestAnimationFrame(step);
+  };
+  let tuneTo = null;
+  const power = group.getObjectByName("knob-power"),
+    tune = group.getObjectByName("knob-tune"),
+    off = power.rotation.x;
+  group.userData.controls = {
+    projectorStyle: (name) => (style = name),
+    setPower: (on) => tween("power", (v) => (power.rotation.x = v), power.rotation.x, off + (on ? Math.PI / 3 : 0)),
+    tune: () => {
+      tuneTo = (tuneTo ?? tune.rotation.x) + Math.PI / 3; // (on the sixth-of-a-turn grid however fast it is pressed)
+      tween("tune", (v) => (tune.rotation.x = v), tune.rotation.x, tuneTo);
+    },
+    setStation: (f) => tween("needle", (v) => (needle.position.y = v), needle.position.y, 105 - (NEEDLE.from + f * NEEDLE.span)),
+  };
   // (the clip follows where the radio stands, set again before each of the projector's two meshes is drawn)
   const follow = () => {
     clip.constant = -group.localToWorld(new THREE.Vector3(0, 0, 120)).z;

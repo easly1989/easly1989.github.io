@@ -1,0 +1,143 @@
+// The old computer's state in the scene (issue #160, ticket 11): off, starting up, ready at its prompt; the picture on its screen (a CRT's: green letters, scan lines;
+// at the start the power-on self test of an old DOS or early Unix machine, memory counting up, the floppy read, the system's name, then the prompt, as the CSS room's boot
+// has it, room.js); its power light (green, flickering while it starts, yellow while the disk is read, at random now and then when it is ready, red for an error, out when it
+// is off); and its speaker, which silences every sound of the site, the room's (crt.js) and the radio's. gl/lighting.js draws what it says; the console and the machine that
+// breaks (a broken screen, an error's text) are ticket 14's: `error` is there for them.
+
+import { THREE } from "./kit.js";
+
+const READY = 3300; // ms from the switch to the prompt
+const HEX = ["7C00 EA 05 7C 00 00", "7C05 31 C0 8E D8 8E", "7C0A D0 BC 00 7C FB"];
+const PROMPT = "carlo@bench:~$ ";
+const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+// what is on the screen t ms after the switch
+function bootLines(t) {
+  const out = [];
+  out.push("BENCH BIOS 1.07  (C) 1989");
+  if (t >= 250) out.push("CPU 80286  12 MHZ");
+  if (t >= 450) out.push("MEMORY TEST " + String(t >= 1150 ? 640 : Math.floor(((t - 450) / 700) * 10) * 64).padStart(3, " ") + "K" + (t >= 1150 ? " OK" : ""));
+  if (t >= 1250) out.push("FLOPPY A: 360K OK");
+  if (t >= 1400) out.push("FIXED DISK 0: NONE");
+  if (t >= 1700) out.push("BOOT FROM A:");
+  HEX.forEach((h, i) => t >= 2000 + i * 90 && out.push(h));
+  if (t >= 2600) out.push("BENCH/OS 1.07");
+  if (t >= 3100) out.push("");
+  return out;
+}
+
+export function createPc(light) {
+  const cv = document.createElement("canvas"),
+    K = 2,
+    W = 248 * K,
+    H = 184 * K;
+  cv.width = W;
+  cv.height = H;
+  const g = cv.getContext("2d");
+  const texture = new THREE.CanvasTexture(cv);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const crt = () => window.CRT;
+  const pc = {
+    state: light.sources.screen ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1)
+    at: 0,
+    error: false,
+    texture,
+    nextDisk: 0,
+    diskUntil: 0,
+    key: "",
+    flick: { at: 0, v: 1 },
+    get on() {
+      return pc.state !== "off";
+    },
+    power(on) {
+      if (on === pc.on) return;
+      const now = performance.now();
+      crt()?.clack?.();
+      pc.state = on ? (reduced() ? "ready" : "booting") : "off";
+      pc.at = now;
+      pc.key = "";
+      pc.nextDisk = now + 4000 + Math.random() * 6000;
+      if (on && !reduced()) setTimeout(() => pc.state === "booting" && now === pc.at && crt()?.floppy?.(1.1), 1750); // (it boots from drive A:)
+      light.source("screen", on);
+    },
+    // the state's own changes, at `now`
+    step(now) {
+      if (pc.state === "booting" && now - pc.at >= READY) pc.state = "ready";
+      if (pc.state === "ready" && now >= pc.nextDisk) {
+        pc.diskUntil = now + 60 + Math.random() * 240; // (the disk is read, now and then)
+        pc.nextDisk = now + 3000 + Math.random() * 11000;
+      }
+    },
+    // the power light now: its colour and how lit it is, 0 to 1
+    led(now) {
+      if (!pc.on) return { color: "#3dff6a", k: 0 };
+      if (pc.error) return { color: "#ff3b2a", k: 1 };
+      const t = now - pc.at;
+      if (pc.state === "booting" && !reduced()) {
+        // (flickering as it starts; yellow while the floppy is read, flickering too)
+        if (now - pc.flick.at > 70) pc.flick = { at: now, v: 0.35 + 0.65 * Math.random() };
+        return t > 1700 && t < 2600 ? { color: "#ffd23d", k: pc.flick.v } : { color: "#3dff6a", k: pc.flick.v };
+      }
+      return now < pc.diskUntil && !reduced() ? { color: "#ffd23d", k: 1 } : { color: "#3dff6a", k: 1 };
+    },
+    // the picture, drawn again when it has changed: the lines so far, the cursor blinking at the prompt
+    paint(now) {
+      const t = pc.state === "ready" ? READY + 1 : now - pc.at,
+        lines = bootLines(t);
+      const ready = t >= READY,
+        cursor = reduced() || Math.floor(now / 500) % 2 === 0;
+      const key = lines.join("|") + ready + (ready || t > 0 ? cursor : "");
+      if (key === pc.key) return false;
+      pc.key = key;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      const tube = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, W * 0.62);
+      tube.addColorStop(0, "#18401f");
+      tube.addColorStop(0.7, "#0c2a14");
+      tube.addColorStop(1, "#071a0c");
+      g.fillStyle = tube;
+      g.fillRect(0, 0, W, H);
+      g.font = '500 ' + 11 * K + 'px "IBM Plex Mono", monospace';
+      g.fillStyle = "#9dffb0";
+      g.shadowColor = "rgba(120,255,150,0.7)";
+      g.shadowBlur = 5;
+      const shown = ready ? [...lines, PROMPT] : lines;
+      shown.forEach((l, i) => g.fillText(l, 12 * K, (13 + i * 14) * K));
+      if (cursor) {
+        const x = 12 * K + g.measureText(shown[shown.length - 1] || "").width,
+          y = (13 + (shown.length - 1) * 14) * K;
+        g.fillRect(x + 2, y - 10 * K, 6 * K, 11 * K);
+      }
+      g.shadowBlur = 0;
+      // the scan lines, and the glare on the glass
+      g.fillStyle = "rgba(0,0,0,0.4)";
+      for (let y = 0; y < H; y += 3 * K) g.fillRect(0, y + 1.5 * K, W, 1.5 * K);
+      const glare = g.createRadialGradient(70 * K, 33 * K, 0, 70 * K, 33 * K, 90 * K);
+      glare.addColorStop(0, "rgba(255,255,255,0.1)");
+      glare.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = glare;
+      g.fillRect(0, 0, W, H);
+      texture.needsUpdate = true;
+      return true;
+    },
+    // the speaker: every sound of the site, the room's and the radio's, on or off
+    soundOn: () => !(window.CRT && window.CRT.muted()),
+    toggleSound() {
+      const c = crt();
+      if (!c) return;
+      const mute = !c.muted();
+      c.mute(mute);
+      window.RADIO?.mute?.(mute);
+      if (!mute) setTimeout(c.clack, 120); // (once its volume has come up)
+    },
+  };
+  // (the light's screen source can be set by others, the debug panel: the computer follows it)
+  light.onChange(() => {
+    const on = !!light.sources.screen;
+    if (on !== pc.on) {
+      pc.state = on ? "ready" : "off";
+      pc.key = "";
+    }
+  });
+  document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's mono once it is there)
+  return pc;
+}

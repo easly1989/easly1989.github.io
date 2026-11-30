@@ -1,0 +1,476 @@
+// The link layer of the scene (issue #160, ticket 11): every link and control of the CSS room has a real, invisible element here, focusable, with the name,
+// the role and the order it has there, placed over where its object is drawn (from the object's own bounds, each frame it changes); what is under the pointer
+// is what is picked in the scene itself (not an element), so a thing in front of another hides it as it does for the eye. Pointing at an object, or focusing it
+// with the keyboard, lifts it, and shows a paper tag with its name; focused with the keyboard, it has a yellow outline along its shape, drawn in the scene
+// (OutlinePass). The names, addresses and tags are read from the bench's own markup (index.html, `.mat`), the one place they are written.
+//
+// What a click does here: a link goes to its page (the object's move into the page is ticket 12), the switch puts the light on or off, the neon name strikes
+// all the neon and changes colour, a word of the menu strikes alone and then goes, the radio plays (radio.js) and tunes, the projector's lens is capped or
+// uncapped. What is not in the scene yet (the photos, the toys, the computer's controls, the contact sheet, the weather link) comes with its ticket.
+
+import { THREE } from "./kit.js";
+
+const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const LIFT = 18; // px an object rises when pointed at (the CSS room's --lift)
+const TR = "opacity .2s,translate .25s cubic-bezier(.2,.8,.2,1)";
+const TAG = "position:fixed;left:0;top:0;z-index:12;pointer-events:none;opacity:0;translate:0 6px;rotate:-2deg;transition:" + TR + ";" +
+  "background:var(--paper,#fbfbf6);color:var(--paper-ink,#1d211f);border-radius:3px 3px 3px 12px;padding:6px 12px 7px;box-shadow:0 6px 14px rgba(0,0,0,.35);" +
+  "font:700 1.05rem/1.2 'Bricolage Grotesque',sans-serif;white-space:nowrap";
+
+export function links({ scene, cam, canvas, objects, light, outline, invalidate, pc }) {
+  const bench = document.querySelector(".mat");
+  const layer = document.createElement("div");
+  layer.className = "room-links";
+  layer.style.cssText = "position:fixed;inset:0;z-index:10;pointer-events:none";
+  const tags = document.createElement("div");
+  tags.setAttribute("aria-hidden", "true");
+  tags.style.cssText = "position:fixed;inset:0;z-index:12;pointer-events:none";
+  document.body.append(layer, tags);
+
+  // ---- what each says, from the bench's markup
+  const said = (el) => {
+    const l = el && el.querySelector(".label");
+    const first = l && [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    return { name: first ? first.textContent.trim() : "", small: (l && l.querySelector("small") && l.querySelector("small").textContent.trim()) || "" };
+  };
+  const plainHome = () => {
+    try {
+      localStorage.setItem("site:room", "0");
+      sessionStorage.removeItem("room");
+    } catch (e) {}
+  };
+
+  // ---- the boxes: the screen rectangle of what is drawn of an object (its own meshes, not the glows that only add light)
+  const box = new THREE.Box3(),
+    corner = new THREE.Vector3();
+  const meshes = (obj) => {
+    const out = [];
+    obj.traverse((o) => {
+      if (o.isMesh && o.visible && !o.userData.noAO && !o.userData.proxy) out.push(o);
+    });
+    return out;
+  };
+  const screenOf = (b) => {
+    let x0 = 1e9,
+      y0 = 1e9,
+      x1 = -1e9,
+      y1 = -1e9;
+    for (const x of [b.min.x, b.max.x])
+      for (const y of [b.min.y, b.max.y])
+        for (const z of [b.min.z, b.max.z]) {
+          corner.set(x, y, z).project(cam);
+          const px = ((corner.x + 1) / 2) * innerWidth,
+            py = ((1 - corner.y) / 2) * innerHeight;
+          x0 = Math.min(x0, px);
+          x1 = Math.max(x1, px);
+          y0 = Math.min(y0, py);
+          y1 = Math.max(y1, py);
+        }
+    return [x0, y0, x1, y1];
+  };
+  const rectOf = (obj) => {
+    obj.updateWorldMatrix(true, true);
+    box.makeEmpty();
+    for (const m of meshes(obj)) box.expandByObject(m);
+    return screenOf(box);
+  };
+  const rectAt = (obj, [ax, ay, az], [bx, by, bz]) => {
+    obj.updateWorldMatrix(true, false);
+    box.makeEmpty();
+    box.expandByPoint(obj.localToWorld(V(ax, ay, az)));
+    box.expandByPoint(obj.localToWorld(V(bx, by, bz)));
+    return screenOf(box);
+  };
+
+  // ---- the elements, in the order of the CSS room's Tab
+  const specs = [];
+  const add = (s) => {
+    specs.push(s);
+    return s;
+  };
+  const radioOf = objects.shelf.getObjectByName("radio");
+  const knob = (n) => radioOf.getObjectByName(n);
+  // the plain home first, as the CSS room's skip link
+  add({ id: "skip", kind: "a", href: "index.html", name: "Plain version of this site", rect: () => [0, 0, 1, 1], before: plainHome });
+  // the menu: its four words, a link each, which strike alone and then go (under reduced motion at once)
+  const words = objects.nav.userData.glows.words;
+  [...bench.querySelectorAll("header.bar a")].forEach((a, i) => {
+    add({
+      id: "nav-" + a.textContent.trim().toLowerCase(),
+      kind: "a",
+      href: a.getAttribute("href"),
+      name: a.textContent.trim(),
+      current: a.getAttribute("aria-current"),
+      rel: a.getAttribute("rel"),
+      object: objects.nav,
+      focusOn: () => [objects.nav.userData.glows.tubes[i]],
+      rect: () => rectAt(objects.nav, [-350 + words[i][0] - 6, -30, 0], [-350 + words[i][0] + words[i][1] + 6, 22, 14]),
+      word: i + 1,
+    });
+  });
+  add({
+    id: "tie",
+    kind: "a",
+    href: "index.html",
+    name: "Plain version of this site: the professional home",
+    object: objects.tie,
+    tag: { name: "Plain version", small: "" },
+    rect: () => rectOf(objects.tie),
+    before: plainHome,
+    wait: 650,
+    sway: true,
+  });
+  const thing = (cls, object, opts = {}) => {
+    const el = bench.querySelector(".thing." + cls);
+    if (!el || !object) return null;
+    const t = said(el);
+    return add({
+      id: cls,
+      kind: el.tagName === "A" ? "a" : "button",
+      href: el.getAttribute("href"),
+      name: el.getAttribute("aria-label") || t.name,
+      object,
+      tag: t,
+      rect: () => rectOf(object),
+      ...opts,
+    });
+  };
+  thing("bin", objects.bin, { rock: true });
+  add({
+    id: "neon",
+    kind: "button",
+    name: "Change the neon's colour",
+    object: objects.sign,
+    focusOn: () => objects.sign.userData.glows.tubes,
+    rect: () => rectOf(objects.sign),
+    run: () => light.strike(true),
+  });
+  thing("cards", objects.cards, { lift: V(-12, 0, 0) });
+  add({
+    id: "radio-power",
+    kind: "button",
+    name: "Radio",
+    object: knob("knob-power"),
+    pressed: () => !!light.sources.radio,
+    rect: () => rectOf(knob("knob-power")),
+    run: () => (window.RADIO ? window.RADIO.power(!window.RADIO.state().on) : light.source("radio", !light.sources.radio)),
+  });
+  add({
+    id: "radio-tune",
+    kind: "button",
+    name: "Next station",
+    object: knob("knob-tune"),
+    rect: () => rectOf(knob("knob-tune")),
+    run: () => {
+      radioOf.userData.controls.tune();
+      if (window.RADIO) window.RADIO.next();
+    },
+  });
+  add({
+    id: "projector",
+    kind: "button",
+    name: "Projector",
+    object: radioOf.userData.projector,
+    pressed: () => !!light.sources.projector,
+    rect: () => rectAt(radioOf, [-30, 40, 120], [30, 100, 170]),
+    run: () => light.source("projector", !light.sources.projector),
+  });
+  add({
+    id: "switch",
+    kind: "button",
+    name: "Room light",
+    object: objects.switch,
+    pressed: () => light.on && !light.dawn,
+    rect: () => rectOf(objects.switch),
+    run: () => light.set(!light.on),
+  });
+  // the camera: its flash goes off, and the page after a moment (the print comes out in the CSS room: with the photos, a later ticket)
+  thing("camera", objects.camera, { lift: V(0, 0, LIFT), before: () => !reduced() && light.flash(), wait: 500 });
+  thing("ledger", objects.ledger, { lift: V(0, 0, LIFT) });
+  thing("jar", objects.jar, { lift: V(0, 0, LIFT) });
+  thing("agenda", objects.agenda, { lift: V(0, 0, LIFT) });
+  thing("pager", objects.pager, { lift: V(0, 0, LIFT) });
+  thing("mug", objects.mug, { lift: V(0, 0, LIFT) });
+  thing("envelope", objects.post, {});
+  // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
+  add({
+    id: "speaker",
+    kind: "button",
+    name: "Sound effects",
+    object: objects.pc.getObjectByName("speaker"),
+    pressed: () => pc.soundOn(),
+    rect: () => rectOf(objects.pc.getObjectByName("speaker")),
+    run: () => pc.toggleSound(),
+  });
+  // the old computer's power switch, the rocker at the foot of its case (its keyboard's and speaker's controls are ticket 14's)
+  add({
+    id: "pc-power",
+    kind: "button",
+    name: "Old computer's power switch",
+    object: objects.pc.getObjectByName("power-switch"), // (the switch and its hit area: not the case, the screen, the keyboard)
+    focusOn: () => [objects.pc.userData.rocker],
+    pressed: () => pc.on,
+    rect: () => rectOf(objects.pc.userData.rocker),
+    run: () => pc.power(!pc.on),
+  });
+
+  // ---- the elements themselves: invisible, real, in that order
+  let navEl = null;
+  for (const s of specs) {
+    const el = document.createElement(s.kind);
+    el.className = "room-link";
+    el.style.cssText = "position:fixed;margin:0;padding:0;border:0;background:none;opacity:0;pointer-events:none;overflow:hidden;font:inherit";
+    el.setAttribute("aria-label", s.name);
+    if (s.kind === "a") {
+      el.href = s.href;
+      if (s.rel) el.rel = s.rel;
+      if (s.current) el.setAttribute("aria-current", s.current);
+    } else {
+      el.type = "button";
+      if (s.pressed) el.setAttribute("aria-pressed", String(!!s.pressed()));
+    }
+    el.addEventListener("click", (e) => {
+      if (s.before) s.before();
+      if (s.run) {
+        e.preventDefault();
+        s.run();
+        sync(); // (what a click changes that the light does not tell: the sound)
+        return;
+      }
+      // (a plain click: the neon strikes and the tie swings for a moment first, unless motion is reduced or the click means a new tab)
+      if (s.kind === "a" && (s.word || s.wait) && !reduced() && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+        e.preventDefault();
+        if (s.word) light.strike(false, s.word);
+        setTimeout(() => (location.href = s.href), s.wait || 500);
+      }
+    });
+    el.addEventListener("focus", () => {
+      s.focused = true;
+      s.keyboard = el.matches(":focus-visible");
+      show(s);
+    });
+    el.addEventListener("blur", () => {
+      s.focused = false;
+      s.keyboard = false;
+      show(s);
+    });
+    s.el = el;
+    if (s.id === "skip") {
+      // (the keyboard's first stop: unseen until it has the focus, as the CSS room's)
+      el.textContent = s.name;
+      const hide = el.style.cssText;
+      el.addEventListener("focus", () => (el.style.cssText = "position:fixed;left:12px;top:12px;z-index:30;padding:10px 16px;background:var(--paper,#fbfbf6);color:var(--paper-ink,#1d211f);font:700 1rem sans-serif;border-radius:6px;outline:3px solid var(--focus,#ffd84a);outline-offset:3px;box-shadow:0 0 0 3px #1d211f,0 0 0 9px #1d211f"));
+      el.addEventListener("blur", () => (el.style.cssText = hide));
+    }
+    if (s.id.startsWith("nav-")) {
+      if (!navEl) {
+        navEl = document.createElement("nav"); // (the menu is a landmark, as the CSS room's nav.plexi)
+        navEl.setAttribute("aria-label", "Site");
+        layer.append(navEl);
+      }
+      navEl.append(el);
+    } else layer.append(el);
+    if (s.tag && (s.tag.name || s.tag.small)) {
+      const t = document.createElement("span");
+      t.style.cssText = TAG;
+      const b = document.createElement("b");
+      b.textContent = s.tag.name;
+      t.append(b);
+      if (s.tag.small) {
+        const sm = document.createElement("small");
+        sm.textContent = s.tag.small;
+        sm.style.cssText = "display:block;font:400 .9rem/1.3 'Atkinson Hyperlegible',sans-serif;color:var(--paper-ink-2,#555b57)";
+        t.append(sm);
+      }
+      tags.append(t);
+      s.tagEl = t;
+    }
+    if (s.object) {
+      s.base = s.object.position.clone();
+      s.rot = s.object.rotation.clone();
+    }
+    s.k = 0;
+  }
+
+  // ---- placing: each element over its object's box, the tags above them
+  let dirty = true;
+  function place() {
+    for (const s of specs) {
+      if (s.id === "skip") continue; // (it shows itself where it likes, while it has the focus)
+      const [x0, y0, x1, y1] = s.rect();
+      const w = Math.max(4, x1 - x0),
+        h = Math.max(4, y1 - y0);
+      Object.assign(s.el.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" });
+      s.box = [x0, y0, w, h];
+      if (s.tagEl) {
+        let y = y0 + h * 0.3 - 86;
+        if (y < 8) y = y1 + 10; // (above, and below where there is no room)
+        s.tagEl.style.left = x0 + w * 0.5 - 18 + "px";
+        s.tagEl.style.top = y + "px";
+      }
+    }
+    dirty = false;
+  }
+
+  // ---- what is shown: pointed at or focused, the object rises and its tag appears; with the keyboard, its outline too
+  let hovered = null,
+    outlined = null;
+  const showing = (s) => s === hovered || s.focused;
+  function show(s) {
+    if (s.tagEl) {
+      s.tagEl.style.opacity = showing(s) ? "1" : "0";
+      s.tagEl.style.translate = showing(s) ? "0 0" : "0 6px";
+      s.tagEl.style.transition = reduced() ? "none" : TR; // (asked each time)
+    }
+    if (showing(s) && s.sway && !reduced()) s.swayAt = performance.now();
+    if (showing(s) && s.rock && !reduced()) s.swayAt = performance.now();
+    const key = specs.find((x) => x.focused && x.keyboard);
+    if (key !== outlined) {
+      outlined = key || null;
+      const list = outlined ? (outlined.focusOn ? outlined.focusOn() : [outlined.object]) : [];
+      outline.selectedObjects = list.flatMap((o) => (o ? meshes(o) : []));
+      outline.enabled = outline.selectedObjects.length > 0;
+    }
+    invalidate();
+  }
+  for (const s of specs) if (s.el && s.kind === "button" && s.pressed) s.el.setAttribute("aria-pressed", String(!!s.pressed()));
+  const sync = () => {
+    for (const s of specs) if (s.pressed) s.el.setAttribute("aria-pressed", String(!!s.pressed()));
+  };
+  light.onChange(sync);
+
+  // ---- the lift and the sway, eased; true while anything is moving
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    let busy = false;
+    for (const s of specs) {
+      if (!s.object || !s.base) continue;
+      const target = showing(s) ? 1 : 0;
+      if (reduced()) s.k = target;
+      else s.k += (target - s.k) * (1 - Math.exp(-dt / 0.1));
+      if (Math.abs(target - s.k) < 0.002) s.k = target;
+      else busy = true;
+      if (s.lift) s.object.position.copy(s.base).addScaledVector(s.lift, s.k);
+      if (s.swayAt) {
+        const u = (now - s.swayAt) / 1400;
+        if (u >= 1 || reduced()) {
+          s.swayAt = 0;
+          s.object.rotation.copy(s.rot);
+        } else {
+          s.object.rotation.z = s.rot.z + 0.09 * Math.exp(-3.2 * u) * Math.sin(u * 14);
+          busy = true;
+        }
+      }
+    }
+    if (busy || dirty) dirty = true;
+    return busy;
+  }
+
+  // ---- the pointer: what is under it, as the scene has it
+  const ray = new THREE.Raycaster(),
+    ndc = new THREE.Vector2(),
+    pickable = Object.values(objects);
+  function pick(e) {
+    ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+    ray.setFromCamera(ndc, cam);
+    const hit = ray.intersectObjects(pickable, true).find((h) => shown(h.object) && !h.object.userData.noAO);
+    if (!hit) return null;
+    const mine = specs.filter((s) => s.object && s.object.getObjectById(hit.object.id));
+    if (!mine.length) return null;
+    // (the menu's words are one board: the word is the one the point is over)
+    if (mine[0].object === objects.nav) {
+      const x = objects.nav.worldToLocal(hit.point.clone()).x + 350;
+      return mine.find((s) => s.word && x > words[s.word - 1][0] - 12 && x < words[s.word - 1][0] + words[s.word - 1][1] + 12) || null;
+    }
+    return mine[0];
+  }
+  const shown = (o) => {
+    for (let a = o; a; a = a.parent) if (!a.visible) return false;
+    return true;
+  };
+  let frame = 0,
+    ev = null;
+  canvas.addEventListener("pointermove", (e) => {
+    ev = e;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const s = ev && pick(ev);
+      if (s === hovered) return;
+      const was = hovered;
+      hovered = s;
+      canvas.style.cursor = s ? "pointer" : "";
+      if (was) show(was);
+      if (s) show(s);
+    });
+  });
+  canvas.addEventListener("pointerleave", () => {
+    ev = null; // (a move waiting for its frame is not to bring the highlight back)
+    cancelAnimationFrame(frame);
+    frame = 0;
+    const was = hovered;
+    hovered = null;
+    canvas.style.cursor = "";
+    if (was) show(was);
+  });
+  let down = null;
+  canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+  canvas.addEventListener("pointerup", (e) => {
+    // (a click: the main button, let go where it was pressed)
+    if (e.button !== 0 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const s = pick(e);
+    if (!s) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      if (s.kind === "a") window.open(s.href, "_blank", "noopener");
+      return;
+    }
+    s.el.click(); // (the element's own click: what a keyboard's Enter does)
+  });
+  addEventListener("resize", () => (dirty = true));
+
+  return {
+    specs,
+    sync,
+    place,
+    tick,
+    get dirty() {
+      return dirty;
+    },
+    // for the debug panel and the checks
+    setHover(id) {
+      const was = hovered;
+      hovered = specs.find((s) => s.id === id) || null;
+      if (was) show(was);
+      if (hovered) show(hovered);
+    },
+    focus: (id) => specs.find((s) => s.id === id)?.el.focus(),
+    // the keyboard's ring and tag on one element without the keyboard (the debug panel's), or on none
+    ring(id) {
+      for (const s of specs) {
+        if (s.forced) {
+          s.forced = s.focused = s.keyboard = false;
+          show(s);
+        }
+      }
+      const s = specs.find((x) => x.id === id);
+      if (s) {
+        s.forced = s.focused = s.keyboard = true;
+        show(s);
+      }
+    },
+    boxes(on) {
+      for (const s of specs) {
+        s.el.style.opacity = on ? "0.7" : "0";
+        s.el.style.outline = on ? "1px dashed #0ff" : "";
+        s.el.style.background = on ? "rgba(0,255,255,.12)" : "none";
+      }
+    },
+    mark: dirtyNow,
+  };
+  function dirtyNow() {
+    dirty = true;
+  }
+}

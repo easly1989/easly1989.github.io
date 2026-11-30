@@ -35,7 +35,11 @@
   var base = 0,
     baseAt = 0,
     seeking = false;
-  var listeners = [];
+  var listeners = [],
+    muted = false;
+  try {
+    muted = localStorage.getItem("pc:mute") === "1"; // (the site's mute, which the computer's speaker keeps: crt.js)
+  } catch (e) {}
   function changed() {
     listeners.forEach(function (fn) {
       fn(state);
@@ -48,6 +52,7 @@
     audio.preload = "none";
     audio.loop = true;
     audio.volume = VOLUME;
+    audio.muted = muted;
     audio.src = "assets/radio/" + TRACKS[state.station].file + ".mp3";
     base = at;
     baseAt = Date.now();
@@ -113,6 +118,7 @@
   // silence it, so until then it plays on its own and there is no wave to show.
   var actx = null,
     analyser = null,
+    gain = null,
     wired = null,
     source = null,
     bins = null;
@@ -124,7 +130,10 @@
       actx = new Ctx();
       analyser = actx.createAnalyser();
       analyser.fftSize = 512;
-      analyser.connect(actx.destination);
+      gain = actx.createGain(); // (a track routed through the analyser is silenced here: an element's muted may not reach it)
+      gain.gain.value = muted ? 0 : 1;
+      analyser.connect(gain);
+      gain.connect(actx.destination);
       bins = new Uint8Array(analyser.fftSize);
       var wake = function () {
         if (actx.state === "suspended") actx.resume();
@@ -161,6 +170,12 @@
     changed();
   }
   window.RADIO = {
+    // silenced, still playing, so that it is where it was when the sound comes back (the scene's speaker, gl/pc.js)
+    mute: function (yes) {
+      muted = !!yes;
+      if (audio) audio.muted = muted;
+      if (gain) gain.gain.value = muted ? 0 : 1;
+    },
     stations: TRACKS.length,
     // what is on air: its title and author
     track: function () {

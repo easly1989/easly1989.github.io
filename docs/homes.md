@@ -102,6 +102,34 @@ night, the sources, the strike, the flash, the first load's dark again), in the 
 browsers set `room-debug` to 0 (cdp.py), which keeps it away. Not yet in the scene: the screen's own picture, a click
 on the switch (the link layer, #171); the CSS room's copy of the weather goes with it (#175).
 
+The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button as in the CSS room, with its name,
+role and place in the Tab order (skip link, the four words of the menu, the tie, the bin, the neon name, the cards, the
+radio's power, tuning and projector, the light's switch, the camera, the ledger, the jar, the agenda, the pager, the mug,
+the envelope), each placed over its object's projected bounds. Their names, addresses and tags are read from the bench's
+own markup (`.mat`, index.html), the one place they are written. What is under the pointer is picked in the scene (a
+raycast, so what stands in front hides what is behind): the object rises 18 px, eased (at once under reduced motion), and
+its paper tag shows; the keyboard's focus does the same and adds a yellow outline along the object's shape (an
+`OutlinePass`, off while nothing has the focus). A click does what the CSS room's does without its move into the page
+(that is #172): a link goes to its page (the menu's words strike alone first, the tie swings a moment, unless motion is
+reduced), the switch toggles the light, the neon name strikes all the neon, the tuning knob turns and tunes (`radio.js`
+is loaded in the scene: its power drives the lamp and the projector, and its track is what the projector throws). Not
+yet in the scene: the photos, the toys, the computer's controls, the contact sheet, the weather link, Willy's own button
+(their tickets). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
+boxes; it goes with the other panels at #175.
+
+The old computer (`gl/pc.js`) is off, starting up or ready: its power switch (the rocker at the foot of the case) starts it; the
+screen is a CRT's, green letters under scan lines, and at the start shows the self test of an old DOS or early Unix machine
+(the BIOS line, the memory counting up, the floppy read, the system's name) and then the prompt, with its cursor blinking; the
+screen and the light it throws flicker as a CRT's does (a slow curve, a quick unsteadiness, a dip now and then), and the
+projector's lamp more softly. Its power light is green, flickers as it starts, turns yellow for the disk (while it boots, and
+at random when it is ready), red for an error (`pc.error`: the broken machine is #174's), and is out when it is off. Its speaker
+is a button that silences every sound of the site, `crt.js`'s and the radio's (`RADIO.mute`). The radio's power knob turns,
+its red lamp lights and its needle slides along the dial to the station; the projector comes out in one of three ways (the
+panel picks: `gl/shelf.js`, `projectorStyle`), and its wave swells with the music as the CSS room's does. The camera's click
+sets off its flash and goes to its page after half a second (the photos are #172's or later). The shadow maps are drawn
+again only when something that casts moves (`invalidate()` in room-gl.js; `soft()` is a frame for light alone), which is most
+of a frame's cost: with the computer and the radio on, the scene went from 1 frame a second to about 20.
+
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
 first frame (`#room-ready` holds it), and framed to the window: it scales until every link and
 button in it fits with a margin. A new link in the room must sit inside that box, or the room

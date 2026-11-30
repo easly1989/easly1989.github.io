@@ -5,7 +5,7 @@
 
 import { LOOKS } from "./weather.js";
 
-export function debugPanel(light) {
+export function debugPanel(light, linkLayer, pc) {
   const box = document.createElement("div");
   box.className = "room-debug";
   box.style.cssText = "position:fixed;left:8px;top:8px;z-index:20;font:12px/1.3 system-ui,sans-serif;color:#eee;background:rgba(20,22,28,.88);border:1px solid #556;border-radius:6px;max-width:300px";
@@ -96,6 +96,39 @@ export function debugPanel(light) {
   for (const [i, w] of ["Projects", "About", "Donate", "GitHub"].entries()) button(r5, "Strike " + w, () => light.strike(false, i + 1));
   button(r5, "Camera flash", () => light.flash());
   button(r5, "Lightning", () => light.thunder());
+  // the old computer: its switch, its power light's error colour, a read of its disk; its speaker is the site's sound
+  if (pc) {
+    const rc = row("Old computer");
+    button(rc, "Power", () => pc.power(!pc.on), () => pc.on);
+    button(rc, "Red light (error)", () => (pc.error = !pc.error), () => pc.error);
+    button(rc, "Disk read", () => (pc.diskUntil = performance.now() + 600));
+    button(rc, "Speaker (all sound)", () => pc.toggleSound(), () => pc.soundOn());
+  }
+  // how the radio's projector comes out of it: the three ways, each played again from the radio off
+  const rp = row("Projector's way out");
+  for (const [label, name] of [["First look", "now"], ["Spring", "spring"], ["Turret", "turret"]])
+    button(rp, label, () => {
+      ROOMGL.objects.shelf.getObjectByName("radio").userData.controls.projectorStyle(name);
+      light.source("radio", false);
+      setTimeout(() => light.source("radio", true), 1400);
+    });
+  // the link layer: its elements in the Tab order, one to point at or to give the keyboard's ring, and the boxes they sit in
+  if (linkLayer) {
+    const r6 = row("Links (Tab order)");
+    const pick = document.createElement("select");
+    pick.style.cssText = "max-width:100%;margin:2px 0;font:inherit";
+    for (const s of linkLayer.specs) pick.append(new Option(`${s.name}  [${s.kind}]`, s.id));
+    r6.append(pick);
+    const r7 = row("Try it on the one above");
+    button(r7, "Point at it", () => linkLayer.setHover(pick.value));
+    button(r7, "Keyboard ring", () => linkLayer.ring(pick.value));
+    button(r7, "Clear", () => {
+      linkLayer.setHover(null);
+      linkLayer.ring(null);
+    });
+    let on = false;
+    button(r7, "Show the boxes", () => linkLayer.boxes((on = !on)), () => on);
+  }
   // (it hears of every change, so that what a click does elsewhere shows here too)
   function sync() {
     for (const [b, on] of btns) b.setAttribute("aria-pressed", String(!!on()));
