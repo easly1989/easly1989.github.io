@@ -20,6 +20,9 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
+import { links } from "./gl/links.js";
+import { createPc } from "./gl/pc.js";
 
 // ---- the room's own numbers (room.js), in px, with y running south ---------------------------------
 const MAT = 4; // the mat's thickness: its top is z = 0, where everything stands
@@ -274,30 +277,44 @@ async function start() {
     // the odds and ends, a few of the seven on each visit, put where they go into nothing (all seven with ?odds)
     await scatter(objects, scene, renderer);
   }
-  lights = lighting({ scene, rig, objects, light, reduced });
-  // A click on a neon strikes it: the name's changes its colour and strikes all the neon, a word of the navigation strikes alone (its link, #171, comes with the
-  // link layer). What is under the pointer is what the scene's own picking says.
+  const pc = createPc(light);
+  lights = lighting({ scene, rig, objects, light, reduced, pc });
+  // The link layer (gl/links.js): the real, invisible elements over the objects, what is under the pointer, the lift, the tags, and the outline a focus draws along an
+  // object's shape (a pass of its own, off while nothing has the keyboard's focus).
+  const outline = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, cam);
+  Object.assign(outline, { edgeStrength: 6, edgeGlow: 0, edgeThickness: 2, enabled: false });
+  outline.visibleEdgeColor.set("#ffd84a");
+  outline.hiddenEdgeColor.set("#ffd84a");
+  const linkLayer = links({ scene, cam, canvas, objects, light, outline, invalidate, pc });
+  // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {
-    const ray = new THREE.Raycaster(),
-      ndc = new THREE.Vector2();
-    let down = null;
-    canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
-    canvas.addEventListener("pointerup", (e) => {
-      // (a click: the main button, let go where it was pressed; and the first thing under it that is there, not a glow or a beam: what stands in front of a neon hides it)
-      if (e.button !== 0 || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-      ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
-      ray.setFromCamera(ndc, cam);
-      const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.visible && !h.object.userData.noAO);
-      if (!hit) return;
-      if (objects.sign.getObjectById(hit.object.id)) return light.strike(true);
-      if (!objects.nav.getObjectById(hit.object.id)) return;
-      const x = objects.nav.worldToLocal(hit.point.clone()).x + 350; // (px from the board's left)
-      const i = objects.nav.userData.glows.words.findIndex(([from, w]) => x > from - 12 && x < from + w + 12);
-      if (i >= 0) light.strike(false, i + 1);
-    });
+    const s = document.createElement("script");
+    s.src = "crt.js";
+    s.onload = () => window.RADIO && window.RADIO.mute(window.CRT.muted());
+    document.head.append(s);
+  }
+  // the radio's own code, for what it plays: its power and tuning are the radio's, and the lamp and the projector follow them
+  {
+    const s = document.createElement("script");
+    s.src = "radio.js";
+    s.onload = () => {
+      const sync = () => {
+        if (!/[?&]radio=/.test(location.search)) light.source("radio", window.RADIO.state().on); // (the address forces it for a check)
+        const t = window.RADIO.track();
+        light.track = { title: t.title, author: t.author };
+        lights.lamps.repaint();
+        const c = objects.shelf.getObjectByName("radio").userData.controls; // (its knob and its needle follow it)
+        c.setPower(window.RADIO.state().on);
+        c.setStation(window.RADIO.stations > 1 ? window.RADIO.state().station / (window.RADIO.stations - 1) : 0.5);
+      };
+      window.RADIO.onChange(sync);
+      if (window.CRT) window.RADIO.mute(window.CRT.muted());
+      sync();
+    };
+    document.head.append(s);
   }
   // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
-  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light));
+  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)
@@ -427,6 +444,7 @@ async function start() {
       console.warn("[room-gl] no ambient occlusion", e);
     }
   }
+  composer.addPass(outline);
   composer.addPass(new OutputPass());
 
   function resize() {
@@ -443,8 +461,12 @@ async function start() {
   const hooks = { before: [], after: [] };
   // (what moves in the light, the neon's strike, the screen's flicker, rain: a frame after a frame while it does)
   hooks.before.push(() => {
+    if (linkLayer.tick(performance.now())) setTimeout(invalidate, 16); // (what is lifted or swaying)
     const m = lights.tick(performance.now());
     if (m) setTimeout(invalidate, m > 1 ? 30 : 100); // (some thirty frames a second for rain, the screen's flicker, a strike; ten for drifting clouds)
+  });
+  hooks.after.push(() => {
+    if (linkLayer.dirty) linkLayer.place(); // (the elements over their objects, where they are now)
   });
   function render() {
     for (const f of hooks.before) f();
@@ -484,6 +506,8 @@ async function start() {
     objects,
     // the room's light: whether it is on, the weather, the sources (gl/light.js); what draws it (gl/lighting.js)
     light,
+    // the link layer (gl/links.js)
+    links: linkLayer,
     get lights() {
       return lights;
     },

@@ -76,6 +76,12 @@ of motion that forgets it measures a room in which Willy only sleeps.
   and the screen's light lies on the desk; the poster's words read no worse than in the room lit by day, with the
   light on in both schemes and with it off by day, in every weather (the 4.5:1 of `contrast.py` is of elements; here
   all the words are pictures). The look is judged beside the CSS room on a real GPU.
+- `room-gl-links.py` — the scene's link layer (#160, ticket 11): the 20 elements the scene has of the CSS room's, a link or a
+  button, named as it names them, in its Tab order, with the menu's own page marked and the switch, radio and projector saying
+  whether they are on; Tab reaches each once in that order with the keyboard's focus shown (its tag); the mug's tag is the CSS
+  room's; pointing at an object lifts it 18 px and shows its tag, leaving takes both away, pointing at nothing shows no tag;
+  a click puts the light on and off, changes the neon's colour, turns the tuning knob and goes to the mug's page; with motion
+  allowed the lift is eased. The look is judged beside the CSS room.
 - `room-gl-bench.py` — the modelling workbench (#160, ticket 03), `?roomgl&bench=<name>`: an object of the room
   alone on a piece of the mat, in the room's light, turning (still under reduced motion). For the mug: it
   stands on z = 0 and is 124 px high; the rim is light china, the coffee dark brown, the mat green round

@@ -81,15 +81,22 @@ export async function computer(renderer) {
   group.add(busy);
 
   // the speaker: three slits 4 px wide, 12 apart; the power switch, a rocker with its light, at the bottom right
+  const speaker = new THREE.Group(); // (the link layer's: it is the switch of the site's sound, gl/links.js)
+  speaker.name = "speaker";
   for (let i = 0; i < 3; i++) {
     const slit = mesh(roundedBox(4, 3, 40, 1, 1), plastic("#47423a", 0.7));
     slit.position.set(-W / 2 + 232 + i * 12 + 2, FY - 1, 28);
-    group.add(slit);
+    speaker.add(slit);
   }
+  group.add(speaker);
   const rocker = mesh(roundedBox(36, 6, 36, 3, 2), plastic("#5a5248", 0.45));
   rocker.position.set(-W / 2 + 318, FY - 3, 32);
+  rocker.name = "power-rocker";
   group.add(rocker);
-  const led = mesh(new THREE.CylinderGeometry(6, 6, 3, 20), plastic("#4d5a4f", 0.4));
+  const ledMat = plastic("#4d5a4f", 0.4);
+  ledMat.emissive = new THREE.Color("#3dff6a"); // (its power light: lit while the screen is on, gl/lighting.js)
+  ledMat.emissiveIntensity = 0;
+  const led = mesh(new THREE.CylinderGeometry(6, 6, 3, 20), ledMat);
   led.rotation.x = Math.PI / 2;
   led.position.set(-W / 2 + 350, FY - 1.5, 78);
   group.add(led);
@@ -151,7 +158,7 @@ export async function computer(renderer) {
   const noteMesh = mesh(onFace(paper, "west", [WX - 0.9, D / 2 - (96 + 90), 288 - 75]), noteMat);
   group.add(noteMesh);
   // (what the light draws, gl/lighting.js: glass, just off the middle of the screen, where its light comes from, and the glass's material, which glows when the screen is on)
-  group.userData = { front: FY, west: WX, height: H, glass: new THREE.Vector3(GX, FY - 12, GZ), glassMaterial: glass };
+  group.userData = { front: FY, west: WX, height: H, glass: new THREE.Vector3(GX, FY - 12, GZ), glassMaterial: glass, screenOff: tube, led: ledMat };
   return { group, height: H };
 }
 
@@ -290,7 +297,8 @@ export async function pc(renderer) {
   c.group.position.z = -4;
   set.add(c.group);
   set.userData.glass = c.group.userData.glass.clone().add(c.group.position); // (where the screen's light comes from, in the set's frame: gl/lighting.js)
-  set.userData.glassMaterial = c.group.userData.glassMaterial;
+  Object.assign(set.userData, { glassMaterial: c.group.userData.glassMaterial, screenOff: c.group.userData.screenOff, led: c.group.userData.led });
+  set.userData.rocker = c.group.getObjectByName("power-rocker");
   const k = await keyboard(renderer);
   k.group.position.set(0, -240, 0);
   set.add(k.group);

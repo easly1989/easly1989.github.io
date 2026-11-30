@@ -35,7 +35,8 @@
   var base = 0,
     baseAt = 0,
     seeking = false;
-  var listeners = [];
+  var listeners = [],
+    muted = false;
   function changed() {
     listeners.forEach(function (fn) {
       fn(state);
@@ -48,6 +49,7 @@
     audio.preload = "none";
     audio.loop = true;
     audio.volume = VOLUME;
+    audio.muted = muted;
     audio.src = "assets/radio/" + TRACKS[state.station].file + ".mp3";
     base = at;
     baseAt = Date.now();
@@ -161,6 +163,11 @@
     changed();
   }
   window.RADIO = {
+    // silenced, still playing, so that it is where it was when the sound comes back (the scene's speaker, gl/pc.js)
+    mute: function (yes) {
+      muted = !!yes;
+      if (audio) audio.muted = muted;
+    },
     stations: TRACKS.length,
     // what is on air: its title and author
     track: function () {

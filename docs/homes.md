@@ -102,6 +102,21 @@ night, the sources, the strike, the flash, the first load's dark again), in the 
 browsers set `room-debug` to 0 (cdp.py), which keeps it away. Not yet in the scene: the screen's own picture, a click
 on the switch (the link layer, #171); the CSS room's copy of the weather goes with it (#175).
 
+The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button as in the CSS room, with its name,
+role and place in the Tab order (skip link, the four words of the menu, the tie, the bin, the neon name, the cards, the
+radio's power, tuning and projector, the light's switch, the camera, the ledger, the jar, the agenda, the pager, the mug,
+the envelope), each placed over its object's projected bounds. Their names, addresses and tags are read from the bench's
+own markup (`.mat`, index.html), the one place they are written. What is under the pointer is picked in the scene (a
+raycast, so what stands in front hides what is behind): the object rises 18 px, eased (at once under reduced motion), and
+its paper tag shows; the keyboard's focus does the same and adds a yellow outline along the object's shape (an
+`OutlinePass`, off while nothing has the focus). A click does what the CSS room's does without its move into the page
+(that is #172): a link goes to its page (the menu's words strike alone first, the tie swings a moment, unless motion is
+reduced), the switch toggles the light, the neon name strikes all the neon, the tuning knob turns and tunes (`radio.js`
+is loaded in the scene: its power drives the lamp and the projector, and its track is what the projector throws). Not
+yet in the scene: the photos, the toys, the computer's controls, the contact sheet, the weather link, Willy's own button
+(their tickets). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
+boxes; it goes with the other panels at #175.
+
 The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
 first frame (`#room-ready` holds it), and framed to the window: it scales until every link and
 button in it fits with a margin. A new link in the room must sit inside that box, or the room
