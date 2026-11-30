@@ -19,7 +19,7 @@ export const MOVES = {
   mug: { page: "donate.html", name: "puddle", object: "mug", custom: "spill" },
   // the camera ejects its print and the print is what rises; the jar's idea comes out of the glass and unfolds
   camera: { page: "about.html", name: "photo", object: "camera", custom: "shoot" },
-  jar: { page: "planora.html", name: "planora", object: "jar", custom: "idea" },
+  jar: { page: "planora.html", name: "planora", object: "jar", custom: "idea", ms: 1250 }, // (the idea comes out and unfolds: not to be hurried)
   // the note on the computer peels off its case and the sheet to write to Carlo opens on it (no page: the sheet is a dialog, site.js)
   note: { name: "sheet", object: "note", custom: "sheet" },
 };
@@ -229,20 +229,30 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     linkLayer.freeze("mug", true);
     const p0 = linkLayer.base("mug").clone(),
       q0 = new THREE.Quaternion().setFromEuler(linkLayer.rot("mug"));
-    const d = new THREE.Vector3(-1, -1, 0).normalize(),
+    const d = new THREE.Vector3(0.15, 1, 0).normalize(), // (it goes over away from the reader, its mouth to the back: what is in it is not seen, as it is not poured out of it)
       Rm = 62;
     const pivot = p0.clone().addScaledVector(d, Rm); // (the edge of its foot it tips over, on the side it falls to: the rest of it goes up and over)
     pivot.z = 0;
     const axis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), d).normalize();
-    const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: "#4a2a16", roughness: 0.3, transparent: true, opacity: 0.92 }));
+    // the coffee: it spreads in a puddle under the mouth that is not a circle (its edge wavers, and it is glossy, as a liquid is)
+    const coffee = new THREE.MeshPhysicalMaterial({ color: "#3d200d", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.94 });
+    const blob = new THREE.CircleGeometry(1, 48),
+      bp = blob.attributes.position;
+    for (let i = 1; i < bp.count; i++) {
+      const a = Math.atan2(bp.getY(i), bp.getX(i)),
+        wob = 1 + 0.2 * Math.sin(a * 3 + 1.3) + 0.12 * Math.sin(a * 5 + 0.4) + 0.07 * Math.sin(a * 9 + 2.2);
+      bp.setXY(i, bp.getX(i) * wob, bp.getY(i) * wob);
+    }
+    const puddle = new THREE.Mesh(blob, coffee);
     puddle.position.copy(p0).addScaledVector(d, Rm + 70);
     puddle.position.z = 0.7;
     puddle.scale.setScalar(0.01);
     puddle.userData.noAO = true;
+    puddle.rotation.z = Math.random() * 6.28;
     scene.add(puddle);
     spilled = { puddle };
-    await tween(750, (k) => {
-      const fall = clamp(k / 0.65) ** 2,
+    await tween(850, (k) => {
+      const fall = clamp(k / 0.6) ** 2,
         q = new THREE.Quaternion().setFromAxisAngle(axis, (Math.PI / 2) * fall);
       o.quaternion.copy(q).multiply(q0);
       o.position.copy(p0).sub(pivot).applyQuaternion(q).add(pivot);
@@ -413,7 +423,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     const v = measure(mm);
     mm.during?.(0);
     pose(mm, 0);
-    await tween(700, (k) => {
+    await tween(m.ms || 700, (k) => {
       const p = ease(k);
       mm.during?.(p);
       pose(mm, p);
@@ -474,6 +484,16 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       btn.prepend(p);
     });
   }
+  // the sheet is built by site.js each time it is opened (from this note, from the reduced-motion link, from `#write`): the strokes go into its buttons whenever it is
+  function watchSheet() {
+    const d = document.querySelector(".sheet-dialog"),
+      inner = d && d.querySelector(".sheet");
+    if (!inner) return false;
+    new MutationObserver(() => pencil(d)).observe(inner, { childList: true });
+    pencil(d);
+    return true;
+  }
+  if (!watchSheet()) addEventListener("DOMContentLoaded", watchSheet);
   // ---- the note's way out: it peels off and rises, and its picture morphs into the sheet (a view transition in this document, as the CSS room's note does), which opens on the room;
   // closing the sheet, however it is closed, puts the note back on the computer and the camera out
   async function sheet() {
@@ -494,6 +514,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       noteBack();
       throw e;
     }
+    if (!opener || !dlg) return back(mm);
     const paper = () => dlg.querySelector(".sheet");
     const open = () => {
       if (proxy) {
@@ -502,11 +523,12 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       }
       document.body.inert = false;
       opener.click(); // (site.js opens the sheet)
-      pencil(dlg);
+      if (!dlg.open) back(mm); // (and if it did not, the room is not left zoomed)
       if (paper()) paper().style.viewTransitionName = "sheet";
     };
     dlg.addEventListener("close", () => back(mm), { once: true });
-    if (!opener || !dlg) return back(mm);
+    // (the handwriting is in before the sheet is drawn in the transition, or it would jump when it came)
+    await Promise.race([document.fonts.load("700 1em Caveat"), new Promise((r) => setTimeout(r, 500))]).catch(() => {});
     proxy.style.viewTransitionName = "sheet";
     if (document.startViewTransition) {
       const t = document.startViewTransition(open);

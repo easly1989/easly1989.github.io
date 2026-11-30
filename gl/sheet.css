@@ -107,7 +107,7 @@ dialog.sheet-dialog .ask textarea {
   background-attachment: local;
 }
 dialog.sheet-dialog ::placeholder {
-  color: rgba(43, 36, 0, 0.5);
+  color: rgba(43, 36, 0, 0.72);
 }
 /* the buttons: a box drawn by hand, and the pencil's colour coming over it in strokes, back and forth, each its own length, slant and moment, when it is pointed at or has the focus
    (the strokes are made by gl/moves.js `pencil`, drawn again at random each time). The send button is coloured in graphite, the cross red. */
@@ -124,7 +124,7 @@ dialog.sheet-dialog .close {
   color: var(--ink);
   cursor: pointer;
   --fill: 40, 36, 20;
-  transition: color 0.1s linear 0.3s;
+  transition: color 0.1s linear;
 }
 dialog.sheet-dialog .btn {
   display: inline-block;
@@ -162,15 +162,17 @@ dialog.sheet-dialog .pencil i {
   transform-origin: var(--from, left) center;
   transition: transform 0.1s linear;
 }
-dialog.sheet-dialog .btn:hover,
-dialog.sheet-dialog .btn:focus-visible,
-dialog.sheet-dialog .btn:active {
+dialog.sheet-dialog .btn:hover:has(.pencil),
+dialog.sheet-dialog .btn:focus-visible:has(.pencil),
+dialog.sheet-dialog .btn:active:has(.pencil) {
   color: #ffe36e;
+  transition-delay: 0.3s; /* (the letters turn once the pencil is over them) */
 }
-dialog.sheet-dialog .close:hover,
-dialog.sheet-dialog .close:focus-visible,
-dialog.sheet-dialog .close:active {
+dialog.sheet-dialog .close:hover:has(.pencil),
+dialog.sheet-dialog .close:focus-visible:has(.pencil),
+dialog.sheet-dialog .close:active:has(.pencil) {
   color: #fff;
+  transition-delay: 0.3s;
 }
 dialog.sheet-dialog .btn:hover .pencil i,
 dialog.sheet-dialog .btn:focus-visible .pencil i,

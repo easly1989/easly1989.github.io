@@ -176,7 +176,7 @@ try:
     b.js("sessionStorage.removeItem('room:from')")  # (left by the trips above)
     b.js("document.querySelector('.room-link[aria-label^=\"Write to me\"]').click()")
     time.sleep(0.2)
-    check(b.js("document.querySelector('.sheet-dialog').open") and not b.js("document.body.inert") and b.js("!!ROOMGL.objects.pc.getObjectByName('note')"), "under reduced motion the note's sheet just opens, the note stays on the computer")
+    check(b.js("document.querySelector('.sheet-dialog').open") and not b.js("document.body.inert") and b.js("!!ROOMGL.objects.pc.getObjectByName('note')") and b.js("!!document.querySelector('.sheet-dialog .btn .pencil') && !!document.querySelector('.sheet-dialog .close .pencil')"), "under reduced motion the note's sheet just opens, the note stays on the computer, the buttons have their pencil")
     b.js("document.querySelector('.sheet-dialog').close()")
     b.js(f"{link(b, 'CloudBank')}.click()")
     time.sleep(0.15)

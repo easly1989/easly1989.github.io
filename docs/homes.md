@@ -142,8 +142,8 @@ back as it was left (`pageshow`: `restore()`). Under reduced motion, with a modi
 transitions, the link just opens, as in the CSS room. The camera is zoomed about a point in room-gl.js (`view`, `camera.set`).
 The debug panel's Opening moves plays a move without leaving and puts it back.
 The jar, the camera and the mug have a move of their own: the jar's idea is taken out above the glass, turned to the reader and
-unfolds, a little crumpled as a slip folded small is (two halves, one hinged, creased); the camera sets off its flash and a print slides out of its front, and the print is what rises
-and morphs into About's photo; the mug tips over about the edge of its foot on the side it falls to, a puddle spreads, and a circle
+unfolds (1.25 s, the longest: it is not to look hurried), a little crumpled as a slip folded small is (two halves, one hinged, creased); the camera sets off its flash and a print slides out of its front, and the print is what rises
+and morphs into About's photo; the mug tips over about the edge of its foot on the side it falls to, it goes over away from the reader so that its inside is not seen, and a glossy puddle with a wavering edge spreads from its mouth, and a circle
 of coffee floods the view (a `div` named `puddle`, as the CSS room's). The bin's click makes the papers in it bounce and then goes to
 the archive; the tie's click runs its knot out down the cloth, and it slips off the armrest and falls (out of the frame at 1440x900), then the plain
 home. Pointing at Donate turns its neon gold, gradually, with a scatter of glitter along its letters; going away it turns back
