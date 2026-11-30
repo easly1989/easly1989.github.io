@@ -24,6 +24,7 @@ import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 import { links } from "./gl/links.js";
 import { createPc } from "./gl/pc.js";
 import { moves } from "./gl/moves.js";
+import { photos } from "./gl/photos.js";
 
 // ---- the room's own numbers (room.js), in px, with y running south ---------------------------------
 const MAT = 4; // the mat's thickness: its top is z = 0, where everything stands
@@ -281,6 +282,8 @@ async function start() {
     await scatter(objects, scene, renderer);
   }
   const pc = createPc(light);
+  // the photos the camera takes, pinned in their places (gl/photos.js)
+  const snaps = await photos({ scene, objects, invalidate, reduced });
   lights = lighting({ scene, rig, objects, light, reduced, pc, wake: () => soft() });
   // The link layer (gl/links.js): the real, invisible elements over the objects, what is under the pointer, the lift, the tags, and the outline a focus draws along an
   // object's shape (a pass of its own, off while nothing has the keyboard's focus).
@@ -288,7 +291,8 @@ async function start() {
   Object.assign(outline, { edgeStrength: 6, edgeGlow: 0, edgeThickness: 2, enabled: false });
   outline.visibleEdgeColor.set("#ffd84a");
   outline.hiddenEdgeColor.set("#ffd84a");
-  const linkLayer = links({ scene, cam, canvas, objects, light, outline, invalidate, pc });
+  const linkLayer = links({ scene, cam, canvas, objects, light, outline, invalidate, pc, snaps });
+  snaps.onChange = () => linkLayer.mark();
   // The opening moves (gl/moves.js): the camera is zoomed about a point and put back by it.
   const placeCamera = () => {
     frame();
@@ -308,7 +312,7 @@ async function start() {
       placeCamera();
     },
   };
-  const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light });
+  const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps });
   linkLayer.moves = mv;
   // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {
@@ -342,7 +346,7 @@ async function start() {
     document.head.append(s);
   }
   // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
-  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv));
+  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)
@@ -613,6 +617,7 @@ async function start() {
 
   paint();
   resize();
+  snaps.land(); // (the photo About showed goes to its place)
   mv.arrive(); // (coming back from a page: the object posed and the camera in, before the first frame; it goes down when the room is up)
   // The first load of a visit is dark. The dark is the canvas's, with the lights down; over it lies a picture of the room lit, which CSS keeps hidden for
   // the dark's 4 s and then shows (index.html), so that it ends lit on its own even if nothing runs.
@@ -641,7 +646,7 @@ async function start() {
   api.ready = true;
   document.documentElement.classList.add("gl-ready");
   // from the back/forward cache, the room as it was left (gl/moves.js)
-  addEventListener("pageshow", (e) => e.persisted && mv.restore());
+  addEventListener("pageshow", (e) => e.persisted && (mv.restore(), snaps.land()));
   // Willy (willy-gl.js), drawn into this scene, once the room is up: for now only with ?willy (he comes by default when the scene replaces the CSS room)
   const asked = new URLSearchParams(location.search).get("willy");
   if (asked !== null && asked !== "0") {

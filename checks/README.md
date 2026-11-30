@@ -88,6 +88,10 @@ of motion that forgets it measures a room in which Willy only sleeps.
   back not inert; a click with a modifier key opens a new tab and moves nothing; under reduced motion the link just opens.
   The camera, the jar, the mug and the bin go to their pages within the time each takes, and back the room is as it was.
   The morph into the page and the look are judged on a real GPU (headless skips view transitions at random).
+- `room-gl-photos.py` — the camera's photos in the scene (#160, #192): none is out at the start and none is there to reach; each
+  click on the camera takes a photo that About shows, never the same one twice in a row, and back in the room it is pinned and
+  is a link to About on itself; a photo picked up opens About on itself, developed, and comes back to its place; what is out
+  lasts across a reload of the room; under reduced motion the camera just takes a photo and opens About. The look is judged on a real GPU.
 - `room-gl-bench.py` — the modelling workbench (#160, ticket 03), `?roomgl&bench=<name>`: an object of the room
   alone on a piece of the mat, in the room's light, turning (still under reduced motion). For the mug: it
   stands on z = 0 and is 124 px high; the rim is light china, the coffee dark brown, the mat green round

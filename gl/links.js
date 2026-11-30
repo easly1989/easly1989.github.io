@@ -18,7 +18,7 @@ const TAG = "position:fixed;left:0;top:0;z-index:12;pointer-events:none;opacity:
   "background:var(--paper,#fbfbf6);color:var(--paper-ink,#1d211f);border-radius:3px 3px 3px 12px;padding:6px 12px 7px;box-shadow:0 6px 14px rgba(0,0,0,.35);" +
   "font:700 1.05rem/1.2 'Bricolage Grotesque',sans-serif;white-space:nowrap";
 
-export function links({ scene, cam, canvas, objects, light, outline, invalidate, pc }) {
+export function links({ scene, cam, canvas, objects, light, outline, invalidate, pc, snaps }) {
   const bench = document.querySelector(".mat");
   const layer = document.createElement("div");
   layer.className = "room-links";
@@ -190,7 +190,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     run: () => light.set(!light.on),
   });
   // the camera: its flash goes off, and the page after a moment (the print comes out in the CSS room: with the photos, a later ticket)
-  thing("camera", objects.camera, { lift: V(0, 0, LIFT), move: true, before: () => !reduced() && light.flash(), wait: 500 });
+  thing("camera", objects.camera, { lift: V(0, 0, LIFT), move: true, before: () => (snaps.take(), !reduced() && light.flash()), wait: 500 });
   thing("ledger", objects.ledger, { lift: V(0, 0, LIFT), move: true });
   thing("jar", objects.jar, { lift: V(0, 0, LIFT), move: true });
   thing("agenda", objects.agenda, { lift: V(0, 0, LIFT), move: true });
@@ -210,6 +210,20 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       move: true,
       sheet: true,
       run: () => bench.querySelector(".thing.sticky")?.click(),
+    });
+  // the photos the camera took, where they are pinned: each opens About on itself (only while it is out; the others are not there to reach)
+  for (const g of snaps ? snaps.list : [])
+    add({
+      id: "photo-" + g.userData.photo,
+      kind: "a",
+      href: "about.html",
+      name: g.userData.label,
+      object: g,
+      rect: () => rectOf(g),
+      lift: g.userData.normal.clone().multiplyScalar(6),
+      move: true,
+      before: () => window.PHOTOS.choose(g.userData.photo),
+      off: () => !g.visible || g.userData.landing,
     });
   // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
   add({
@@ -322,6 +336,12 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   function place() {
     for (const s of specs) {
       if (s.id === "skip") continue; // (it shows itself where it likes, while it has the focus)
+      if (s.off) {
+        const off = s.off();
+        s.el.style.display = off ? "none" : "";
+        if (s.tagEl) s.tagEl.style.display = off ? "none" : "";
+        if (off) continue;
+      }
       const [x0, y0, x1, y1] = s.rect();
       const w = Math.max(4, x1 - x0),
         h = Math.max(4, y1 - y0);
@@ -397,7 +417,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   // ---- the pointer: what is under it, as the scene has it
   const ray = new THREE.Raycaster(),
     ndc = new THREE.Vector2(),
-    pickable = Object.values(objects);
+    pickable = [...Object.values(objects), ...(snaps ? snaps.list : [])];
   function pick(e) {
     ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
     ray.setFromCamera(ndc, cam);
