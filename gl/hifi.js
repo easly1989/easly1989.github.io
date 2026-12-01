@@ -4,7 +4,7 @@
 // the tape. The cable is a real one (gl/physics.js): a chain of beads held by rope joints, hung from the speaker and fixed on the floor behind the desk, which swings and falls as it
 // is cut and is drawn up and joined as it is mended. Which it is, cut or whole, is the site's mute (`pc:mute`, crt.js), read when the room comes up; under reduced motion it is shown
 // cut or mended at once, still.
-// It also plays the sound it makes (`react`): while anything is heard, each cone pumps with how loud it is and, on the loud lows, the whole box trembles a little (still under reduced motion,
+// It also plays the sound it makes (`react`): while anything is heard, the cones go out and back to the beat, with the bass of it, and the box trembles a little with what is loud (still under reduced motion,
 // and silent where the cable is cut). And by it, on the back wall, is the volume: a knurled thumbwheel in a slot of a steel plate, of which only a sliver shows, which is dragged up or down
 // (or scrolled, or moved with the arrow keys: a slider in the Tab order) and keeps the volume in this browser (`pc:volume`); its tooltip says how to use it and where it stands (`volume`).
 
@@ -122,8 +122,8 @@ export async function build(renderer) {
     box.add(g);
     drivers.push({ g, y0: g.position.y, amp, phase: drivers.length * 1.7 });
   };
-  driver(30, holes[0].x, cz + holes[0].z, 5.5, 4.2);
-  driver(10.5, holes[1].x, cz + holes[1].z, 3, 2.4);
+  driver(30, holes[0].x, cz + holes[0].z, 5.5, 5);
+  driver(10.5, holes[1].x, cz + holes[1].z, 3, 2.6);
   // the bracket: a steel shelf under it, and a plate on each wall behind it
   const steel = std("#44484e", 0.4, { metalness: 0.7 });
   const shelf = mesh(roundedBox(BOX.w - 16, BOX.d - 10, 4, 1, 1), steel);
@@ -202,23 +202,29 @@ export function react(parts, { invalidate, reduced, soundOn }) {
   const base = box.position.clone(),
     turn = box.rotation.z;
   let lvl = 0,
+    bs = 0,
     over = null,
     running = false;
+  // what is heard: how loud it is, and how much bass is in it (the cones go with the bass, to the beat; the box shakes a little with what is loud)
   const read = () => {
-    if (over !== null) return over;
-    if (reduced() || !soundOn()) return 0;
-    return Math.min(1, 3 * Math.max(window.CRT?.level?.() ?? 0, window.RADIO?.level?.() ?? 0)); // (what is played is rarely louder than a third: the cones are driven a good deal harder than it)
+    if (over !== null) return { level: over, bass: over };
+    if (reduced() || !soundOn()) return { level: 0, bass: 0 };
+    return {
+      level: Math.min(1, 3 * Math.max(window.CRT?.level?.() ?? 0, window.RADIO?.level?.() ?? 0)), // (what is played is rarely louder than a third)
+      bass: Math.min(1, Math.max(window.CRT?.bass?.() ?? 0, window.RADIO?.bass?.() ?? 0)),
+    };
   };
   function frame() {
     const t = performance.now() / 1000,
-      target = reduced() ? 0 : read();
-    lvl += (target - lvl) * (target > lvl ? 0.55 : 0.15);
-    for (const d of drivers) d.g.position.y = d.y0 + d.amp * lvl * (0.55 + 0.45 * Math.sin(t * 38 + d.phase));
-    const tr = Math.min(1, Math.max(0, lvl - 0.1) / 0.6); // (only what is not quiet shakes it)
-    box.position.set(base.x + Math.sin(t * 63) * 2 * tr, base.y + Math.sin(t * 71 + 1) * 2 * tr, base.z + Math.sin(t * 57 + 2) * 1.5 * tr);
-    box.rotation.z = turn + Math.sin(t * 47) * 0.014 * tr;
+      now = reduced() ? { level: 0, bass: 0 } : read();
+    lvl += (now.level - lvl) * (now.level > lvl ? 0.55 : 0.15);
+    bs += (now.bass - bs) * (now.bass > bs ? 0.85 : 0.4); // (the cones are quick: they go out with each beat and come back between)
+    for (const d of drivers) d.g.position.y = d.y0 + d.amp * bs * (0.9 + 0.1 * Math.sin(t * 38 + d.phase));
+    const tr = Math.min(1, Math.max(0, Math.max(lvl * 0.6, bs) - 0.2) / 0.7); // (only what is loud or heavy shakes the box, and a little)
+    box.position.set(base.x + Math.sin(t * 63) * 0.8 * tr, base.y + Math.sin(t * 71 + 1) * 0.8 * tr, base.z + Math.sin(t * 57 + 2) * 0.6 * tr);
+    box.rotation.z = turn + Math.sin(t * 47) * 0.005 * tr;
     invalidate();
-    if (lvl > 0.004 || target > 0.004) requestAnimationFrame(frame);
+    if (lvl > 0.004 || bs > 0.004 || now.level > 0.004 || now.bass > 0.004) requestAnimationFrame(frame);
     else {
       for (const d of drivers) d.g.position.y = d.y0;
       box.position.copy(base);
@@ -234,11 +240,14 @@ export function react(parts, { invalidate, reduced, soundOn }) {
   };
   // (asked ten times a second whether anything is heard: the loop of frames runs only while it is)
   setInterval(() => {
-    if (!running && !document.hidden && read() > 0.02) start();
+    if (!running && !document.hidden && read().level > 0.02) start();
   }, 100);
   return {
     get level() {
       return lvl;
+    },
+    get bass() {
+      return bs;
     },
     // for checks and the debug panel: a level to play, or null for what is heard
     setLevel(v) {

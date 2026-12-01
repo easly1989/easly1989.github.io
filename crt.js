@@ -12,6 +12,7 @@
   var vol = 0.6; // the volume, 0 to 1: kept in this browser (`pc:volume`), set by the wheel by the speaker (gl/hifi.js); 0.6 is what the site has always played at
   var lev = null; // an analyser on what is played, and its buffer, for the speaker's cones
   var lbins = null;
+  var lfreq = null;
   var mews = null; // the promise of Willy's mew recordings, once asked for
   try {
     muted = localStorage.getItem("pc:mute") === "1";
@@ -42,7 +43,9 @@
       out.connect(ctx.destination);
       lev = ctx.createAnalyser();
       lev.fftSize = 256;
+      lev.smoothingTimeConstant = 0.35; // (quick: the speaker's cones follow the beat)
       lbins = new Uint8Array(lev.fftSize);
+      lfreq = new Uint8Array(lev.frequencyBinCount);
       out.connect(lev);
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       var d = noise.getChannelData(0);
@@ -425,6 +428,12 @@
       } catch (e) {}
       if (out && !muted) out.gain.setTargetAtTime(vol, ctx.currentTime, 0.03);
       return vol;
+    },
+    // how much bass is in what is played just now, 0 to 1: the lowest two bands of its spectrum (about 190 Hz and under)
+    bass: function () {
+      if (!lev || muted) return 0;
+      lev.getByteFrequencyData(lfreq);
+      return Math.max(0, Math.min(1, ((lfreq[0] + lfreq[1]) / 510 - 0.35) / 0.5)); // (the spectrum is in decibels, high for anything: what is above a third of its scale counts)
     },
     // how loud what is played is just now, 0 to 1 (0 while muted, or before anything has played)
     level: function () {

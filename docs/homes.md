@@ -170,8 +170,8 @@ insulating tape wound by hand (five turns that do not match, each tilted and cru
 spot, the tape on the upper end. It is cut from the start where the sound is kept off (`pc:mute`), with the tape if it was mended in this visit. Under reduced motion it is cut and mended at once,
 with no sparks. It is a button, "Sound effects", where the old speaker's was in the Tab order.
 
-The speaker plays what it makes (`react`): while anything is heard (the radio's waveform, `RADIO.level()`, or what the room plays, `CRT.level()`, an analyser on its output) each cone pumps with how
-loud it is and, on the loud lows, the whole box trembles a little; not under reduced motion, not while the sound is off. By it, on the back wall, is the volume: a knurled thumbwheel in the slot of a
+The speaker plays what it makes (`react`): while anything is heard (the radio's waveform, `RADIO.level()`, or what the room plays, `CRT.level()`, an analyser on its output) the cones
+go out and back to the beat (the bass of what is heard: the lowest bands of an analyser's spectrum, `RADIO.bass()`, `CRT.bass()`) and the box trembles a little, only with what is loud or heavy; not under reduced motion, not while the sound is off. By it, on the back wall, is the volume: a knurled thumbwheel in the slot of a
 steel plate, of which only a sliver shows. It is a slider ("Volume", in the Tab order after the speaker): dragged up or down (250 px from silence to full), scrolled over, or moved with the arrow
 keys (5 %, the page keys 10 %, Home, End). The volume, 0 to 1, is kept in this browser (`pc:volume`, read by crt.js and radio.js, which both play at 0.6 of it as they always did) and the wheel
 turns two turns over it. Its tooltip says how to use it and where it stands, and stays while it is dragged. The debug panel plays the cones at a level of their own.

@@ -129,7 +129,8 @@
     gain = null,
     wired = null,
     source = null,
-    bins = null;
+    bins = null,
+    fbins = null;
   function wave() {
     if (!audio || audio.paused) return null;
     if (!actx) {
@@ -138,6 +139,7 @@
       actx = new Ctx();
       analyser = actx.createAnalyser();
       analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.35; // (quick: the speaker's cones follow the beat)
       gain = actx.createGain(); // (a track routed through the analyser is silenced here: an element's muted may not reach it)
       gain.gain.value = muted ? 0 : master / DEFAULT; // (a routed track's volume is this, not its element's)
       analyser.connect(gain);
@@ -183,6 +185,13 @@
       master = Math.max(0, Math.min(1, +v || 0));
       if (audio) audio.volume = elementVolume();
       if (gain) gain.gain.value = muted ? 0 : master / DEFAULT;
+    },
+    // how much bass is in the music just now, 0 to 1: the lowest three bands of its spectrum (about 280 Hz and under), at the site's volume
+    bass: function () {
+      if (muted || !wave()) return 0;
+      fbins = fbins || new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(fbins);
+      return Math.max(0, Math.min(1, ((fbins[0] + fbins[1] + fbins[2]) / 765 - 0.35) / 0.5)) * Math.min(1, master / DEFAULT); // (the spectrum is in decibels, high for anything: what is above a third of its scale counts)
     },
     // how loud the music is just now, 0 to 1 (0 while muted or off), from the waveform the projector shows
     level: function () {
