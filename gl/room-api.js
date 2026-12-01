@@ -280,6 +280,8 @@ export function roomApi({ objects, project, light }) {
       all.push({ b: { ...r, z0: -MAT - DESK.t, z1: -MAT, parts: [r] }, name: "the desk", of: "desk", e: null });
     }
     if (objects.nest) add("Willy's box", objects.nest, objects.nest.children.slice(0, 4));
+    // his toys, where they lie now (they roll: measured again by `refresh`): solid to him, whatever their height, he goes round them
+    for (const [n, o] of Object.entries(objects)) if (n.startsWith("toy-") && o.parent) all.push({ b: solidBox(measure(o)), name: "the " + (o.userData.name || n.slice(4)), e: null, toy: true });
     // the desk's legs
     for (const [x, y] of [[30, 30], [DESK.w - 100, 30], [30, DESK.d - 100], [DESK.w - 100, DESK.d - 100]]) {
       const r = rect(DESK.x + x, DESK.y + y, DESK.x + x + 70, DESK.y + y + 70);
@@ -300,7 +302,7 @@ export function roomApi({ objects, project, light }) {
       add("the radio", sh, [find(sh, "radio")]);
     }
     // (standing on the desk, not under it; the keyboard's feet are a hair into it)
-    lows = all.filter((o) => !o.of && Math.abs(o.b.z0) < 3 && o.b.z1 <= LOW);
+    lows = all.filter((o) => !o.of && !o.toy && Math.abs(o.b.z0) < 3 && o.b.z1 <= LOW);
     solids = all.filter((o) => !lows.includes(o));
   }
   const solid = () => {

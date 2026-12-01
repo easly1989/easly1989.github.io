@@ -159,7 +159,7 @@ each mesh of each object of the scene; the triangles of Willy's box and the wast
 pencil and the coin are cylinders and roll, the rest boxes), asleep until pushed, drawn where they are while anything moves (the scene is asked for a frame, shadows included), asleep
 again once still, and taken out of the room once they are out of the frame. The API is the CSS room's `fall` (room-fall.js) with the scene's objects and scene px: `push`, `flick`, `paw`,
 `where`, `state`, `rebox`, and `on("knocked")`; `add(object, { shape })` makes any object a body, `world` and `RAPIER` are there for the toys' rope (slice B) and the plant's pot (slice D).
-Nothing falls under reduced motion. Willy does not use it yet (slice C): his actions on the desk are still skipped in the scene. The debug panel's Physics section drops and rolls balls.
+Nothing falls under reduced motion. Willy uses it (slice C, below). The debug panel's Physics section drops and rolls balls.
 
 The hanging speaker (#195, `gl/hifi.js`) is the site's sound switch, in place of the red slash on the old computer's speaker (which is now only a grille). It is a vintage wooden
 speaker hung high in the corner of the back and right walls, turned on its diagonal and held by a steel bracket on both walls, its top cut by the frame as the real ones that reach the ceiling
@@ -175,6 +175,15 @@ go out and back to the beat (the bass of what is heard: the lowest bands of an a
 steel plate, of which only a sliver shows. It is a slider ("Volume", in the Tab order after the speaker): dragged up or down (250 px from silence to full), scrolled over, or moved with the arrow
 keys (5 %, the page keys 10 %, Home, End). The volume, 0 to 1, is kept in this browser (`pc:volume`, read by crt.js and radio.js, which both play at 0.6 of it as they always did) and the wheel
 turns two turns over it. Its tooltip says how to use it and where it stands, and stays while it is dragged. The debug panel plays the cones at a level of their own.
+
+Willy plays in the scene (ticket 13 slice C, `gl/play.js`, `willy-gl.js`): the `desk` that willy-life.js's actions are given is made from the scene (`glDesk`), in the CSS room's px (the scene's moved by
+x - 640 and 440 - y) so that the actions run as they are. It gives his actions the odds and ends (the objects `loose-*`, each with its kind and `isConnected`, where each lies, how many have fallen: the
+physics' `where`, `state`), a flick (the CSS room's speed times 1.55: the mat grips), his paw (`phys.paw`, each frame he paws: `PAWING`), the mug and the jar (the room's boxes; one rocks on its foot when
+tapped), his toys (`toys.list()`, `touch`, `treats`, `eat`) and the toys' places: after his actions are made each toy is put, if no place beside it is one he can stand at, where there is one and it shows
+(`settle`). His toys are solid to him (the room's boxes name them, `room-api.js`, and are measured again once any has moved). What he does: goes up to a toy, notices it and bats it, and it shows its effect;
+rolls onto his back by the yarn; eats a treat; pushes one of the odds and ends off the desk's edge (the live line says so when it falls, and a thud is heard); taps the mug or the jar, which rocks. A toy the
+reader presses (`toytouch`, from the window) he may come to, by chance. The plant's leaf and pot and the fly are not in the scene yet: their actions ("knock the plant off", "bring a leaf", "watch a fly")
+are left out, and their parts of the desk answer "none". The debug panel's "Willy plays" section starts each action.
 
 Willy's toys (ticket 13 slice B, `gl/toys.js`, `gl/rope.js`): two to four of the yarn, the crinkle ball, the catnip mouse, the treat bag and, now and then, the paper bag lie on the desk on each
 visit (all five with `?toys`, those named with `?toys=yarn,bag`, none with `?toys=none`), put where they go into nothing after the odds and ends (room-gl.js `scatter`), in the CSS room's sizes.
