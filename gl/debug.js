@@ -186,6 +186,17 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     button(ty, "Wind the yarn back to nothing", () => window.ROOMGL.toys?.rewind());
     button(ty, "Eat the treats", () => window.ROOMGL.toys?.treats().forEach((t) => window.ROOMGL.toys.eat(t)));
   }
+  // Willy (ticket 13, slice C): one of his actions at his next frame, by name, and an odd put near the desk's front edge for him to push off
+  if (window.ROOMGL) {
+    section("Willy plays");
+    const wr = row("Willy plays");
+    for (const [label, name] of [["Play with a toy", "play with a toy"], ["Roll with the yarn", "roll with the yarn"], ["Eat a treat", "eat a treat"], ["Push something off", "push something off"], ["Tap the mug or the jar", "tap the mug"], ["Sniff the mug", "sniff the mug"]]) button(wr, label, () => window.ROOMGL.willy?.act(name));
+    button(wr, "Put an odd by the front edge", () => {
+      const o = window.ROOMGL.willy?.desk?.things()[0];
+      if (o) window.ROOMGL.physics?.place(o, [-330, -545, 0]);
+    });
+    button(wr, "Spill the treat bag", () => window.ROOMGL.toys?.touch("bag", "willy"));
+  }
   // the camera's photos (#192): all of them pinned in their places, none, the next one taken without leaving, the one About showed landing again
   if (snaps && window.PHOTOS) {
     section("Photos");

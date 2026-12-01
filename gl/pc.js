@@ -145,7 +145,7 @@ export function createPc(light) {
         localStorage.setItem("pc:mute", mute ? "1" : "0");
       } catch (e) {}
       pc.pendingMute = mute;
-      if (!still) pc.soundBusy = true; // (before it is told: the speaker's tag is put away while it is at it)
+      if (!still) pc.soundBusy = true; // (before it is told: a second press waits while the cable is cut or mended)
       window.dispatchEvent(new CustomEvent("gl-sound", { detail: { mute } }));
       window.dispatchEvent(new Event("gl-redraw")); // (the button already says what it will be)
       if (still) return apply();

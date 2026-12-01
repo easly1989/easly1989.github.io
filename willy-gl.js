@@ -2,7 +2,7 @@
 // stands in front of him hides him, he covers what is behind him, and his shadow is cast by the scene's light. He walks the surfaces of the scene and keeps
 // out of its solids (gl/room-api.js is `ROOM`, made from the scene), does one of his everyday actions after another (willy-life.js), is petted through
 // the invisible button on him, and under reduced motion sleeps on the cushion. What of his world is not in the scene yet is left out, and his actions that
-// need it do not come up: the toys, what he knocks off the desk and the plant (ticket 13), the old computer's keyboard and mouse, and the objects that are
+// need it do not come up: the plant and the fly (ticket 13, later), the old computer's keyboard and mouse, and the objects that are
 // links, which he must not be in the way of (tickets 11 and 14). Without WebGL 2, or if anything fails, there is no Willy and the room is as it is.
 // (motion.js's answer, or the browser's where it never ran)
 const reducedMotion = window.reducedMotion || function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
@@ -40,7 +40,7 @@ live()
 const LOOK_ABOUT = [3, 7];
 
 async function live() {
-  const [{ willy }, { planner }, { moves }, { pick, everyday, reactions, react, bothered }] = await Promise.all([import("./willy.js"), import("./willy-paths.js"), import("./willy-moves.js"), import("./willy-life.js")]);
+  const [{ willy }, { planner }, { moves }, { pick, everyday, reactions, react, bothered, PAWING, PAW }] = await Promise.all([import("./willy.js"), import("./willy-paths.js"), import("./willy-moves.js"), import("./willy-life.js")]);
   const w = await willy(null, null, "assets/willy.glb", GL.host);
   kept = w;
   const P = planner({ surfaces: ROOM.surfaces, jumps: ROOM.jumps, fits: w.fits });
@@ -238,9 +238,37 @@ async function live() {
     fleeing = false, // moving away from the reader, until that show ends
     settledOn = null; // the object he last sat or lay down on, while he is still on it
 
-  // (the old computer's keyboard and mouse, the toys and what falls: no desk and no computer for his actions to use yet)
-  const ACTIONS = everyday({ w, P, M, SURF, avoid, pc: null, desk: null }),
+  // What is on the desk for him to play with and knock off (willy-life.js): his toys, the odds and ends that lie there and fall, the mug and the jar, which only wobble (gl/play.js, made from the
+  // physics and the toys once they are up: they come a moment after the room, and without them he has no desk for these actions). The plant's leaf and pot, and the fly, are not in the scene yet,
+  // so their actions are left out; the old computer's keyboard and mouse are ticket 14's.
+  const until = async (f, ms) => {
+    for (let t = 0; t < ms && !f(); t += 100) await new Promise((r) => setTimeout(r, 100));
+    return f();
+  };
+  let desk = null;
+  if ((await until(() => GL.physics === false || (GL.physics && GL.toys), 30000)) && GL.physics) { // (false: the engine did not load, and he goes without a desk)
+    const { glDesk } = await import("./gl/play.js");
+    desk = glDesk({
+      GL,
+      ROOM,
+      phys: GL.physics,
+      toys: GL.toys,
+      announce: (text, always) => announce(text, always),
+      effect: (play) => {
+        try {
+          if (window.CRT) play(window.CRT);
+        } catch (e) {}
+      },
+      fur,
+      between,
+    });
+  }
+  const NOT_YET = /^(knock the plant off|bring a leaf|watch a fly)$/;
+  const everyDay = everyday({ w, P, M, SURF, avoid, pc: null, desk }),
+    ACTIONS = everyDay.filter((a) => !NOT_YET.test(a.n)),
     ran = {};
+
+
   let boxInside; // (where his box stands is fixed: found once)
   const inBox = ({ x, y }) => {
     const I = (boxInside ??= ROOM.props().nest?.inside || null);
@@ -324,6 +352,8 @@ async function live() {
     if (p && free(xyh("desk", p)) && !inBox({ x: p[0], y: p[1] })) at = xyh("desk", p);
   }
   if (!at) throw new Error("no room on the desk");
+  // his toys go where he can walk to them from here, and what falls meets them there (a toy that cannot be placed costs only its place, not his life)
+  if (desk) await desk.toys.settle(everyDay.canStand, (to) => M.go(at, to).then(Boolean), at, () => P.forget()).catch((e) => console.warn("[toys] not settled", e));
   P.forget();
   // what he looks at as he rests, now and then something else: one of the room's sources that is
   // on (the window), the reader, out of the screen, or nothing
@@ -375,10 +405,44 @@ async function live() {
   // it. In the air it waits for the landing. Meanwhile the next trip is not found, nor the frames
   // run: the answer is worked out first, and he carries on if there is none.
   const FADE = 0.3; // s
+  let pettedAt = 0,
+    lastToy = { el: null, at: 0 };
   petted = () => {
     clicks = clicks.filter((c) => performance.now() - c < PESTER.within).concat(performance.now());
     pending = "pet";
+    pettedAt = performance.now();
   };
+  // A toy the reader pressed (gl/toys.js tells the window): he may notice and come to play with it (willy-life.js, "play with a toy"), by chance: less when he is asleep, was just petted,
+  // or the same toy was pressed a moment ago, and never over what the reader has just asked of him.
+  addEventListener("toytouch", (e) => {
+    const { spot, by } = e.detail,
+      now = performance.now();
+    const again = lastToy.el === spot && now - lastToy.at < 10000;
+    lastToy = { el: spot, at: now };
+    if (by !== "reader" || pending || held) return;
+    const asleep = RESTING(M.now(show, Math.min(t, total)).clip) === "sleep";
+    if (Math.random() < 0.5 * (asleep ? 0.1 : 1) * (now - pettedAt < 20000 ? 0.3 : 1) * (again ? 0.3 : 1)) pending = { act: "play with a toy", toy: spot };
+  });
+  // his paw, a ball in the room's physics while he paws at something (willy-life.js, PAWING): where it is in the scene's px
+  let pawing = false;
+  const paw = (clip, dt, clear) => {
+    const side = PAWING[clip];
+    if (!side && !pawing && !clear) return; // (clear: a show cut short lets go of what it was to flick, paw or no paw)
+    pawing = !!side;
+    const q = side && w.paw(side);
+    desk?.paw(q ? [q[0] - 640, 440 - q[1], q[2] - PAW] : null, dt);
+  };
+  // what he fits among is measured again where the toys and what falls have come to lie
+  let lay = "";
+  setInterval(() => {
+    if (!desk || document.hidden) return;
+    const now = desk.toys.list().map((t) => [Math.round(t.x0 / 4), Math.round(t.y0 / 4)].join()).join(";");
+    if (now !== lay) {
+      lay = now;
+      ROOM.refresh();
+      P.forget();
+    }
+  }, 1000);
   // what he does about what the reader did, from p: pestered, he moves away or leaves; petted, he
   // answers (answer()); asked off the object he is on, he gets off it
   async function bother(kind, p) {
@@ -429,8 +493,13 @@ async function live() {
     now: () => M.now(show, Math.min(t, total)),
     on: () => onObject(M.now(show, Math.min(t, total)))?.name || null,
     visit: (name) => (pending = { visit: OBJECTS.find((o) => o.name === name) }),
-    act: (name) => (pending = { act: name }),
+    act: (name, c = {}) => (pending = { act: name, ...c }), // (and what it is for: a toy, as the reader's press says)
     tip: () => w.area().tip,
+    // (and for them: his actions, by name, run from where he is now, and the desk they are given)
+    actions: ACTIONS,
+    canStand: everyDay.canStand,
+    desk,
+    run: (name, c) => ACTIONS.find((x) => x.n === name).run(here(M.now(show, Math.min(t, total))), c),
     w,
     M,
     P,
@@ -453,6 +522,7 @@ async function live() {
   };
   async function answering(kind) {
     const p = M.now(show, Math.min(t, total));
+    paw("", 0, true);
     const r = await bother(kind, p).catch((e) => (console.warn("Willy stays:", e), null));
     if (r) {
       says.classList.remove("on");
@@ -487,6 +557,7 @@ async function live() {
       M.pose(show[show.length - 1].at(show[show.length - 1].dur));
       w.draw(0);
       track();
+      paw("", 0, true);
       blend = null;
       fleeing = false;
       // (an action that fails leaves him looking about where he is, rather than frozen)
@@ -538,6 +609,7 @@ async function live() {
       track();
       drawn = key;
     }
+    paw(p.clip, dt || 1 / 60);
     if (k === 1) blend = null;
     if (saying) {
       if (time > saying) {

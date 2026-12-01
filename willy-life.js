@@ -87,7 +87,7 @@ export function pawSpot(thing, edge, side, D, back = 0) {
 export const PAWING = { "sit-paw-right": "left", "sit-paw-left": "right", "swat-left": "left", "swat-right": "right" };
 // what each of the odds and ends is called, for the live line
 const CALLED = { pencil: "pencil", eraser: "eraser", clip: "paper clip", coin: "coin", "bottle-cap": "bottle cap", "usb-stick": "USB stick", "rubber-band": "rubber band", "plant-leaf": "leaf" };
-export const called = (e) => "the " + (CALLED[[...e.classList].find((k) => CALLED[k])] || "thing");
+export const called = (e) => "the " + (CALLED[e.classList ? [...e.classList].find((k) => CALLED[k]) : e.userData && e.userData.kind] || "thing"); // (a DOM element in the CSS room, an object of the scene's)
 // at most this many things off the desk each visit; and how near the edge a thing must be
 export const KNOCKS = 3;
 export const NEAR_EDGE = 220;

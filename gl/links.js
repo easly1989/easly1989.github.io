@@ -235,8 +235,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     kind: "button",
     name: "Sound effects",
     object: objects.hifi.userData.box, // (the speaker: its cable runs down to the floor and is not what the box, the tag and the outline are drawn round)
-    tag: { name: "Room sounds", small: "Turn them on or off" },
-    hideTag: () => pc.soundBusy, // (not while its cable is cut or mended: the tag would cover the sparks and the tape)
+    tag: { name: "Room sounds", small: "Turn them on or off", at: "right" }, // (to the right of the speaker, clear of its cable)
     pressed: () => (pc.pendingMute === null ? pc.soundOn() : !pc.pendingMute),
     rect: () => rectOf(objects.hifi.userData.box),
     run: () => pc.toggleSound(),
@@ -398,10 +397,17 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       Object.assign(s.el.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" });
       s.box = [x0, y0, w, h];
       if (s.tagEl) {
-        let y = y0 + h * 0.3 - 86;
-        if (y < 8) y = y1 + 10; // (above, and below where there is no room)
-        s.tagEl.style.left = x0 + w * 0.5 - 18 + "px";
-        s.tagEl.style.top = y + "px";
+        if (s.tag.at === "right") {
+          // (beside the object: the speaker's cable hangs below it and is cut and mended in front of the eye)
+          const tw = s.tagEl.offsetWidth || 190;
+          s.tagEl.style.left = (x1 + 14 + tw > innerWidth - 8 ? Math.max(8, x0 - 14 - tw) : x1 + 14) + "px"; // (and to its left where the window is too narrow)
+          s.tagEl.style.top = Math.max(8, y0 + h * 0.5 - 24) + "px";
+        } else {
+          let y = y0 + h * 0.3 - 86;
+          if (y < 8) y = y1 + 10; // (above, and below where there is no room)
+          s.tagEl.style.left = x0 + w * 0.5 - 18 + "px";
+          s.tagEl.style.top = y + "px";
+        }
       }
     }
     dirty = false;

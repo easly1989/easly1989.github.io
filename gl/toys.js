@@ -143,6 +143,7 @@ export async function build(kind, renderer) {
       group.add(m);
     }
   }
+  group.userData.name = KINDS[kind].name; // (what the room's boxes call it: gl/room-api.js)
   return { group, height: { yarn: 52, ball: 42, mouse: 36, bag: 58, paper: 34 }[kind] };
 }
 
@@ -361,7 +362,12 @@ export function toys({ phys, objects, scene, invalidate }) {
 
   return {
     // each toy: its kind, name, object, where it lies, and its thread
-    list: () => spots.map((s) => ({ kind: s.kind, name: KINDS[s.kind].name, object: s.object, rope: s.rope, laid: s.still, ...where(s.object) })),
+    list: () =>
+      spots.map((s) => {
+        const e = { kind: s.kind, name: KINDS[s.kind].name, object: s.object, rope: s.rope, laid: s.still, ...where(s.object) };
+        Object.defineProperty(e, "spot", { value: s }); // (his busy flag: not enumerable, so that a check that reads the list from the page does not carry the whole toy out)
+        return e;
+      }),
     touch,
     // the treats on the desk, each where it lies
     treats: () => treats.filter((t) => t.parent).map((t) => ({ object: t, ...where(t) })),
