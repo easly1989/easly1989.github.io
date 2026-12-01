@@ -234,7 +234,7 @@ export function react(parts, { invalidate, reduced, soundOn }) {
   };
   // (asked ten times a second whether anything is heard: the loop of frames runs only while it is)
   setInterval(() => {
-    if (!running && read() > 0.02) start();
+    if (!running && !document.hidden && read() > 0.02) start();
   }, 100);
   return {
     get level() {
@@ -281,7 +281,7 @@ export function volume(parts, { canvas, linkLayer, invalidate }) {
     get,
     set,
     text: () => `Volume ${pct()} %`,
-    tip: () => `Drag up or down  ${bar()} ${pct()} %`, // (the tooltip's second line: how, and where it stands)
+    tip: () => `Drag up or down ${bar()} ${pct()} %`, // (the tooltip's second line: how, and where it stands)
   });
   // dragged: 250 px of the pointer from silence to full
   let drag = null;
@@ -295,23 +295,27 @@ export function volume(parts, { canvas, linkLayer, invalidate }) {
     linkLayer.setHover("volume");
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (drag) set(drag.v + (drag.y - e.clientY) / 250);
+    if (!drag || e.pointerId !== drag.id) return;
+    if (e.buttons === 0) return end(e); // (the button was let go where nothing saw it)
+    set(drag.v + (drag.y - e.clientY) / 250);
   });
-  const end = () => {
-    if (!drag) return;
+  const end = (e) => {
+    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
     drag = null;
     linkLayer.hold = null;
-    linkLayer.setHover(null);
+    linkLayer.setHover(e && e.clientX !== undefined ? linkLayer.pickAt(e.clientX, e.clientY) : null); // (what is under the pointer now: the wheel, if it is still on it)
     window.CRT?.clack?.(); // (what it is now, heard)
   };
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener("lostpointercapture", end); // (a release that was lost, the window left: the drag does not stay on)
+  // scrolled over: 1 % to each 40 px of the scroll (a trackpad's flick is many small steps, not one big one); not sideways, not a pinch
   canvas.addEventListener(
     "wheel",
     (e) => {
-      if (linkLayer.pickAt(e.clientX, e.clientY) !== "volume") return;
+      if (!e.deltaY || e.ctrlKey || linkLayer.pickAt(e.clientX, e.clientY) !== "volume") return;
       e.preventDefault();
-      set(get() + (e.deltaY < 0 ? 0.03 : -0.03));
+      set(get() - (e.deltaY * (e.deltaMode === 1 ? 16 : 1)) / 4000);
     },
     { passive: false },
   );

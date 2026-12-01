@@ -246,6 +246,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     kind: "button",
     name: "Volume",
     slider: {},
+    off: () => !volumeSpec.slider.impl, // (not there to reach until what it does is bound)
     object: objects.volume,
     tag: { name: "Volume", small: () => (volumeSpec.slider.impl ? volumeSpec.slider.impl.tip() : "Drag up or down") },
     rect: () => rectOf(objects.volume),
@@ -365,9 +366,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       if (s.tag.small) {
         const sm = document.createElement("small");
         sm.textContent = typeof s.tag.small === "function" ? s.tag.small() : s.tag.small; // (a tooltip that says where something stands is asked again: `refresh`)
-        sm.style.whiteSpace = "pre-line";
         s.tagSmall = sm;
-        sm.style.cssText = "display:block;font:400 .9rem/1.3 'Atkinson Hyperlegible',sans-serif;color:var(--paper-ink-2,#555b57)";
+        sm.style.cssText = "display:block;white-space:pre-line;font:400 .9rem/1.3 'Atkinson Hyperlegible',sans-serif;color:var(--paper-ink-2,#555b57)";
         t.append(sm);
       }
       tags.append(t);

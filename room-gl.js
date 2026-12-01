@@ -642,10 +642,12 @@ async function start() {
   paint();
   resize();
   // the hanging speaker's cones, which move to the sound that is heard, and the volume wheel beside it (gl/hifi.js)
-  {
+  try {
     const hf = await import("./gl/hifi.js");
     api.speaker = hf.react(hifiParts, { invalidate, reduced, soundOn: () => pc.soundOn() });
     api.volume = hf.volume(hifiParts, { canvas, linkLayer, invalidate });
+  } catch (e) {
+    console.warn("[room-gl] no speaker sound or volume:", e); // (an extra: the room comes up without them)
   }
   snaps.land(); // (the photo About showed goes to its place)
   // What moves by physics: the odds and ends on the desk, the room's solid things round them. An extra, made once the room is up: if the engine cannot load, or one of the room's

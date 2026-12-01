@@ -44,6 +44,10 @@
     var stored = parseFloat(localStorage.getItem("pc:volume"));
     if (stored >= 0 && stored <= 1) master = stored;
   } catch (e) {}
+  // the element's own volume: VOLUME, and the site's on it, until the track is routed through the analyser, where the volume is the gain's (a routed element's volume may not count)
+  function elementVolume() {
+    return gain ? VOLUME : Math.min(1, (VOLUME * master) / DEFAULT);
+  }
   function changed() {
     listeners.forEach(function (fn) {
       fn(state);
@@ -55,7 +59,7 @@
     audio = new Audio();
     audio.preload = "none";
     audio.loop = true;
-    audio.volume = Math.min(1, (VOLUME * master) / DEFAULT);
+    audio.volume = elementVolume();
     audio.muted = muted;
     audio.src = "assets/radio/" + TRACKS[state.station].file + ".mp3";
     base = at;
@@ -135,7 +139,7 @@
       analyser = actx.createAnalyser();
       analyser.fftSize = 512;
       gain = actx.createGain(); // (a track routed through the analyser is silenced here: an element's muted may not reach it)
-      gain.gain.value = muted ? 0 : 1;
+      gain.gain.value = muted ? 0 : master / DEFAULT; // (a routed track's volume is this, not its element's)
       analyser.connect(gain);
       gain.connect(actx.destination);
       bins = new Uint8Array(analyser.fftSize);
@@ -177,7 +181,8 @@
     // the site's volume, 0 to 1
     volume: function (v) {
       master = Math.max(0, Math.min(1, +v || 0));
-      if (audio) audio.volume = Math.min(1, (VOLUME * master) / DEFAULT);
+      if (audio) audio.volume = elementVolume();
+      if (gain) gain.gain.value = muted ? 0 : master / DEFAULT;
     },
     // how loud the music is just now, 0 to 1 (0 while muted or off), from the waveform the projector shows
     level: function () {
@@ -188,13 +193,13 @@
         var d = (b[i] - 128) / 128;
         s += d * d;
       }
-      return Math.min(1, Math.sqrt(s / b.length) * 3);
+      return Math.min(1, Math.sqrt(s / b.length) * 3 * (master / DEFAULT)); // (the waveform is taken before the volume: it follows it)
     },
     // silenced, still playing, so that it is where it was when the sound comes back (the scene's speaker, gl/pc.js)
     mute: function (yes) {
       muted = !!yes;
       if (audio) audio.muted = muted;
-      if (gain) gain.gain.value = muted ? 0 : 1;
+      if (gain) gain.gain.value = muted ? 0 : master / DEFAULT;
     },
     stations: TRACKS.length,
     // what is on air: its title and author
