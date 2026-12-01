@@ -5,7 +5,7 @@
 // wake what they meet and sleep once still. A body is drawn where it is: its object is moved, and the scene is asked for a frame (shadows too) while anything moves.
 // The API is the CSS room's `fall` (room-fall.js), with the scene's objects for its elements and scene px (x east, y north, z up from the desk's top) for its room px, so that Willy's
 // actions find the same words here: push, flick, paw, tip, where, state, rebox. Under reduced motion nothing moves.
-// Slice B (toys, a real rope for the yarn) and D (the plant's pot) build on `add`, `rope` and `world`.
+// The toys (slice B, gl/toys.js) are bodies of it, and the yarn's thread (gl/rope.js) is built on `world`, `body`, `onStep` and `onFrame`; slice D (the plant's pot) builds on `add` too.
 
 import { THREE } from "./kit.js";
 import RAPIER from "rapier";
@@ -21,7 +21,7 @@ const MAT = { x0: -680, x1: 680, y0: -480, y1: 480 };
 const BACK = 640,
   RIGHT = 710; // (the faces of the back and right walls)
 // what is not a solid thing of the desk or the floor: on the walls, drawn only, or a body of its own
-const SKIP = /^(sign|poster|nav|cards|switch|window|cable|loose-)/;
+const SKIP = /^(sign|poster|nav|cards|switch|window|cable|loose-|toy-)/;
 // the open things, which are met as their own triangles
 const OPEN = new Set(["nest", "bin"]);
 // what each small thing is, for the way it moves: the axis of a cylinder (it rolls), or a box (it slides and tips)
@@ -77,9 +77,11 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
     return list;
   };
   function build() {
-    for (const c of fixedColliders) world.removeCollider(c, false);
+    for (const c of fixedColliders) {
+      world.removeCollider(c, false);
+      owners.delete(c.handle); // (the room's only: a thread's beads keep the name they were given)
+    }
     fixedColliders = [];
-    owners.clear();
     owner = "room";
     // the floor, the back and right walls, the desk (bare wood), the mat on it (rubber: it grips)
     slab(-4000, 4000, -4000, 4000, FLOOR - 200, FLOOR, 0.6, 0.2);
@@ -126,8 +128,9 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
   const emit = (name, detail) => (listeners[name] || []).forEach((f) => f(detail));
   const tmp = new THREE.Vector3(),
     q = new THREE.Quaternion();
-  // `shape`: { cylinder: "x" | "y" | "z" } (it rolls about it) or { ball: r px }; else a box of its own size
-  function add(o, { shape, density = 1.2, name } = {}) {
+  // `shape`: { cylinder: "x" | "y" | "z" } (it rolls about it), { ball: r px }, { capsule: [half length, radius] px, along y } or a box of its own size; `center` is where its middle is in the
+  // object's own frame, where it is not the middle of what is drawn (a tail, a thread); `friction` and `restitution` for a thing that grips or bounces more than the rest
+  function add(o, { shape, density = 1.2, name, center, friction = 0.45, restitution = 0.25 } = {}) {
     if (bodies.has(o)) return bodies.get(o);
     o.updateWorldMatrix(true, true);
     // (measured with no turn: its size in its own axes, and where its middle is)
@@ -139,7 +142,7 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
       mid = box.getCenter(new THREE.Vector3());
     o.quaternion.copy(turn);
     o.updateWorldMatrix(true, true);
-    const off = mid.clone().sub(o.position), // (the middle, from the object's origin, in its own frame before the turn)
+    const off = center ? new THREE.Vector3(...center) : mid.clone().sub(o.position), // (the middle, from the object's origin, in its own frame before the turn)
       c0 = o.position.clone().add(off.clone().applyQuaternion(turn));
     const b = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
@@ -155,6 +158,7 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
       hz = Math.max(size.z, 3) / 2 / U;
     let desc;
     if (shape && shape.ball) desc = RAPIER.ColliderDesc.ball(shape.ball / U);
+    else if (shape && shape.capsule) desc = RAPIER.ColliderDesc.capsule(shape.capsule[0] / U, shape.capsule[1] / U); // (its axis is y, as the mouse's)
     else if (shape && shape.cylinder) {
       // (Rapier's cylinder stands on y: turned to lie on the axis asked)
       const ax = shape.cylinder;
@@ -164,7 +168,7 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
       const rot = new THREE.Quaternion().setFromEuler(new THREE.Euler(ax === "z" ? Math.PI / 2 : 0, 0, ax === "x" ? -Math.PI / 2 : 0));
       desc.setRotation({ x: rot.x, y: rot.y, z: rot.z, w: rot.w });
     } else desc = RAPIER.ColliderDesc.cuboid(hx, hy, hz);
-    desc.setDensity(density).setFriction(0.45).setRestitution(0.25).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
+    desc.setDensity(density).setFriction(friction).setRestitution(restitution).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
     const c = world.createCollider(desc, b);
     b.sleep();
     const rec = { b, c, off: off.clone(), half: { x: size.x / 2, y: size.y / 2 }, shown: false, fell: false, name: name || o.name };
@@ -173,6 +177,9 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
     return rec;
   }
   const byCollider = new Map();
+  // what runs with the loop: after each step of the world (a rope pays its thread out), and each frame (what it draws); each returns whether it still has frames to ask for
+  const stepHooks = new Set(),
+    frameHooks = new Set();
   const drop = (o) => {
     const r = bodies.get(o);
     if (!r) return;
@@ -221,6 +228,13 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
     while (acc >= STEP && steps++ < 8) {
       world.step(events);
       acc -= STEP;
+      for (const f of stepHooks) {
+        try {
+          f();
+        } catch (e) {
+          console.warn("[physics] a step hook failed", e);
+        }
+      }
       events.drainCollisionEvents((h1, h2, started) => {
         if (!started || !flicking) return;
         const a = paw && (h1 === paw.c.handle ? h2 : h2 === paw.c.handle ? h1 : null);
@@ -252,6 +266,14 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
         removed.push(r.name);
       }
     }
+    // (a hook that fails is not to stop the world: said, and the loop goes on)
+    for (const f of frameHooks) {
+      try {
+        awake = f() || awake;
+      } catch (e) {
+        console.warn("[physics] a frame hook failed", e);
+      }
+    }
     invalidate();
     if (awake || pawing) requestAnimationFrame(frame);
     else running = false;
@@ -278,6 +300,21 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
     },
     add,
     drop,
+    // the record of a body of ours: its Rapier body and collider (for what is built on them)
+    body: (o) => bodies.get(o),
+    // a collider that is not a thing of the room or of the small things, named for what a query of `touching` says it is (a thread's bead)
+    own(c, name) {
+      owners.set(c.handle, name);
+      return () => owners.delete(c.handle); // (forgets it)
+    },
+    onStep(f) {
+      stepHooks.add(f);
+      return () => stepHooks.delete(f);
+    },
+    onFrame(f) {
+      frameHooks.add(f);
+      return () => frameHooks.delete(f);
+    },
     on(name, f) {
       (listeners[name] ||= []).push(f);
     },
@@ -388,6 +425,7 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
     addOdds() {
       for (const [name, o] of Object.entries(objects)) if (name.startsWith("loose-")) add(o, { shape: SHAPES[name.slice(6)], name: name.slice(6) });
     },
+    reduced,
   };
   api.addOdds();
   return api;

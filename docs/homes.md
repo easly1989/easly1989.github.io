@@ -161,6 +161,16 @@ again once still, and taken out of the room once they are out of the frame. The 
 `where`, `state`, `rebox`, and `on("knocked")`; `add(object, { shape })` makes any object a body, `world` and `RAPIER` are there for the toys' rope (slice B) and the plant's pot (slice D).
 Nothing falls under reduced motion. Willy does not use it yet (slice C): his actions on the desk are still skipped in the scene. The debug panel's Physics section drops and rolls balls.
 
+Willy's toys (ticket 13 slice B, `gl/toys.js`, `gl/rope.js`): two to four of the yarn, the crinkle ball, the catnip mouse, the treat bag and, now and then, the paper bag lie on the desk on each
+visit (all five with `?toys`, those named with `?toys=yarn,bag`, none with `?toys=none`), put where they go into nothing after the odds and ends (room-gl.js `scatter`), in the CSS room's sizes.
+Each is a body: a ball rolls, the mouse is a capsule, the bags are boxes that tip. Each has a button, the last five of the Tab order, "Play with the yarn" and so on; they do not rise when pointed
+at, because physics moves them. Pressed: the yarn is sent off at random and pays out a real thread, a chain of beads of 8 px each held to the next by a rope joint (the first fixed where it
+began, the last held to the ball), 18 to 52 beads, so a length of its own each time; the thread lies on the desk, meets what is in its way, goes over the desk's edge with the ball hanging from
+it, and the ball grows smaller as it gives it up. A press when all of it is out winds it back; a press when it is wound sends it again. The crinkle ball hops and is squeezed, the mouse spins, the
+paper bag is shaken, the treat bag tips over and throws up to three treats (small fish, bodies too, `toys.treats()`, `toys.eat(t)`). `toytouch` is dispatched on the window for Willy (slice C).
+Under reduced motion nothing moves: the yarn is laid out on its thread, still, and goes back with the next press; the treats are laid round the bag; the crinkle ball, the mouse and the paper bag have nothing to show that does not move, so a press says and tells nothing. Winding gives up, leaving the thread out, when something keeps the ball from the last bead for a second and a half; a thread that is all wound is taken away. Gravity here is 13000 px/s², so a hop
+of 20 px wants 700 px/s up. The debug panel's Physics section presses each toy.
+
 The photos the camera takes (#192, `gl/photos.js`, `photos.js`): seven prints, each with its place as the CSS room has them (`SPOTS`, from room.js's `SNAP_SPOTS`: on the back wall
 round the name and the poster, or stuck on the old computer's side round the note, laid out in the note's own frame, read from its geometry). A print is 84 by 102: the white border,
 the thumbnail cut to fit, what is written on its bottom edge in its hand (drawn letter by letter on a canvas, each leaning and off the line a little, shrunk to stay on the edge), and a
