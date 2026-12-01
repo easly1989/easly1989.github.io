@@ -236,6 +236,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     name: "Sound effects",
     object: objects.hifi.userData.box, // (the speaker: its cable runs down to the floor and is not what the box, the tag and the outline are drawn round)
     tag: { name: "Room sounds", small: "Turn them on or off" },
+    hideTag: () => pc.soundBusy, // (not while its cable is cut or mended: the tag would cover the sparks and the tape)
     pressed: () => (pc.pendingMute === null ? pc.soundOn() : !pc.pendingMute),
     rect: () => rectOf(objects.hifi.userData.box),
     run: () => pc.toggleSound(),
@@ -412,8 +413,9 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   const showing = (s) => s === hovered || s.focused;
   function show(s) {
     if (s.tagEl) {
-      s.tagEl.style.opacity = showing(s) ? "1" : "0";
-      s.tagEl.style.translate = showing(s) ? "0 0" : "0 6px";
+      const on = showing(s) && !(s.hideTag && s.hideTag()); // (a tag that would cover what its object is doing is not shown meanwhile)
+      s.tagEl.style.opacity = on ? "1" : "0";
+      s.tagEl.style.translate = on ? "0 0" : "0 6px";
       s.tagEl.style.transition = reduced() ? "none" : TR; // (asked each time)
     }
     if (showing(s) && s.sway && !reduced()) s.swayAt = performance.now();
@@ -430,6 +432,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   }
   for (const s of specs) if (s.el && s.kind === "button" && s.pressed) s.el.setAttribute("aria-pressed", String(!!s.pressed()));
   const sync = () => {
+    for (const s of specs) if (s.hideTag) show(s);
     for (const s of specs) if (s.pressed) s.el.setAttribute("aria-pressed", String(!!s.pressed()));
   };
   light.onChange(sync);

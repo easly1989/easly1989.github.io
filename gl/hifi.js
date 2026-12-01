@@ -122,8 +122,8 @@ export async function build(renderer) {
     box.add(g);
     drivers.push({ g, y0: g.position.y, amp, phase: drivers.length * 1.7 });
   };
-  driver(30, holes[0].x, cz + holes[0].z, 5.5, 2.4);
-  driver(10.5, holes[1].x, cz + holes[1].z, 3, 1.3);
+  driver(30, holes[0].x, cz + holes[0].z, 5.5, 4.2);
+  driver(10.5, holes[1].x, cz + holes[1].z, 3, 2.4);
   // the bracket: a steel shelf under it, and a plate on each wall behind it
   const steel = std("#44484e", 0.4, { metalness: 0.7 });
   const shelf = mesh(roundedBox(BOX.w - 16, BOX.d - 10, 4, 1, 1), steel);
@@ -207,16 +207,16 @@ export function react(parts, { invalidate, reduced, soundOn }) {
   const read = () => {
     if (over !== null) return over;
     if (reduced() || !soundOn()) return 0;
-    return Math.min(1, 1.8 * Math.max(window.CRT?.level?.() ?? 0, window.RADIO?.level?.() ?? 0)); // (what is played is rarely louder than half: the cones are driven a little harder than it)
+    return Math.min(1, 3 * Math.max(window.CRT?.level?.() ?? 0, window.RADIO?.level?.() ?? 0)); // (what is played is rarely louder than a third: the cones are driven a good deal harder than it)
   };
   function frame() {
     const t = performance.now() / 1000,
       target = reduced() ? 0 : read();
     lvl += (target - lvl) * (target > lvl ? 0.55 : 0.15);
     for (const d of drivers) d.g.position.y = d.y0 + d.amp * lvl * (0.55 + 0.45 * Math.sin(t * 38 + d.phase));
-    const tr = Math.max(0, lvl - 0.35) / 0.65; // (only the loud ones shake it)
-    box.position.set(base.x + Math.sin(t * 63) * 0.7 * tr, base.y + Math.sin(t * 71 + 1) * 0.7 * tr, base.z + Math.sin(t * 57 + 2) * 0.5 * tr);
-    box.rotation.z = turn + Math.sin(t * 47) * 0.006 * tr;
+    const tr = Math.min(1, Math.max(0, lvl - 0.1) / 0.6); // (only what is not quiet shakes it)
+    box.position.set(base.x + Math.sin(t * 63) * 2 * tr, base.y + Math.sin(t * 71 + 1) * 2 * tr, base.z + Math.sin(t * 57 + 2) * 1.5 * tr);
+    box.rotation.z = turn + Math.sin(t * 47) * 0.014 * tr;
     invalidate();
     if (lvl > 0.004 || target > 0.004) requestAnimationFrame(frame);
     else {
