@@ -136,7 +136,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     button(rc, "Power", () => pc.power(!pc.on), () => pc.on);
     button(rc, "Red light (error)", () => (pc.error = !pc.error), () => pc.error);
     button(rc, "Disk read", () => (pc.diskUntil = performance.now() + 600));
-    button(rc, "Speaker (all sound)", () => pc.toggleSound(), () => pc.soundOn());
+    button(rc, "Speaker: cut or mend the cable (all sound)", () => pc.toggleSound(), () => pc.soundOn());
   }
   // the opening moves: one to play without leaving, and the way back
   if (mv) {

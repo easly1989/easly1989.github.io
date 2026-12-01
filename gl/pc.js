@@ -121,15 +121,27 @@ export function createPc(light) {
     },
     // the speaker: every sound of the site, the room's and the radio's, on or off
     soundOn: () => !(window.CRT && window.CRT.muted()),
+    // the speaker hung in the corner (gl/hifi.js) is told first: its cable is cut, with a crackle, and then the sound goes; or it is mended, and then the sound is back. Under reduced
+    // motion at once.
     toggleSound() {
       const c = crt();
-      if (!c) return;
+      if (!c || pc.soundBusy) return;
       const mute = !c.muted();
-      c.mute(mute);
-      window.RADIO?.mute?.(mute);
-      window.dispatchEvent(new Event("gl-redraw")); // (the speaker shows it: gl/lighting.js)
-      if (!mute) setTimeout(c.clack, 120); // (once its volume has come up)
+      const still = window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const apply = () => {
+        c.mute(mute);
+        window.RADIO?.mute?.(mute);
+        window.dispatchEvent(new Event("gl-redraw")); // (what shows the state of the sound: the link layer)
+        if (!mute) setTimeout(c.clack, 120); // (once its volume has come up)
+        pc.soundBusy = false;
+      };
+      window.dispatchEvent(new CustomEvent("gl-sound", { detail: { mute } }));
+      if (still) return apply();
+      pc.soundBusy = true;
+      if (mute) c.crackle?.();
+      setTimeout(apply, mute ? 420 : 1150); // (the crackle, or the mending)
     },
+    soundBusy: false,
   };
   // (the light's screen source can be set by others, the debug panel: the computer follows it)
   light.onChange(() => {

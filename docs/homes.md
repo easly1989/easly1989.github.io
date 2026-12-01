@@ -161,6 +161,14 @@ again once still, and taken out of the room once they are out of the frame. The 
 `where`, `state`, `rebox`, and `on("knocked")`; `add(object, { shape })` makes any object a body, `world` and `RAPIER` are there for the toys' rope (slice B) and the plant's pot (slice D).
 Nothing falls under reduced motion. Willy does not use it yet (slice C): his actions on the desk are still skipped in the scene. The debug panel's Physics section drops and rolls balls.
 
+The hanging speaker (#195, `gl/hifi.js`) is the site's sound switch, in place of the red slash on the old computer's speaker (which is now only a grille). It is a vintage wooden
+speaker hung high in the corner of the back and right walls, turned on its diagonal and held by a steel bracket on both walls, its top cut by the frame as the real ones that reach the ceiling
+are: a wooden frame round a tray, a cloth grille set back in it, a woofer and a tweeter as real cones and dust caps over a dark baffle. A cable runs down from it behind the desk to the floor: a
+chain of beads held by rope joints (the same idea as the yarn's thread, `build` and `wire`). Pressed (`pc.toggleSound`, which tells it with `gl-sound` first) it is cut at the same bead each
+time, with sparks and a crackle (`CRT.crackle`) and then the sound goes (420 ms later); pressed again, the lower end is drawn up and joined (1.1 s), a turn of black tape goes over the break
+and the sound comes back. Cut again it breaks at the same spot, the tape on the upper end. It is cut from the start where the sound is kept off (`pc:mute`). Under reduced motion it is cut and
+mended at once, with no sparks. It is a button, "Sound effects", where the old speaker's was in the Tab order.
+
 Willy's toys (ticket 13 slice B, `gl/toys.js`, `gl/rope.js`): two to four of the yarn, the crinkle ball, the catnip mouse, the treat bag and, now and then, the paper bag lie on the desk on each
 visit (all five with `?toys`, those named with `?toys=yarn,bag`, none with `?toys=none`), put where they go into nothing after the odds and ends (room-gl.js `scatter`), in the CSS room's sizes.
 Each is a body: a ball rolls, the mouse is a capsule, the bags are boxes that tip. Each has a button, the last five of the Tab order, "Play with the yarn" and so on; they do not rise when pointed

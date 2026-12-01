@@ -349,6 +349,16 @@
         hiss(t + d, 0.04, 0.12, 4200, 3);
       });
     },
+    // a cable cut with the sound on: a snap, a few crackles and a short buzz (the speaker of the scene, gl/hifi.js; it is played before the mute takes the sound away)
+    crackle: function () {
+      if (!touched || muted || !audio()) return;
+      var t = ctx.currentTime;
+      hiss(t, 0.05, 0.5, 3200, 0.8);
+      [0.05, 0.1, 0.15, 0.22, 0.3].forEach(function (d) {
+        hiss(t + d, 0.03, 0.2 + Math.random() * 0.25, 2000 + Math.random() * 3000, 1.5);
+      });
+      tone("sawtooth", 95, 48, t, 0.3, 0.1, 0.003);
+    },
     // a cat purring, for secs: a low rumble in pulses
     purr: function (secs) {
       if (!touched || muted || !audio()) return;

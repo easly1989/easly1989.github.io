@@ -21,7 +21,7 @@ const MAT = { x0: -680, x1: 680, y0: -480, y1: 480 };
 const BACK = 640,
   RIGHT = 710; // (the faces of the back and right walls)
 // what is not a solid thing of the desk or the floor: on the walls, drawn only, or a body of its own
-const SKIP = /^(sign|poster|nav|cards|switch|window|cable|loose-|toy-)/;
+const SKIP = /^(sign|poster|nav|cards|switch|window|cable|loose-|toy-|hifi)/;
 // the open things, which are met as their own triangles
 const OPEN = new Set(["nest", "bin"]);
 // what each small thing is, for the way it moves: the axis of a cylinder (it rolls), or a box (it slides and tips)

@@ -229,14 +229,15 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       before: (e) => (!e || !(e.ctrlKey || e.metaKey || e.shiftKey)) && window.PHOTOS.choose(g.userData.photo),
       off: () => !g.visible || g.userData.landing,
     });
-  // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
+  // the speaker hung in the corner: it silences every sound of the site (gl/pc.js), its cable cut or mended (gl/hifi.js); then the old computer's power switch
   add({
     id: "speaker",
     kind: "button",
     name: "Sound effects",
-    object: objects.pc.getObjectByName("speaker"),
+    object: objects.hifi,
+    tag: { name: "Sound effects", small: "Cut the cable to mute, tape it to hear again." },
     pressed: () => pc.soundOn(),
-    rect: () => rectOf(objects.pc.getObjectByName("speaker")),
+    rect: () => rectOf(objects.hifi),
     run: () => pc.toggleSound(),
   });
   // the old computer's power switch, the rocker at the foot of its case (its keyboard's and speaker's controls are ticket 14's)

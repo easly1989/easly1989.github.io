@@ -86,26 +86,13 @@ export async function computer(renderer) {
     m.userData.proxy = true;
     return m;
   };
-  const speaker = new THREE.Group(); // (the link layer's: it is the switch of the site's sound, gl/links.js)
-  speaker.name = "speaker";
+  const speaker = new THREE.Group(); // (a grille: the switch of the site's sound is the speaker in the corner, gl/hifi.js)
+  speaker.name = "grille";
   for (let i = 0; i < 3; i++) {
     const slit = mesh(roundedBox(4, 3, 40, 1, 1), plastic("#47423a", 0.7));
     slit.position.set(-W / 2 + 232 + i * 12 + 2, FY - 1, 28);
     speaker.add(slit);
   }
-  // muted, a red slash across the slits (shown by gl/lighting.js, as the CSS room draws one)
-  const slashMat = plastic("#d8352a", 0.5);
-  slashMat.emissive = new THREE.Color("#ff3b2a");
-  slashMat.emissiveIntensity = 0.7;
-  const slash = mesh(roundedBox(3.4, 1.6, 62, 1, 1), slashMat, { cast: false });
-  slash.position.set(-W / 2 + 246, FY - 2.4, 28);
-  slash.rotation.y = 0.62;
-  slash.visible = false;
-  speaker.userData.slash = slash;
-  speaker.add(slash);
-  const hit = proxy(30, 10, 52);
-  hit.position.set(-W / 2 + 250, FY - 2, 28);
-  speaker.add(hit);
   group.add(speaker);
   const rocker = mesh(roundedBox(36, 6, 36, 3, 2), plastic("#5a5248", 0.45));
   rocker.name = "power-rocker";

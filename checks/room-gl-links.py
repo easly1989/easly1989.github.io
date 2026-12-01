@@ -87,7 +87,7 @@ try:
         print("   got:", got)
     check(b.js("document.querySelector('.room-link[aria-label=\"Projects\"]').getAttribute('aria-current')") == "page", "the menu's own page is marked as the current one")
     check(b.js("[...document.querySelectorAll('button.room-link[aria-label=\"Radio\"], button.room-link[aria-label=\"Projector\"], button.room-link[aria-label=\"Room light\"]')].every((e) => e.getAttribute('aria-pressed') !== null)"), "the radio, the projector and the light's switch say whether they are on")
-    boxes = b.js("ROOMGL.links.specs.map((s) => s.box).filter(Boolean)")
+    boxes = b.js("ROOMGL.links.specs.filter((s) => s.id !== 'speaker').map((s) => s.box).filter(Boolean)")  # (the hanging speaker goes up past the top of the frame, as the real ones go up to the ceiling: room-gl-speaker.py)
     check(all(w > 3 and h > 3 for (_, _, w, h) in boxes) and all(0 <= x < 1440 and 0 <= y < 900 for (x, y, _, _) in boxes), "each element lies over its object, inside the window")
 
     # ---- Tab walks them in that order, each with the keyboard's focus shown
@@ -144,7 +144,8 @@ try:
     was = b.js("ROOMGL.light.sources.screen")
     click(b, sx, sy)
     check(b.js("ROOMGL.light.sources.screen") == was, "a click on the computer's screen does not work its power switch")
-    x, y = centre(b, "speaker")
+    # (the speaker hangs high in the corner and its cable runs down from it: its element is tall, so the point to click is the middle of the speaker itself)
+    x, y = b.js("(() => { const T = ROOMGL.THREE, c = new T.Box3().setFromObject(ROOMGL.objects.hifi.userData.box).getCenter(new T.Vector3()); return ROOMGL.links.project(c); })()")
     sound = b.js("document.querySelector('.room-link[aria-label=\"Sound effects\"]').getAttribute('aria-pressed')")
     click(b, x, y)
     after = b.js("document.querySelector('.room-link[aria-label=\"Sound effects\"]').getAttribute('aria-pressed')")
