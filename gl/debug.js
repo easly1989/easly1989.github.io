@@ -136,7 +136,9 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     button(rc, "Power", () => pc.power(!pc.on), () => pc.on);
     button(rc, "Red light (error)", () => (pc.error = !pc.error), () => pc.error);
     button(rc, "Disk read", () => (pc.diskUntil = performance.now() + 600));
-    button(rc, "Speaker (all sound)", () => pc.toggleSound(), () => pc.soundOn());
+    button(rc, "Speaker: cut or mend the cable (all sound)", () => pc.toggleSound(), () => pc.soundOn());
+    // (the speaker's cones and box, played at a level of their own, or back to what is heard)
+    for (const [label, v] of [["Cones: loud", 0.95], ["Cones: quiet", 0.25], ["Cones: what is heard", null]]) button(rc, label, () => window.ROOMGL.speaker?.setLevel(v));
   }
   // the opening moves: one to play without leaving, and the way back
   if (mv) {

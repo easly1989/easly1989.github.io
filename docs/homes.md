@@ -161,6 +161,21 @@ again once still, and taken out of the room once they are out of the frame. The 
 `where`, `state`, `rebox`, and `on("knocked")`; `add(object, { shape })` makes any object a body, `world` and `RAPIER` are there for the toys' rope (slice B) and the plant's pot (slice D).
 Nothing falls under reduced motion. Willy does not use it yet (slice C): his actions on the desk are still skipped in the scene. The debug panel's Physics section drops and rolls balls.
 
+The hanging speaker (#195, `gl/hifi.js`) is the site's sound switch, in place of the red slash on the old computer's speaker (which is now only a grille). It is a vintage wooden
+speaker hung high in the corner of the back and right walls, turned on its diagonal and held by a steel bracket on both walls, its top cut by the frame as the real ones that reach the ceiling
+are: a wooden frame round a tray, a cloth grille set back in it, a woofer and a tweeter as real cones and dust caps over a dark baffle. A cable runs down from it behind the desk to the floor: a
+chain of beads held by rope joints (the same idea as the yarn's thread, `build` and `wire`). Pressed (`pc.toggleSound`, which tells it with `gl-sound` first) it is cut at the same bead each
+time, with sparks and a crackle (`CRT.crackle`) and then the sound goes (420 ms later; the choice is kept at once); pressed again, the lower end is drawn up and joined (1.1 s), a patch of blue
+insulating tape wound by hand (five turns that do not match, each tilted and crumpled, and a loose end: `handPatch`) goes over the break and the sound comes back. Cut again it breaks at the same
+spot, the tape on the upper end. It is cut from the start where the sound is kept off (`pc:mute`), with the tape if it was mended in this visit. Under reduced motion it is cut and mended at once,
+with no sparks. It is a button, "Sound effects", where the old speaker's was in the Tab order.
+
+The speaker plays what it makes (`react`): while anything is heard (the radio's waveform, `RADIO.level()`, or what the room plays, `CRT.level()`, an analyser on its output) the cones
+go out and back to the beat (the bass of what is heard: the lowest bands of an analyser's spectrum, `RADIO.bass()`, `CRT.bass()`) and the box stays still; not under reduced motion, not while the sound is off. By it, on the back wall, is the volume: a knurled thumbwheel in the slot of a
+steel plate, of which only a sliver shows. It is a slider ("Volume", in the Tab order after the speaker): dragged up or down (250 px from silence to full), scrolled over, or moved with the arrow
+keys (5 %, the page keys 10 %, Home, End). The volume, 0 to 1, is kept in this browser (`pc:volume`, read by crt.js and radio.js, which both play at 0.6 of it as they always did) and the wheel
+turns two turns over it. Its tooltip says how to use it and where it stands, and stays while it is dragged. The debug panel plays the cones at a level of their own.
+
 Willy's toys (ticket 13 slice B, `gl/toys.js`, `gl/rope.js`): two to four of the yarn, the crinkle ball, the catnip mouse, the treat bag and, now and then, the paper bag lie on the desk on each
 visit (all five with `?toys`, those named with `?toys=yarn,bag`, none with `?toys=none`), put where they go into nothing after the odds and ends (room-gl.js `scatter`), in the CSS room's sizes.
 Each is a body: a ball rolls, the mouse is a capsule, the bags are boxes that tip. Each has a button, the last five of the Tab order, "Play with the yarn" and so on; they do not rise when pointed

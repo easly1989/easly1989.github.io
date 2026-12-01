@@ -39,21 +39,21 @@ WINDOW = """(() => { const p = ROOMGL.project(720, -200, 480); return [p[0] - 60
 KEYBOARD = """(() => { const q = ROOMGL.objects.pc.localToWorld(new ROOMGL.THREE.Vector3(0, -300, 0)), p = ROOMGL.project(q.x + 640, 440 - q.y, q.z); return [p[0] - 90, p[1] - 40, 180, 100]; })()"""
 
 
-def go(b, base, query="", light=None, scheme="light", motion="reduce"):
+def go(b, base, query="", light=None, scheme="light", motion="reduce", settle=1.2):
     """A visit to the room, its light as left (or none left: a fresh visit)."""
     b.media(prefers_color_scheme=scheme, prefers_reduced_motion=motion)
     b.nav(base + "/index.html?room&roomgl", 1)
     b.js("sessionStorage.removeItem('room-light')" if light is None else f"sessionStorage.setItem('room-light', '{light}')")
     b.call("Page.navigate", url=base + "/index.html?room" + query)
-    wait(b)
+    wait(b, settle=settle)
 
 
-def wait(b, limit=40):
+def wait(b, limit=40, settle=1.2):
     t = time.time()
     while time.time() - t < limit:
         try:
             if b.js(READY):
-                time.sleep(1.2)
+                time.sleep(settle)
                 return True
         except RuntimeError:
             pass
@@ -88,7 +88,8 @@ try:
     s = b.js(STATE)
     check(not s["dawn"] and s["on"] and s["stored"] == "on" and "dawn" not in s["cls"] and s["rest"] is None and s["rocker"] is True,
           f"the switch clicks the light on and the dark's cover goes ({round(took + 1.2, 1)} s into the page; {s['cls']}, {s['stored']})")
-    go(b, base, "&weather=clear-day", None, motion="no-preference")
+    # (the scripts are stopped as soon as the scene says it is ready: the dark ends by itself 1.6 s after, and the scene now does more once it is up)
+    go(b, base, "&weather=clear-day", None, motion="no-preference", settle=0)
     b.call("Emulation.setScriptExecutionDisabled", value=True)
     time.sleep(4.6)
     b.call("Emulation.setScriptExecutionDisabled", value=False)

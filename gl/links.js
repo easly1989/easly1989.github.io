@@ -229,15 +229,28 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       before: (e) => (!e || !(e.ctrlKey || e.metaKey || e.shiftKey)) && window.PHOTOS.choose(g.userData.photo),
       off: () => !g.visible || g.userData.landing,
     });
-  // the old computer's speaker: it silences every sound of the site (gl/pc.js); then its power switch
+  // the speaker hung in the corner: it silences every sound of the site (gl/pc.js), its cable cut or mended (gl/hifi.js); then the old computer's power switch
   add({
     id: "speaker",
     kind: "button",
     name: "Sound effects",
-    object: objects.pc.getObjectByName("speaker"),
-    pressed: () => pc.soundOn(),
-    rect: () => rectOf(objects.pc.getObjectByName("speaker")),
+    object: objects.hifi.userData.box, // (the speaker: its cable runs down to the floor and is not what the box, the tag and the outline are drawn round)
+    tag: { name: "Room sounds", small: "Turn them on or off" },
+    hideTag: () => pc.soundBusy, // (not while its cable is cut or mended: the tag would cover the sparks and the tape)
+    pressed: () => (pc.pendingMute === null ? pc.soundOn() : !pc.pendingMute),
+    rect: () => rectOf(objects.hifi.userData.box),
     run: () => pc.toggleSound(),
+  });
+  // the volume: a thumbwheel by the speaker, a slider in the Tab order (the arrow keys), dragged or scrolled with the pointer (gl/hifi.js `volume` binds what it does once the room is up)
+  const volumeSpec = add({
+    id: "volume",
+    kind: "button",
+    name: "Volume",
+    slider: {},
+    off: () => !volumeSpec.slider.impl, // (not there to reach until what it does is bound)
+    object: objects.volume,
+    tag: { name: "Volume", small: () => (volumeSpec.slider.impl ? volumeSpec.slider.impl.tip() : "Drag up or down") },
+    rect: () => rectOf(objects.volume),
   });
   // the old computer's power switch, the rocker at the foot of its case (its keyboard's and speaker's controls are ticket 14's)
   add({
@@ -278,6 +291,25 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     } else {
       el.type = "button";
       if (s.pressed) el.setAttribute("aria-pressed", String(!!s.pressed()));
+    }
+    if (s.slider) {
+      // (a slider: 0 to 100, set by the arrow keys, page keys, Home and End)
+      el.setAttribute("role", "slider");
+      el.setAttribute("aria-valuemin", "0");
+      el.setAttribute("aria-valuemax", "100");
+      el.setAttribute("aria-valuenow", "60");
+      el.addEventListener("keydown", (e) => {
+        const i = s.slider.impl;
+        const by = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05, PageUp: 0.1, PageDown: -0.1 };
+        if (!i || e.ctrlKey || e.metaKey || e.altKey) return;
+        let v = null;
+        if (e.key in by) v = i.get() + by[e.key];
+        else if (e.key === "Home") v = 0;
+        else if (e.key === "End") v = 1;
+        if (v === null) return;
+        e.preventDefault();
+        i.set(v);
+      });
     }
     el.addEventListener("click", (e) => {
       // an object with a move: it plays (gl/moves.js) and the page follows; not under reduced motion, with a modified click or without cross-document view transitions, where the link just opens
@@ -334,8 +366,9 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       t.append(b);
       if (s.tag.small) {
         const sm = document.createElement("small");
-        sm.textContent = s.tag.small;
-        sm.style.cssText = "display:block;font:400 .9rem/1.3 'Atkinson Hyperlegible',sans-serif;color:var(--paper-ink-2,#555b57)";
+        sm.textContent = typeof s.tag.small === "function" ? s.tag.small() : s.tag.small; // (a tooltip that says where something stands is asked again: `refresh`)
+        s.tagSmall = sm;
+        sm.style.cssText = "display:block;white-space:pre-line;font:400 .9rem/1.3 'Atkinson Hyperlegible',sans-serif;color:var(--paper-ink-2,#555b57)";
         t.append(sm);
       }
       tags.append(t);
@@ -380,8 +413,9 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   const showing = (s) => s === hovered || s.focused;
   function show(s) {
     if (s.tagEl) {
-      s.tagEl.style.opacity = showing(s) ? "1" : "0";
-      s.tagEl.style.translate = showing(s) ? "0 0" : "0 6px";
+      const on = showing(s) && !(s.hideTag && s.hideTag()); // (a tag that would cover what its object is doing is not shown meanwhile)
+      s.tagEl.style.opacity = on ? "1" : "0";
+      s.tagEl.style.translate = on ? "0 0" : "0 6px";
       s.tagEl.style.transition = reduced() ? "none" : TR; // (asked each time)
     }
     if (showing(s) && s.sway && !reduced()) s.swayAt = performance.now();
@@ -398,6 +432,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   }
   for (const s of specs) if (s.el && s.kind === "button" && s.pressed) s.el.setAttribute("aria-pressed", String(!!s.pressed()));
   const sync = () => {
+    for (const s of specs) if (s.hideTag) show(s);
     for (const s of specs) if (s.pressed) s.el.setAttribute("aria-pressed", String(!!s.pressed()));
   };
   light.onChange(sync);
@@ -456,6 +491,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   let frame = 0,
     ev = null;
   canvas.addEventListener("pointermove", (e) => {
+    if (api.hold) return; // (something is being dragged: what is pointed at stays)
     ev = e;
     if (frame) return;
     frame = requestAnimationFrame(() => {
@@ -495,6 +531,24 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
 
   const api = {
     moves: null, // (gl/moves.js, once it is made)
+    hold: null, // (the id of what is being dragged: it stays the one pointed at)
+    // a slider's controls (gl/hifi.js): what it gets and sets (0 to 1), its words, and its tooltip's; and its aria and tooltip said again
+    bindSlider(id, impl) {
+      const s = specs.find((x) => x.id === id);
+      if (!s) return;
+      s.slider.impl = impl;
+      api.refresh(id);
+    },
+    refresh(id) {
+      const s = specs.find((x) => x.id === id);
+      if (!s) return;
+      const i = s.slider && s.slider.impl;
+      if (i) {
+        s.el.setAttribute("aria-valuenow", String(Math.round(i.get() * 100)));
+        s.el.setAttribute("aria-valuetext", i.text());
+      }
+      if (s.tagSmall && typeof s.tag.small === "function") s.tagSmall.textContent = s.tag.small();
+    },
     toys: null, // (gl/toys.js, once the physics is up)
     rectOf,
     project: (v) => {

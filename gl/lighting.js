@@ -267,10 +267,6 @@ export function lighting({ scene, rig, objects, light, reduced, pc, wake = () =>
   for (const g of [sign, nav]) for (const h of g.halos) h.userData.noAO = true;
   nav.gold.halo.userData.noAO = nav.gold.glitter.userData.noAO = true; // (Donate's gold: a glow and glitter, which cast nothing and are not picked)
 
-  // the speaker's slash: there when the site's sound is off
-  const slash = objects.pc.getObjectByName("speaker").userData.slash;
-  const syncMute = () => (slash.visible = !pc.soundOn());
-  addEventListener("gl-redraw", syncMute);
   let pagerWake = 0,
     noteWake = 0;
   // ---- the fan: while the computer runs, now and then (9 to 30 s, never as hard twice) a breath from its vents lifts the foot of the note, turning it about its stuck top edge, and lets it fall
@@ -380,7 +376,6 @@ export function lighting({ scene, rig, objects, light, reduced, pc, wake = () =>
     D = dark;
     F = fill;
     updatePc(now); // (the screen, its power light, its rocker)
-    syncMute();
     // and the radio's red lamp and its needle's backlight, which come on with it
     const rm = radio.userData;
     rm.led.emissiveIntensity = light.sources.radio ? 1.6 : 0;

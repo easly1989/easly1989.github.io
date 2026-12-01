@@ -9,9 +9,15 @@
   var noise = null;
   var playing = null;
   var muted = false;
+  var vol = 0.6; // the volume, 0 to 1: kept in this browser (`pc:volume`), set by the wheel by the speaker (gl/hifi.js); 0.6 is what the site has always played at
+  var lev = null; // an analyser on what is played, and its buffer, for the speaker's cones
+  var lbins = null;
+  var lfreq = null;
   var mews = null; // the promise of Willy's mew recordings, once asked for
   try {
     muted = localStorage.getItem("pc:mute") === "1";
+    var stored = parseFloat(localStorage.getItem("pc:volume"));
+    if (stored >= 0 && stored <= 1) vol = stored;
   } catch (e) {}
 
   // Browsers start audio only after a gesture; the first key or click wakes it.
@@ -33,8 +39,14 @@
       if (!Ctx) return null;
       ctx = new Ctx();
       out = ctx.createGain();
-      out.gain.value = muted ? 0 : 0.6;
+      out.gain.value = muted ? 0 : vol;
       out.connect(ctx.destination);
+      lev = ctx.createAnalyser();
+      lev.fftSize = 256;
+      lev.smoothingTimeConstant = 0.35; // (quick: the speaker's cones follow the beat)
+      lbins = new Uint8Array(lev.fftSize);
+      lfreq = new Uint8Array(lev.frequencyBinCount);
+      out.connect(lev);
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       var d = noise.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -349,6 +361,16 @@
         hiss(t + d, 0.04, 0.12, 4200, 3);
       });
     },
+    // a cable cut with the sound on: a snap, a few crackles and a short buzz (the speaker of the scene, gl/hifi.js; it is played before the mute takes the sound away)
+    crackle: function () {
+      if (!touched || muted || !audio()) return;
+      var t = ctx.currentTime;
+      hiss(t, 0.05, 0.5, 3200, 0.8);
+      [0.05, 0.1, 0.15, 0.22, 0.3].forEach(function (d) {
+        hiss(t + d, 0.03, 0.2 + Math.random() * 0.25, 2000 + Math.random() * 3000, 1.5);
+      });
+      tone("sawtooth", 95, 48, t, 0.3, 0.1, 0.003);
+    },
     // a cat purring, for secs: a low rumble in pulses
     purr: function (secs) {
       if (!touched || muted || !audio()) return;
@@ -395,7 +417,34 @@
       try {
         localStorage.setItem("pc:mute", muted ? "1" : "0");
       } catch (e) {}
-      if (out) out.gain.setTargetAtTime(muted ? 0 : 0.6, ctx.currentTime, 0.05);
+      if (out) out.gain.setTargetAtTime(muted ? 0 : vol, ctx.currentTime, 0.05);
+    },
+    // the volume, 0 to 1 (asked, or set and kept)
+    volume: function (v) {
+      if (v === undefined) return vol;
+      vol = Math.max(0, Math.min(1, +v || 0));
+      try {
+        localStorage.setItem("pc:volume", String(vol));
+      } catch (e) {}
+      if (out && !muted) out.gain.setTargetAtTime(vol, ctx.currentTime, 0.03);
+      return vol;
+    },
+    // how much bass is in what is played just now, 0 to 1: the lowest two bands of its spectrum (about 190 Hz and under)
+    bass: function () {
+      if (!lev || muted) return 0;
+      lev.getByteFrequencyData(lfreq);
+      return Math.max(0, Math.min(1, ((lfreq[0] + lfreq[1]) / 510 - 0.35) / 0.5)); // (the spectrum is in decibels, high for anything: what is above a third of its scale counts)
+    },
+    // how loud what is played is just now, 0 to 1 (0 while muted, or before anything has played)
+    level: function () {
+      if (!lev || muted) return 0;
+      lev.getByteTimeDomainData(lbins);
+      var s = 0;
+      for (var i = 0; i < lbins.length; i++) {
+        var d = (lbins[i] - 128) / 128;
+        s += d * d;
+      }
+      return Math.min(1, Math.sqrt(s / lbins.length) * 3);
     },
   };
   window.CRT = CRT;

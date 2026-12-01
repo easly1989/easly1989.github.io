@@ -16,6 +16,8 @@
     { file: "rock", title: "Post-Rock Crescendo", author: "alex-morgan" },
   ];
   var VOLUME = 0.4;
+  var DEFAULT = 0.6, // the site's volume as it has always played, and the one now (the wheel by the speaker, gl/hifi.js; crt.js keeps it): the radio plays at VOLUME times the one over the other
+    master = DEFAULT;
   function load() {
     try {
       return JSON.parse(sessionStorage.getItem("radio")) || {};
@@ -39,7 +41,13 @@
     muted = false;
   try {
     muted = localStorage.getItem("pc:mute") === "1"; // (the site's mute, which the computer's speaker keeps: crt.js)
+    var stored = parseFloat(localStorage.getItem("pc:volume"));
+    if (stored >= 0 && stored <= 1) master = stored;
   } catch (e) {}
+  // the element's own volume: VOLUME, and the site's on it, until the track is routed through the analyser, where the volume is the gain's (a routed element's volume may not count)
+  function elementVolume() {
+    return gain ? VOLUME : Math.min(1, (VOLUME * master) / DEFAULT);
+  }
   function changed() {
     listeners.forEach(function (fn) {
       fn(state);
@@ -51,7 +59,7 @@
     audio = new Audio();
     audio.preload = "none";
     audio.loop = true;
-    audio.volume = VOLUME;
+    audio.volume = elementVolume();
     audio.muted = muted;
     audio.src = "assets/radio/" + TRACKS[state.station].file + ".mp3";
     base = at;
@@ -121,7 +129,8 @@
     gain = null,
     wired = null,
     source = null,
-    bins = null;
+    bins = null,
+    fbins = null;
   function wave() {
     if (!audio || audio.paused) return null;
     if (!actx) {
@@ -130,8 +139,9 @@
       actx = new Ctx();
       analyser = actx.createAnalyser();
       analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.35; // (quick: the speaker's cones follow the beat)
       gain = actx.createGain(); // (a track routed through the analyser is silenced here: an element's muted may not reach it)
-      gain.gain.value = muted ? 0 : 1;
+      gain.gain.value = muted ? 0 : master / DEFAULT; // (a routed track's volume is this, not its element's)
       analyser.connect(gain);
       gain.connect(actx.destination);
       bins = new Uint8Array(analyser.fftSize);
@@ -170,11 +180,35 @@
     changed();
   }
   window.RADIO = {
+    // the site's volume, 0 to 1
+    volume: function (v) {
+      master = Math.max(0, Math.min(1, +v || 0));
+      if (audio) audio.volume = elementVolume();
+      if (gain) gain.gain.value = muted ? 0 : master / DEFAULT;
+    },
+    // how much bass is in the music just now, 0 to 1: the lowest three bands of its spectrum (about 280 Hz and under), at the site's volume
+    bass: function () {
+      if (muted || !wave()) return 0;
+      fbins = fbins || new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(fbins);
+      return Math.max(0, Math.min(1, ((fbins[0] + fbins[1] + fbins[2]) / 765 - 0.35) / 0.5)) * Math.min(1, master / DEFAULT); // (the spectrum is in decibels, high for anything: what is above a third of its scale counts)
+    },
+    // how loud the music is just now, 0 to 1 (0 while muted or off), from the waveform the projector shows
+    level: function () {
+      var b = muted ? null : wave();
+      if (!b) return 0;
+      var s = 0;
+      for (var i = 0; i < b.length; i++) {
+        var d = (b[i] - 128) / 128;
+        s += d * d;
+      }
+      return Math.min(1, Math.sqrt(s / b.length) * 3 * (master / DEFAULT)); // (the waveform is taken before the volume: it follows it)
+    },
     // silenced, still playing, so that it is where it was when the sound comes back (the scene's speaker, gl/pc.js)
     mute: function (yes) {
       muted = !!yes;
       if (audio) audio.muted = muted;
-      if (gain) gain.gain.value = muted ? 0 : 1;
+      if (gain) gain.gain.value = muted ? 0 : master / DEFAULT;
     },
     stations: TRACKS.length,
     // what is on air: its title and author

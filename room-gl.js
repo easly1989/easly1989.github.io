@@ -221,6 +221,7 @@ async function start() {
   // its case's middle at (-907.46, 76.17) of the scene, measured on the CSS room, and then brought 170 px forward (the way its screen faces, towards the
   // desk's front edge, where the chair is) because the owner finds a computer nearer the edge more real; the post on its top goes with it
   const objects = {};
+  let hifiParts = null; // (the hanging speaker, gl/hifi.js)
   const api_loose = { names: [], toys: [], solids: [] }; // (what the checks ask: which of the seven were drawn, and the solids they keep clear of)
   const PC_FORWARD = 170,
     shifts = { pc: [PC_FORWARD * Math.sin((12 * Math.PI) / 180), -PC_FORWARD * Math.cos((12 * Math.PI) / 180)] };
@@ -271,6 +272,15 @@ async function start() {
     await put("poster", -678.29, 638, 206.12);
     await put("switch", -1078, 638, 250);
     await put("nav", 708, -20, 337);
+    // the speaker hung in the corner where the walls meet, with the cable that runs down from it (gl/hifi.js; the cable is made once the physics is up)
+    {
+      const h = await (await import("./gl/hifi.js")).build(renderer);
+      scene.add(h.group);
+      objects.hifi = h.group;
+      scene.add(h.wheel);
+      objects.volume = h.wheel; // (the volume wheel beside it)
+      hifiParts = h;
+    }
     await put("nest", -930, 270, 0); // (the CSS room has it at (-343, 457), at the desk's back left; behind the computer it leaves that part of the mat free: shifts.nest)
     {
       const cb = await (await import("./gl/desk.js")).cable(renderer, { shift: [shifts.pc[0], shifts.pc[1]] });
@@ -294,6 +304,7 @@ async function start() {
   const linkLayer = links({ scene, cam, canvas, objects, light, outline, invalidate, pc, snaps });
   snaps.onChange = () => linkLayer.mark();
   snaps.link = linkLayer;
+  addEventListener("gl-redraw", () => linkLayer.sync()); // (the sound's state, once the cable is cut or mended: the speaker's button says it)
   // The opening moves (gl/moves.js): the camera is zoomed about a point and put back by it.
   const placeCamera = () => {
     frame();
@@ -565,6 +576,8 @@ async function start() {
     snaps,
     physics: null, // (once it is made)
     toys: null, // (Willy's toys, once the physics is up)
+    speaker: null, // (the hanging speaker's cones, gl/hifi.js `react`)
+    volume: null, // (its volume wheel's controls, `volume`)
     ready: false,
     drawn: 0,
     scene,
@@ -628,6 +641,14 @@ async function start() {
 
   paint();
   resize();
+  // the hanging speaker's cones, which move to the sound that is heard, and the volume wheel beside it (gl/hifi.js)
+  try {
+    const hf = await import("./gl/hifi.js");
+    api.speaker = hf.react(hifiParts, { invalidate, reduced, soundOn: () => pc.soundOn() });
+    api.volume = hf.volume(hifiParts, { canvas, linkLayer, invalidate });
+  } catch (e) {
+    console.warn("[room-gl] no speaker sound or volume:", e); // (an extra: the room comes up without them)
+  }
   snaps.land(); // (the photo About showed goes to its place)
   // What moves by physics: the odds and ends on the desk, the room's solid things round them. An extra, made once the room is up: if the engine cannot load, or one of the room's
   // meshes does not suit it, the room stays as it is.
@@ -639,6 +660,14 @@ async function start() {
       const { toys } = await import("./gl/toys.js");
       api.toys = linkLayer.toys = toys({ phys: p, objects, scene, invalidate });
       linkLayer.mark(); // (the buttons are there to press now)
+      // the speaker's cable, whole or cut as the site's sound is (the mute is the reader's, kept by crt.js)
+      const { wire } = await import("./gl/hifi.js");
+      let muted = false;
+      try {
+        muted = localStorage.getItem("pc:mute") === "1";
+      } catch (e) {}
+      api.hifi = wire(hifiParts, p, { scene, invalidate, reduced, muted });
+      linkLayer.mark();
       p.onFrame(() => (linkLayer.mark(), false));
     })
     .catch((e) => console.warn("[room-gl] no physics:", e));
