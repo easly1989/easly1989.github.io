@@ -399,7 +399,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       if (s.tagEl) {
         if (s.tag.at === "right") {
           // (beside the object: the speaker's cable hangs below it and is cut and mended in front of the eye)
-          s.tagEl.style.left = x1 + 14 + "px";
+          const tw = s.tagEl.offsetWidth || 190;
+          s.tagEl.style.left = (x1 + 14 + tw > innerWidth - 8 ? Math.max(8, x0 - 14 - tw) : x1 + 14) + "px"; // (and to its left where the window is too narrow)
           s.tagEl.style.top = Math.max(8, y0 + h * 0.5 - 24) + "px";
         } else {
           let y = y0 + h * 0.3 - 86;

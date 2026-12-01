@@ -670,7 +670,7 @@ async function start() {
       linkLayer.mark();
       p.onFrame(() => (linkLayer.mark(), false));
     })
-    .catch((e) => console.warn("[room-gl] no physics:", e));
+    .catch((e) => ((api.physics = false), console.warn("[room-gl] no physics:", e))); // (false, not null: what waits for it can stop waiting)
   mv.arrive(); // (coming back from a page: the object posed and the camera in, before the first frame; it goes down when the room is up)
   // The first load of a visit is dark. The dark is the canvas's, with the lights down; over it lies a picture of the room lit, which CSS keeps hidden for
   // the dark's 4 s and then shows (index.html), so that it ends lit on its own even if nothing runs.

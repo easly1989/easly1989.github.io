@@ -246,7 +246,7 @@ async function live() {
     return f();
   };
   let desk = null;
-  if (await until(() => GL.physics && GL.toys, 30000)) {
+  if ((await until(() => GL.physics === false || (GL.physics && GL.toys), 30000)) && GL.physics) { // (false: the engine did not load, and he goes without a desk)
     const { glDesk } = await import("./gl/play.js");
     desk = glDesk({
       GL,
@@ -425,9 +425,9 @@ async function live() {
   });
   // his paw, a ball in the room's physics while he paws at something (willy-life.js, PAWING): where it is in the scene's px
   let pawing = false;
-  const paw = (clip, dt) => {
+  const paw = (clip, dt, clear) => {
     const side = PAWING[clip];
-    if (!side && !pawing) return;
+    if (!side && !pawing && !clear) return; // (clear: a show cut short lets go of what it was to flick, paw or no paw)
     pawing = !!side;
     const q = side && w.paw(side);
     desk?.paw(q ? [q[0] - 640, 440 - q[1], q[2] - PAW] : null, dt);
@@ -435,7 +435,7 @@ async function live() {
   // what he fits among is measured again where the toys and what falls have come to lie
   let lay = "";
   setInterval(() => {
-    if (!desk) return;
+    if (!desk || document.hidden) return;
     const now = desk.toys.list().map((t) => [Math.round(t.x0 / 4), Math.round(t.y0 / 4)].join()).join(";");
     if (now !== lay) {
       lay = now;
@@ -522,7 +522,7 @@ async function live() {
   };
   async function answering(kind) {
     const p = M.now(show, Math.min(t, total));
-    paw("", 0);
+    paw("", 0, true);
     const r = await bother(kind, p).catch((e) => (console.warn("Willy stays:", e), null));
     if (r) {
       says.classList.remove("on");
@@ -557,7 +557,7 @@ async function live() {
       M.pose(show[show.length - 1].at(show[show.length - 1].dur));
       w.draw(0);
       track();
-      paw("", 0);
+      paw("", 0, true);
       blend = null;
       fleeing = false;
       // (an action that fails leaves him looking about where he is, rather than frozen)

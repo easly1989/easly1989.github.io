@@ -24,6 +24,7 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
     }
     return o;
   };
+  const odds = new Set(Object.keys(objects).filter((n) => n.startsWith("loose-")).map((n) => n.slice(6)));
   const loose = () =>
     Object.entries(objects)
       .filter(([n, o]) => n.startsWith("loose-") && o && o.parent)
@@ -55,24 +56,30 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
   });
 
   // ---- the mug and the jar rock on their foot, away from a paw that came from dir ([x, y] in the CSS room's px)
-  const rocking = new WeakMap();
+  const rocking = new WeakMap(); // (the loop of each: one at a time, a second tap takes over)
   const wobble = (o, [dx, dy]) => {
     const n = Math.hypot(dx, dy) || 1,
       axis = new THREE.Vector3(dy / n, dx / n, 0), // (the push is (dx, -dy) in the scene: the axis is up x push)
-      base = (rocking.get(o) || o.quaternion).clone();
-    rocking.set(o, base);
-    const t0 = performance.now(),
-      q = new THREE.Quaternion();
+      id = {},
+      t0 = performance.now(),
+      q = new THREE.Quaternion(),
+      laid = new THREE.Quaternion(); // (what it has laid on the thing so far, taken off before the next: whatever else turns the thing is left as it is)
+    const undo = () => o.quaternion.premultiply(laid.clone().invert());
+    if (rocking.has(o)) rocking.get(o).stop();
+    rocking.set(o, { stop: () => ((id.stopped = true), undo(), laid.identity()) });
     const step = (now) => {
+      if (id.stopped) return;
       const t = (now - t0) / 1000;
+      undo();
       if (t > 0.9) {
-        o.quaternion.copy(base);
+        laid.identity();
         rocking.delete(o);
         GL.redraw();
         return;
       }
       q.setFromAxisAngle(axis, 0.09 * Math.exp(-4 * t) * Math.sin(t * 17));
-      o.quaternion.copy(base).premultiply(q);
+      laid.copy(q);
+      o.quaternion.premultiply(q);
       GL.redraw();
       requestAnimationFrame(step);
     };
@@ -81,7 +88,7 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
 
   // ---- his toys, as the CSS room's willy-toys.js lists them (its element is the object; `spot` carries whether it is busy)
   const toy = {
-    list: () => toys.list().map((t) => ({ kind: t.kind, name: t.name, el: t.object, ...css(t.object), spot: t.spot })),
+    list: () => toys.list().filter((t) => t.object.parent && !t.fell).map((t) => ({ kind: t.kind, name: t.name, el: t.object, ...css(t.object), spot: t.spot })),
     touch: (spot, by = "willy") => toys.touch(spot.kind, by),
     treats: () => toys.treats().map((t) => ({ el: t.object, x: cx(t.x), y: cy(t.y) })),
     eat: (el) => toys.eat(el),
@@ -106,6 +113,7 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
           if (px < 60 || px > innerWidth - 60 || py < 60 || py > innerHeight - 60) continue;
           if (near(x, y) || !can(x, y, half, need, far).length) continue;
           phys.place(t.el, [sx, sy, z]);
+          ROOM.refresh();
           break;
         }
         changed();
@@ -127,7 +135,8 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
     paw: (p, dt) => phys.paw(p, dt),
     toys: toy,
     where,
-    fallen: () => phys.state().fell.length,
+    // (only the odds and ends he knocks off: a yarn or a treat that rolls off is not one of his three)
+    fallen: () => phys.state().fell.filter((n) => odds.has(n)).length,
     byChair: (x) => !!chairX && x > chairX[0] && x < chairX[1],
     // what he paws at now, the line once it falls, and, for a flick, how fast it is sent off (CSS px/s, [x, y, z])
     aim(el, line, flick = null) {
