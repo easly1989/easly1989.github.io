@@ -6,9 +6,10 @@
 //
 // What a click does here: a link goes to its page (the object's move into the page is ticket 12), the switch puts the light on or off, the neon name strikes
 // all the neon and changes colour, a word of the menu strikes alone and then goes, the radio plays (radio.js) and tunes, the projector's lens is capped or
-// uncapped. What is not in the scene yet (the photos, the toys, the computer's controls, the contact sheet, the weather link) comes with its ticket.
+// uncapped. Willy's toys have a button each (gl/toys.js). What is not in the scene yet (the computer's controls, the contact sheet, the weather link) comes with its ticket.
 
 import { THREE } from "./kit.js";
+import { KINDS } from "./toys.js";
 
 const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -250,6 +251,19 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     run: () => pc.power(!pc.on),
   });
 
+  // Willy's toys, a button on each, last in the order as in the CSS room: pressed, a toy shows what it does (gl/toys.js). They lie and roll by physics, so none rises when pointed at
+  for (const n of Object.keys(objects))
+    if (n.startsWith("toy-"))
+      add({
+        id: n,
+        kind: "button",
+        name: "Play with the " + KINDS[n.slice(4)].name,
+        object: objects[n],
+        rect: () => rectOf(objects[n]),
+        off: () => !objects[n].parent, // (taken out of the room when it falls out of the frame)
+        run: () => api.toys && api.toys.touch(n.slice(4), "reader"),
+      });
+
   // ---- the elements themselves: invisible, real, in that order
   let navEl = null;
   for (const s of specs) {
@@ -481,6 +495,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
 
   const api = {
     moves: null, // (gl/moves.js, once it is made)
+    toys: null, // (gl/toys.js, once the physics is up)
     rectOf,
     project: (v) => {
       const p = v.clone().project(cam);

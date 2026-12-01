@@ -39,7 +39,7 @@ def load(b, base, motion, clear=True):
     b.js(KEYS)
     if clear:
         b.js("['photo:next','photo:out','photo:shown','photo:developed','room:from'].forEach((k) => sessionStorage.removeItem(k))")
-    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0")
+    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0&toys=none")
     ok = wait(b, READY)
     time.sleep(2.5)
     return ok
@@ -91,13 +91,13 @@ try:
     time.sleep(2)
     check(sorted(b.js(OUT)) == sorted([first, second]), "and back in the room both are in their places")
     # ---- out lasts for the visit, also across a reload of the room
-    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0")
+    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0&toys=none")
     wait(b, READY)
     time.sleep(2)
     check(sorted(b.js(OUT)) == sorted([first, second]), "what is out is there after the room is loaded again")
     # ---- a photo that is out leaves its place when the camera takes it again: all are pinned, and the camera (made to pick the first of its pool) takes one of them
     b.js("sessionStorage.setItem('photo:next', 'beard'); sessionStorage.setItem('photo:out', PHOTOS.all.map((p) => p.id).join(','))")
-    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0")
+    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0&toys=none")
     wait(b, READY)
     time.sleep(2)
     check(len(b.js(OUT)) == 7, "seven photos pinned and reachable")

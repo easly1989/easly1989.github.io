@@ -221,7 +221,7 @@ async function start() {
   // its case's middle at (-907.46, 76.17) of the scene, measured on the CSS room, and then brought 170 px forward (the way its screen faces, towards the
   // desk's front edge, where the chair is) because the owner finds a computer nearer the edge more real; the post on its top goes with it
   const objects = {};
-  const api_loose = { names: [], solids: [] }; // (what the checks ask: which of the seven were drawn, and the solids they keep clear of)
+  const api_loose = { names: [], toys: [], solids: [] }; // (what the checks ask: which of the seven were drawn, and the solids they keep clear of)
   const PC_FORWARD = 170,
     shifts = { pc: [PC_FORWARD * Math.sin((12 * Math.PI) / 180), -PC_FORWARD * Math.cos((12 * Math.PI) / 180)] };
   shifts.post = shifts.pc;
@@ -388,10 +388,10 @@ async function start() {
       }
       return o;
     };
-    const tall = solids.filter((s) => ["pc", "jar", "mug"].includes(s.name)).map((s) => screenBox(s.box));
+    const tall = solids.filter((s) => ["pc", "jar", "mug", "nest"].includes(s.name)).map((s) => screenBox(s.box));
     const placed = [];
-    for (const name of names) {
-      const o = await LOOSE[name](renderer);
+    // one thing put down: anywhere it goes into nothing, in the room's key and not hidden; the next is judged against it
+    const lay = async (o, key, name, into) => {
       const local = new THREE.Box3().setFromObject(o.group);
       let ok = false;
       for (let tries = 0; tries < 200 && !ok; tries++) {
@@ -418,13 +418,19 @@ async function start() {
         o.group.position.set(x, y, onMat ? 0 : -4); // (on the bare desk, 4 lower than the mat's top)
         o.group.rotation.z = turn;
         scene.add(o.group);
-        objects["loose-" + name] = o.group;
+        objects[key] = o.group;
         solids.push({ name, ...r, z0: 0, z1: o.height });
-        placed.push(name);
+        into.push(name);
         ok = true;
       }
       if (!ok) console.warn("[room-gl] no free place for", name);
-    }
+    };
+    for (const name of names) await lay(await LOOSE[name](renderer), "loose-" + name, name, placed);
+    // Willy's toys, two to four (gl/toys.js), after the odds and ends, which they keep clear of
+    // (and not where the chair hides them: it is not one of the solids, but its screen box is judged as the tall ones' are)
+    if (objects.chair) tall.push(screenBox(new THREE.Box3().setFromObject(objects.chair)));
+    const { build: toy, chosen } = await import("./gl/toys.js");
+    for (const kind of chosen()) await lay(await toy(kind, renderer), "toy-" + kind, kind, api_loose.toys);
     api_loose.names = placed;
     api_loose.solids = solids.map(({ name, x0, x1, y0, y1 }) => ({ name, x0, x1, y0, y1 }));
   }
@@ -558,6 +564,7 @@ async function start() {
   const api = {
     snaps,
     physics: null, // (once it is made)
+    toys: null, // (Willy's toys, once the physics is up)
     ready: false,
     drawn: 0,
     scene,
@@ -626,7 +633,13 @@ async function start() {
   // meshes does not suit it, the room stays as it is.
   import("./gl/physics.js")
     .then((m) => m.physics({ scene, objects, invalidate, reduced, project: (p) => linkLayer.project(p), zoomed: () => view.z !== 1 }))
-    .then((p) => (api.physics = phys = p))
+    .then(async (p) => {
+      api.physics = phys = p;
+      // Willy's toys: bodies of the physics, which the link layer's buttons press (gl/toys.js); the buttons follow them while anything moves
+      const { toys } = await import("./gl/toys.js");
+      api.toys = linkLayer.toys = toys({ phys: p, objects, scene, invalidate });
+      p.onFrame(() => (linkLayer.mark(), false));
+    })
     .catch((e) => console.warn("[room-gl] no physics:", e));
   mv.arrive(); // (coming back from a page: the object posed and the camera in, before the first frame; it goes down when the room is up)
   // The first load of a visit is dark. The dark is the canvas's, with the lights down; over it lies a picture of the room lit, which CSS keeps hidden for

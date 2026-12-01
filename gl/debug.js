@@ -135,6 +135,10 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     button(yr, "Push the odds and ends", () => {
       for (const [n, o] of Object.entries(window.ROOMGL.objects)) if (n.startsWith("loose-")) live()?.push(o, [(Math.random() - 0.5) * 900, (Math.random() - 0.5) * 900, 150], [Math.random(), Math.random(), Math.random()]);
     });
+    // Willy's toys (slice B of ticket 13): each pressed as the reader's click would, the yarn wound back, the treats cleared
+    for (const k of ["yarn", "ball", "mouse", "bag", "paper"]) button(yr, "Press the " + k, () => window.ROOMGL.toys?.touch(k));
+    button(yr, "Wind the yarn back to nothing", () => window.ROOMGL.toys?.rewind());
+    button(yr, "Eat the treats", () => window.ROOMGL.toys?.treats().forEach((t) => window.ROOMGL.toys.eat(t)));
     button(yr, "Clear the balls", () => {
       for (const m of balls.splice(0)) {
         live()?.drop(m);

@@ -50,7 +50,7 @@ def load(b, base, motion="reduce"):
     b.media(prefers_color_scheme="light", prefers_reduced_motion=motion)
     b.nav(base + "/index.html", 0.5)
     b.js(KEYS)
-    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0")
+    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0&toys=none")  # (no toys: they have their own check, room-gl-toys.py)
     return wait(b)
 
 

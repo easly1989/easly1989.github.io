@@ -92,6 +92,12 @@ of motion that forgets it measures a room in which Willy only sleeps.
   ends on the desk are bodies, asleep and not run until pushed; a ball dropped on the mat comes to rest on it and sleeps; one rolled at the
   agenda does not pass through it; one dropped over Willy's box goes into it; a pencil pushed over the desk's edge falls to the floor and
   `knocked` is said; his paw pushes what it meets; under reduced motion a push moves nothing. The look is judged on a real GPU.
+- `room-gl-toys.py` — Willy's toys in the scene (#160, ticket 13, slice B): `?toys=none` has none and `?toys` all five, each a body asleep with a
+  button, the last five of the Tab order, under the pointer where it lies; the yarn pays out a real thread of its own length that lies on
+  the desk and goes through nothing, is smaller for it, hangs by it over the desk's edge, and is wound back by a press when all of it is
+  out; the crinkle ball hops, the mouse spins, the paper bag is shaken, the treat bag tips and spills up to three treats, which come to rest
+  and can be eaten; a key presses a toy; under reduced motion nothing moves, the yarn is laid out and the treats lie round the bag. The
+  look is judged on a real GPU.
 - `room-gl-photos.py` — the camera's photos in the scene (#160, #192): none is out at the start and none is there to reach; each
   click on the camera takes a photo that About shows, never the same one twice in a row, and back in the room it is pinned and
   is a link to About on itself; a photo picked up opens About on itself, developed, and comes back to its place; what is out
