@@ -1,4 +1,5 @@
-// A panel of buttons for trying the room's light states from the page itself (issue #160, ticket 10), for whoever builds the room: the room's light, the
+// The debug panel: buttons for trying the room from the page itself (issue #160, ticket 10 on), for whoever builds the room, in accordion sections (Light, Old computer,
+// Opening moves, Physics and toys, Photos, Projector's way out, Links). Light, the first section: the room's light, the
 // weather by day and night, the sources (the computer's screen, the radio with its projector, the pager's screen), the neon's strike, the camera's flash and
 // the first load's dark again. It is in the scene while the room is rebuilt (the room is only reached with `room-dev` set) and goes with the CSS room at #175.
 // What it does is what the checks' ?weather=, ?light=, ?pc= and ?radio= do, through ROOMGL.light.
@@ -8,10 +9,10 @@ import { LOOKS } from "./weather.js";
 export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   const box = document.createElement("div");
   box.className = "room-debug";
-  box.style.cssText = "position:fixed;left:8px;top:8px;z-index:20;font:12px/1.3 system-ui,sans-serif;color:#eee;background:rgba(20,22,28,.88);border:1px solid #556;border-radius:6px;max-width:300px";
+  box.style.cssText = "position:fixed;left:8px;top:8px;z-index:20;font:12px/1.3 system-ui,sans-serif;color:#eee;background:rgba(20,22,28,.88);border:1px solid #556;border-radius:6px;max-width:300px;max-height:calc(100vh - 16px);overflow:auto";
   const head = document.createElement("button");
   head.type = "button";
-  head.textContent = "Light";
+  head.textContent = "Debug";
   head.setAttribute("aria-expanded", "true");
   head.style.cssText = "all:unset;cursor:pointer;display:block;padding:5px 9px;font-weight:700";
   const body = document.createElement("div");
@@ -37,14 +38,45 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     parent.append(b);
     return b;
   };
+  // the controls are in sections, each an accordion that is closed until opened; which are open is kept in this browser
+  let into = body,
+    named = "";
+  const opened = (() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("room-debug-open") || "[]"));
+    } catch (e) {
+      return new Set();
+    }
+  })();
+  const section = (name) => {
+    const d = document.createElement("details");
+    d.style.cssText = "margin-top:6px;border-top:1px solid #445;padding-top:4px";
+    d.open = opened.has(name);
+    const s = document.createElement("summary");
+    s.textContent = name;
+    s.style.cssText = "cursor:pointer;font-weight:700";
+    const c = document.createElement("div");
+    d.append(s, c);
+    body.append(d);
+    into = c;
+    named = name;
+    d.addEventListener("toggle", () => {
+      d.open ? opened.add(name) : opened.delete(name);
+      try {
+        localStorage.setItem("room-debug-open", JSON.stringify([...opened]));
+      } catch (e) {}
+    });
+  };
   const row = (title) => {
     const r = document.createElement("div");
     r.style.cssText = "margin-top:6px";
-    const t = document.createElement("div");
-    t.textContent = title;
-    t.style.cssText = "opacity:.7;font-size:11px";
-    r.append(t);
-    body.append(r);
+    if (title !== named) {
+      const t = document.createElement("div");
+      t.textContent = title;
+      t.style.cssText = "opacity:.7;font-size:11px";
+      r.append(t);
+    }
+    into.append(r);
     return r;
   };
   // the weather is a look and a time of day (and a wind), forced together
@@ -56,6 +88,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     forcing = true;
     light.force(`${look}-${day ? "day" : "night"}`, wind);
   };
+  section("Light");
   const r1 = row("Room's light");
   button(r1, "On", () => light.set(true), () => light.on && !light.dawn);
   button(r1, "Off", () => light.set(false), () => !light.on && !light.dawn);
@@ -98,6 +131,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   button(r5, "Lightning", () => light.thunder());
   // the old computer: its switch, its power light's error colour, a read of its disk; its speaker is the site's sound
   if (pc) {
+    section("Old computer");
     const rc = row("Old computer");
     button(rc, "Power", () => pc.power(!pc.on), () => pc.on);
     button(rc, "Red light (error)", () => (pc.error = !pc.error), () => pc.error);
@@ -106,6 +140,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   }
   // the opening moves: one to play without leaving, and the way back
   if (mv) {
+    section("Opening moves");
     const rm = row("Opening moves");
     const pick = document.createElement("select");
     pick.style.cssText = "max-width:100%;margin:2px 0;font:inherit";
@@ -118,6 +153,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   // what moves by physics (ticket 13): a ball dropped, a ball rolled at the mug, the odds and ends pushed, the balls taken away
   if (getPhys) {
     const live = () => getPhys(); // (made once the room is up)
+    section("Physics and toys");
     const yr = row("Physics");
     const balls = [];
     const ball = (x, y, z, vel) => {
@@ -136,9 +172,6 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
       for (const [n, o] of Object.entries(window.ROOMGL.objects)) if (n.startsWith("loose-")) live()?.push(o, [(Math.random() - 0.5) * 900, (Math.random() - 0.5) * 900, 150], [Math.random(), Math.random(), Math.random()]);
     });
     // Willy's toys (slice B of ticket 13): each pressed as the reader's click would, the yarn wound back, the treats cleared
-    for (const k of ["yarn", "ball", "mouse", "bag", "paper"]) button(yr, "Press the " + k, () => window.ROOMGL.toys?.touch(k));
-    button(yr, "Wind the yarn back to nothing", () => window.ROOMGL.toys?.rewind());
-    button(yr, "Eat the treats", () => window.ROOMGL.toys?.treats().forEach((t) => window.ROOMGL.toys.eat(t)));
     button(yr, "Clear the balls", () => {
       for (const m of balls.splice(0)) {
         live()?.drop(m);
@@ -146,9 +179,14 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
       }
       live()?.run(); // (a frame, to draw the room without them)
     });
+    const ty = row("Willy's toys");
+    for (const k of ["yarn", "ball", "mouse", "bag", "paper"]) button(ty, "Press the " + k, () => window.ROOMGL.toys?.touch(k));
+    button(ty, "Wind the yarn back to nothing", () => window.ROOMGL.toys?.rewind());
+    button(ty, "Eat the treats", () => window.ROOMGL.toys?.treats().forEach((t) => window.ROOMGL.toys.eat(t)));
   }
   // the camera's photos (#192): all of them pinned in their places, none, the next one taken without leaving, the one About showed landing again
   if (snaps && window.PHOTOS) {
+    section("Photos");
     const pr = row("Photos");
     button(pr, "Pin all", () => {
       window.PHOTOS.setOut(window.PHOTOS.all.map((p) => p.id));
@@ -167,6 +205,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     });
   }
   // how the radio's projector comes out of it: the three ways, each played again from the radio off
+  section("Projector's way out");
   const rp = row("Projector's way out");
   for (const [label, name] of [["First look", "now"], ["Spring", "spring"], ["Turret", "turret"]])
     button(rp, label, () => {
@@ -176,7 +215,8 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     });
   // the link layer: its elements in the Tab order, one to point at or to give the keyboard's ring, and the boxes they sit in
   if (linkLayer) {
-    const r6 = row("Links (Tab order)");
+    section("Links");
+    const r6 = row("Elements, in the Tab order");
     const pick = document.createElement("select");
     pick.style.cssText = "max-width:100%;margin:2px 0;font:inherit";
     for (const s of linkLayer.specs) pick.append(new Option(`${s.name}  [${s.kind}]`, s.id));
