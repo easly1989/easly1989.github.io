@@ -4,7 +4,7 @@
 // the tape. The cable is a real one (gl/physics.js): a chain of beads held by rope joints, hung from the speaker and fixed on the floor behind the desk, which swings and falls as it
 // is cut and is drawn up and joined as it is mended. Which it is, cut or whole, is the site's mute (`pc:mute`, crt.js), read when the room comes up; under reduced motion it is shown
 // cut or mended at once, still.
-// It also plays the sound it makes (`react`): while anything is heard, the cones go out and back to the beat, with the bass of it, and the box trembles a little with what is loud (still under reduced motion,
+// It also plays the sound it makes (`react`): while anything is heard, the cones go out and back to the beat, with the bass of it (the box itself stays still; the cones too under reduced motion,
 // and silent where the cable is cut). And by it, on the back wall, is the volume: a knurled thumbwheel in a slot of a steel plate, of which only a sliver shows, which is dragged up or down
 // (or scrolled, or moved with the arrow keys: a slider in the Tab order) and keeps the volume in this browser (`pc:volume`); its tooltip says how to use it and where it stands (`volume`).
 
@@ -196,39 +196,27 @@ export async function build(renderer) {
 }
 
 const AMOUNT = 4 * Math.PI; // (the wheel's turn from silence to full: two turns)
-// ---- the sound the speaker makes, seen: the cones pump with how loud it is, the box trembles on the loud lows
+// ---- the sound the speaker makes, seen: the cones go out and back with the bass, to the beat (the box itself stays still)
 export function react(parts, { invalidate, reduced, soundOn }) {
   const { box, drivers } = parts;
-  const base = box.position.clone(),
-    turn = box.rotation.z;
-  let lvl = 0,
-    bs = 0,
+  let bs = 0,
     over = null,
     running = false;
-  // what is heard: how loud it is, and how much bass is in it (the cones go with the bass, to the beat; the box shakes a little with what is loud)
+  // what is heard: how much bass is in it, 0 to 1 (the radio's, or the room's own sounds')
   const read = () => {
-    if (over !== null) return { level: over, bass: over };
-    if (reduced() || !soundOn()) return { level: 0, bass: 0 };
-    return {
-      level: Math.min(1, 3 * Math.max(window.CRT?.level?.() ?? 0, window.RADIO?.level?.() ?? 0)), // (what is played is rarely louder than a third)
-      bass: Math.min(1, Math.max(window.CRT?.bass?.() ?? 0, window.RADIO?.bass?.() ?? 0)),
-    };
+    if (over !== null) return over;
+    if (reduced() || !soundOn()) return 0;
+    return Math.min(1, Math.max(window.CRT?.bass?.() ?? 0, window.RADIO?.bass?.() ?? 0));
   };
   function frame() {
     const t = performance.now() / 1000,
-      now = reduced() ? { level: 0, bass: 0 } : read();
-    lvl += (now.level - lvl) * (now.level > lvl ? 0.55 : 0.15);
-    bs += (now.bass - bs) * (now.bass > bs ? 0.85 : 0.4); // (the cones are quick: they go out with each beat and come back between)
+      now = reduced() ? 0 : read();
+    bs += (now - bs) * (now > bs ? 0.85 : 0.4); // (the cones are quick: they go out with each beat and come back between)
     for (const d of drivers) d.g.position.y = d.y0 + d.amp * bs * (0.9 + 0.1 * Math.sin(t * 38 + d.phase));
-    const tr = Math.min(1, Math.max(0, Math.max(lvl * 0.6, bs) - 0.2) / 0.7); // (only what is loud or heavy shakes the box, and a little)
-    box.position.set(base.x + Math.sin(t * 63) * 0.8 * tr, base.y + Math.sin(t * 71 + 1) * 0.8 * tr, base.z + Math.sin(t * 57 + 2) * 0.6 * tr);
-    box.rotation.z = turn + Math.sin(t * 47) * 0.005 * tr;
     invalidate();
-    if (lvl > 0.004 || bs > 0.004 || now.level > 0.004 || now.bass > 0.004) requestAnimationFrame(frame);
+    if (bs > 0.004 || now > 0.004) requestAnimationFrame(frame);
     else {
       for (const d of drivers) d.g.position.y = d.y0;
-      box.position.copy(base);
-      box.rotation.z = turn;
       running = false;
       invalidate();
     }
@@ -240,16 +228,13 @@ export function react(parts, { invalidate, reduced, soundOn }) {
   };
   // (asked ten times a second whether anything is heard: the loop of frames runs only while it is)
   setInterval(() => {
-    if (!running && !document.hidden && read().level > 0.02) start();
+    if (!running && !document.hidden && read() > 0.02) start();
   }, 100);
   return {
-    get level() {
-      return lvl;
-    },
     get bass() {
       return bs;
     },
-    // for checks and the debug panel: a level to play, or null for what is heard
+    // for checks and the debug panel: a bass level to play, or null for what is heard
     setLevel(v) {
       over = v;
       start();

@@ -171,16 +171,16 @@ try:
     key(b, "Home", "Home", 36)
     check(int(b.js(vol + ".getAttribute('aria-valuenow')")) == 0, "Home is silence")
     b.js("ROOMGL.volume.set(0.37)")
-    # ---- the cones follow what is heard, the box trembles on the loud lows, and they are still when it stops
+    # ---- the cones follow the bass of what is heard, to the beat, and are still when it stops; the box does not move
     b.js("window.__rest = ROOMGL.speaker.box.position.clone()")
     b.js("ROOMGL.speaker.setLevel(0.95)")
     dev = b.js("new Promise((r) => { let m = 0; const t0 = performance.now(), f = () => { const p = ROOMGL.speaker.box.position, q = window.__rest; m = Math.max(m, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z)); performance.now() - t0 < 700 ? requestAnimationFrame(f) : r(m); }; f(); })")
     pump = b.js("Math.max(...ROOMGL.speaker.drivers.map((d) => Math.abs(d.g.position.y - d.y0)))")
-    check(pump > 0.2, f"a loud sound pumps the cones ({pump:.2f} px)")
-    check(dev > 0.1, f"and trembles the box a little ({dev:.2f} px)")
+    check(pump > 0.3, f"a heavy sound pumps the cones ({pump:.2f} px)")
+    check(dev == 0, f"and the box itself does not move ({dev:.2f} px)")
     b.js("ROOMGL.speaker.setLevel(0)")
     time.sleep(1.6)
-    check(b.js("ROOMGL.speaker.drivers.every((d) => Math.abs(d.g.position.y - d.y0) < 0.01)") and b.js("ROOMGL.speaker.box.position.distanceTo(window.__rest)") < 0.01, "and they are still when it stops")
+    check(b.js("ROOMGL.speaker.drivers.every((d) => Math.abs(d.g.position.y - d.y0) < 0.01)"), "and they are still when it stops")
     b.js("ROOMGL.speaker.setLevel(null)")
 
     # ---- the cable is cut where the sound was kept off
