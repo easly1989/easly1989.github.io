@@ -9,9 +9,14 @@
   var noise = null;
   var playing = null;
   var muted = false;
+  var vol = 0.6; // the volume, 0 to 1: kept in this browser (`pc:volume`), set by the wheel by the speaker (gl/hifi.js); 0.6 is what the site has always played at
+  var lev = null; // an analyser on what is played, and its buffer, for the speaker's cones
+  var lbins = null;
   var mews = null; // the promise of Willy's mew recordings, once asked for
   try {
     muted = localStorage.getItem("pc:mute") === "1";
+    var stored = parseFloat(localStorage.getItem("pc:volume"));
+    if (stored >= 0 && stored <= 1) vol = stored;
   } catch (e) {}
 
   // Browsers start audio only after a gesture; the first key or click wakes it.
@@ -33,8 +38,12 @@
       if (!Ctx) return null;
       ctx = new Ctx();
       out = ctx.createGain();
-      out.gain.value = muted ? 0 : 0.6;
+      out.gain.value = muted ? 0 : vol;
       out.connect(ctx.destination);
+      lev = ctx.createAnalyser();
+      lev.fftSize = 256;
+      lbins = new Uint8Array(lev.fftSize);
+      out.connect(lev);
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       var d = noise.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -405,7 +414,28 @@
       try {
         localStorage.setItem("pc:mute", muted ? "1" : "0");
       } catch (e) {}
-      if (out) out.gain.setTargetAtTime(muted ? 0 : 0.6, ctx.currentTime, 0.05);
+      if (out) out.gain.setTargetAtTime(muted ? 0 : vol, ctx.currentTime, 0.05);
+    },
+    // the volume, 0 to 1 (asked, or set and kept)
+    volume: function (v) {
+      if (v === undefined) return vol;
+      vol = Math.max(0, Math.min(1, +v || 0));
+      try {
+        localStorage.setItem("pc:volume", String(vol));
+      } catch (e) {}
+      if (out && !muted) out.gain.setTargetAtTime(vol, ctx.currentTime, 0.03);
+      return vol;
+    },
+    // how loud what is played is just now, 0 to 1 (0 while muted, or before anything has played)
+    level: function () {
+      if (!lev || muted) return 0;
+      lev.getByteTimeDomainData(lbins);
+      var s = 0;
+      for (var i = 0; i < lbins.length; i++) {
+        var d = (lbins[i] - 128) / 128;
+        s += d * d;
+      }
+      return Math.min(1, Math.sqrt(s / lbins.length) * 3);
     },
   };
   window.CRT = CRT;

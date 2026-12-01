@@ -16,6 +16,8 @@
     { file: "rock", title: "Post-Rock Crescendo", author: "alex-morgan" },
   ];
   var VOLUME = 0.4;
+  var DEFAULT = 0.6, // the site's volume as it has always played, and the one now (the wheel by the speaker, gl/hifi.js; crt.js keeps it): the radio plays at VOLUME times the one over the other
+    master = DEFAULT;
   function load() {
     try {
       return JSON.parse(sessionStorage.getItem("radio")) || {};
@@ -39,6 +41,8 @@
     muted = false;
   try {
     muted = localStorage.getItem("pc:mute") === "1"; // (the site's mute, which the computer's speaker keeps: crt.js)
+    var stored = parseFloat(localStorage.getItem("pc:volume"));
+    if (stored >= 0 && stored <= 1) master = stored;
   } catch (e) {}
   function changed() {
     listeners.forEach(function (fn) {
@@ -51,7 +55,7 @@
     audio = new Audio();
     audio.preload = "none";
     audio.loop = true;
-    audio.volume = VOLUME;
+    audio.volume = Math.min(1, (VOLUME * master) / DEFAULT);
     audio.muted = muted;
     audio.src = "assets/radio/" + TRACKS[state.station].file + ".mp3";
     base = at;
@@ -170,6 +174,22 @@
     changed();
   }
   window.RADIO = {
+    // the site's volume, 0 to 1
+    volume: function (v) {
+      master = Math.max(0, Math.min(1, +v || 0));
+      if (audio) audio.volume = Math.min(1, (VOLUME * master) / DEFAULT);
+    },
+    // how loud the music is just now, 0 to 1 (0 while muted or off), from the waveform the projector shows
+    level: function () {
+      var b = muted ? null : wave();
+      if (!b) return 0;
+      var s = 0;
+      for (var i = 0; i < b.length; i++) {
+        var d = (b[i] - 128) / 128;
+        s += d * d;
+      }
+      return Math.min(1, Math.sqrt(s / b.length) * 3);
+    },
     // silenced, still playing, so that it is where it was when the sound comes back (the scene's speaker, gl/pc.js)
     mute: function (yes) {
       muted = !!yes;

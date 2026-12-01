@@ -96,7 +96,10 @@ of motion that forgets it measures a room in which Willy only sleeps.
   computer's speaker is a grille with no button and no slash; pressed, the cable is cut at once with sparks, a second press while it is at it is
   not answered, the sound is gone after the crackle, the ends come apart and settle; pressed again, tape goes on and the cable is whole and the
   sound back; cut again it breaks at the same bead, the tape on the upper end; Enter does it too; the cable starts cut where the sound is kept
-  off; under reduced motion it is cut and mended at once with no sparks and nothing runs. The look is judged on a real GPU.
+  off; under reduced motion it is cut and mended at once with no sparks and nothing runs. The tape is a patch of blue turns with a loose end. The
+  volume wheel by it is a slider at 60 % that is dragged, scrolled and moved with the keys, keeps its value for the next visit and has a
+  tooltip that says how to use it and the level; the cones pump and the box trembles at a loud level, and are still when it stops and under
+  reduced motion. The look is judged on a real GPU.
 - `room-gl-toys.py` — Willy's toys in the scene (#160, ticket 13, slice B): `?toys=none` has none and `?toys` all five, each a body asleep with a
   button, the last five of the Tab order, under the pointer where it lies; the yarn pays out a real thread of its own length that lies on
   the desk and goes through nothing, is smaller for it, hangs by it over the desk's edge, and is wound back by a press when all of it is

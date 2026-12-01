@@ -277,6 +277,8 @@ async function start() {
       const h = await (await import("./gl/hifi.js")).build(renderer);
       scene.add(h.group);
       objects.hifi = h.group;
+      scene.add(h.wheel);
+      objects.volume = h.wheel; // (the volume wheel beside it)
       hifiParts = h;
     }
     await put("nest", -930, 270, 0); // (the CSS room has it at (-343, 457), at the desk's back left; behind the computer it leaves that part of the mat free: shifts.nest)
@@ -574,6 +576,8 @@ async function start() {
     snaps,
     physics: null, // (once it is made)
     toys: null, // (Willy's toys, once the physics is up)
+    speaker: null, // (the hanging speaker's cones, gl/hifi.js `react`)
+    volume: null, // (its volume wheel's controls, `volume`)
     ready: false,
     drawn: 0,
     scene,
@@ -637,6 +641,12 @@ async function start() {
 
   paint();
   resize();
+  // the hanging speaker's cones, which move to the sound that is heard, and the volume wheel beside it (gl/hifi.js)
+  {
+    const hf = await import("./gl/hifi.js");
+    api.speaker = hf.react(hifiParts, { invalidate, reduced, soundOn: () => pc.soundOn() });
+    api.volume = hf.volume(hifiParts, { canvas, linkLayer, invalidate });
+  }
   snaps.land(); // (the photo About showed goes to its place)
   // What moves by physics: the odds and ends on the desk, the room's solid things round them. An extra, made once the room is up: if the engine cannot load, or one of the room's
   // meshes does not suit it, the room stays as it is.

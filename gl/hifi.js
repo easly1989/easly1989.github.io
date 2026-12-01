@@ -1,9 +1,12 @@
 // The hanging speaker (issue #195, #160): a vintage wooden hi-fi speaker hung in the corner where the back and right walls meet, turned on its diagonal and held by a steel bracket on
 // both walls, with a cable that runs down from it behind the desk. It is the switch of the site's sound, in place of the red slash on the old computer's speaker: pressed, it cuts the
-// cable (sparks, a short crackle and then silence); pressed again, the cable is mended with a turn of insulating tape and the sound is back; from then on it breaks at the same spot, over
+// cable (sparks, a short crackle and then silence); pressed again, the cable is mended with a patch of insulating tape wound by hand and the sound is back; from then on it breaks at the same spot, over
 // the tape. The cable is a real one (gl/physics.js): a chain of beads held by rope joints, hung from the speaker and fixed on the floor behind the desk, which swings and falls as it
 // is cut and is drawn up and joined as it is mended. Which it is, cut or whole, is the site's mute (`pc:mute`, crt.js), read when the room comes up; under reduced motion it is shown
 // cut or mended at once, still.
+// It also plays the sound it makes (`react`): while anything is heard, each cone pumps with how loud it is and, on the loud lows, the whole box trembles a little (still under reduced motion,
+// and silent where the cable is cut). And by it, on the back wall, is the volume: a knurled thumbwheel in a slot of a steel plate, of which only a sliver shows, which is dragged up or down
+// (or scrolled, or moved with the arrow keys: a slider in the Tab order) and keeps the volume in this browser (`pc:volume`); its tooltip says how to use it and where it stands (`volume`).
 
 import { THREE, mesh, roundedBox, paint } from "./kit.js";
 
@@ -104,7 +107,8 @@ export async function build(renderer) {
   const baffle = mesh(new THREE.PlaneGeometry(w, h).rotateX(Math.PI / 2), std("#120f0b", 0.9), { cast: false });
   baffle.position.set(0, tray - 0.2, cz);
   box.add(baffle);
-  const driver = (r, x, z, depth) => {
+  const drivers = []; // (the cones, which `react` moves)
+  const driver = (r, x, z, depth, amp) => {
     const g = new THREE.Group();
     const dark = std("#27221c", 0.5, { side: THREE.DoubleSide });
     // (the roll of the cone at the rim, the cone going in to the dust cap, the cap a dome)
@@ -116,9 +120,10 @@ export async function build(renderer) {
     g.add(cap);
     g.position.set(x, front + 3.4, z);
     box.add(g);
+    drivers.push({ g, y0: g.position.y, amp, phase: drivers.length * 1.7 });
   };
-  driver(30, holes[0].x, cz + holes[0].z, 5.5);
-  driver(10.5, holes[1].x, cz + holes[1].z, 3);
+  driver(30, holes[0].x, cz + holes[0].z, 5.5, 2.4);
+  driver(10.5, holes[1].x, cz + holes[1].z, 3, 1.3);
   // the bracket: a steel shelf under it, and a plate on each wall behind it
   const steel = std("#44484e", 0.4, { metalness: 0.7 });
   const shelf = mesh(roundedBox(BOX.w - 16, BOX.d - 10, 4, 1, 1), steel);
@@ -138,7 +143,219 @@ export async function build(renderer) {
   grommet.position.copy(top).add(new THREE.Vector3(0, 0, 2));
   root.add(grommet);
   root.userData = { box, top, bottom };
-  return { group: root, top, bottom };
+
+  // ---- the volume wheel: a steel plate on the back wall beside the speaker with a slot, and in it a knurled wheel standing edge on to the room with only 5 px of its rim out of the slot
+  const vol = new THREE.Group();
+  vol.position.set(CORNER.x - BOX.w * k - 36, CORNER.y, BOX.z + 14);
+  const plate = std("#8d9298", 0.45, { metalness: 0.25 });
+  const PW = 30,
+    PH = 76,
+    T = 3,
+    SW = 14,
+    SH = 50;
+  const piece = (sx, sz, px, pz) => {
+    const m = mesh(roundedBox(sx, T, sz, 0.6, 1), plate);
+    m.position.set(px, -T / 2, pz - sz / 2);
+    vol.add(m);
+  };
+  piece(PW, (PH - SH) / 2, 0, SH / 2 + (PH - SH) / 4); // (above the slot, below it, and at each side of it: each by its size and the middle of it)
+  piece(PW, (PH - SH) / 2, 0, -SH / 2 - (PH - SH) / 4);
+  piece((PW - SW) / 2, SH, -(SW / 2 + (PW - SW) / 4), 0);
+  piece((PW - SW) / 2, SH, SW / 2 + (PW - SW) / 4, 0);
+  const slot = mesh(new THREE.PlaneGeometry(SW, SH).rotateX(Math.PI / 2), std("#0a0a0b", 1), { cast: false });
+  slot.position.set(0, -0.2, 0);
+  vol.add(slot);
+  const gear = new THREE.Shape(),
+    R = 18,
+    N = 30;
+  for (let i = 0; i < N * 2; i++) {
+    const a = ((i + 0.5) / (N * 2)) * Math.PI * 2,
+      r = i % 2 === 0 ? R : R - 1.8; // (a tooth, and the root between two)
+    const x = Math.cos(a) * r,
+      y = Math.sin(a) * r;
+    i ? gear.lineTo(x, y) : gear.moveTo(x, y);
+  }
+  const gearGeo = new THREE.ExtrudeGeometry(gear, { depth: 10, bevelEnabled: false, curveSegments: 1 });
+  gearGeo.translate(0, 0, -5);
+  gearGeo.rotateY(Math.PI / 2); // (its axis along x, its plane the wall's normal and up)
+  const wheel = mesh(gearGeo, std("#2c2f34", 0.5, { metalness: 0.5 }));
+  const spin = new THREE.Group(); // (turned about its axis by the volume)
+  spin.position.set(0, 10, 0); // (its middle behind the wall's face: 5 px of its rim show in front of the plate, where the wall's face is at 0 and the plate's 3 in front of it)
+  spin.add(wheel);
+  vol.add(spin);
+  // (a bar on its side, to see it turn)
+  const mark = mesh(new THREE.BoxGeometry(0.6, R * 0.5, 1.6), std("#e0b84a", 0.4), { cast: false });
+  mark.position.set(-5.1, -R * 0.62, 0);
+  spin.add(mark);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(PW + 4, 22, PH), new THREE.MeshBasicMaterial({ visible: false })); // (what the pointer finds: the wheel is a sliver)
+  hit.userData.proxy = true;
+  hit.position.set(0, -9, 0);
+  vol.add(hit);
+  vol.userData = { spin };
+  return { group: root, top, bottom, drivers, box, wheel: vol, spin };
+}
+
+const AMOUNT = 4 * Math.PI; // (the wheel's turn from silence to full: two turns)
+// ---- the sound the speaker makes, seen: the cones pump with how loud it is, the box trembles on the loud lows
+export function react(parts, { invalidate, reduced, soundOn }) {
+  const { box, drivers } = parts;
+  const base = box.position.clone(),
+    turn = box.rotation.z;
+  let lvl = 0,
+    over = null,
+    running = false;
+  const read = () => {
+    if (over !== null) return over;
+    if (reduced() || !soundOn()) return 0;
+    return Math.min(1, 1.8 * Math.max(window.CRT?.level?.() ?? 0, window.RADIO?.level?.() ?? 0)); // (what is played is rarely louder than half: the cones are driven a little harder than it)
+  };
+  function frame() {
+    const t = performance.now() / 1000,
+      target = reduced() ? 0 : read();
+    lvl += (target - lvl) * (target > lvl ? 0.55 : 0.15);
+    for (const d of drivers) d.g.position.y = d.y0 + d.amp * lvl * (0.55 + 0.45 * Math.sin(t * 38 + d.phase));
+    const tr = Math.max(0, lvl - 0.35) / 0.65; // (only the loud ones shake it)
+    box.position.set(base.x + Math.sin(t * 63) * 0.7 * tr, base.y + Math.sin(t * 71 + 1) * 0.7 * tr, base.z + Math.sin(t * 57 + 2) * 0.5 * tr);
+    box.rotation.z = turn + Math.sin(t * 47) * 0.006 * tr;
+    invalidate();
+    if (lvl > 0.004 || target > 0.004) requestAnimationFrame(frame);
+    else {
+      for (const d of drivers) d.g.position.y = d.y0;
+      box.position.copy(base);
+      box.rotation.z = turn;
+      running = false;
+      invalidate();
+    }
+  }
+  const start = () => {
+    if (running) return;
+    running = true;
+    requestAnimationFrame(frame);
+  };
+  // (asked ten times a second whether anything is heard: the loop of frames runs only while it is)
+  setInterval(() => {
+    if (!running && read() > 0.02) start();
+  }, 100);
+  return {
+    get level() {
+      return lvl;
+    },
+    // for checks and the debug panel: a level to play, or null for what is heard
+    setLevel(v) {
+      over = v;
+      start();
+    },
+    drivers,
+    box,
+  };
+}
+
+// ---- the volume wheel's controls: dragged up or down, scrolled over, or moved with the keys of a slider (the link layer's, gl/links.js); the volume is kept (`pc:volume`) and the sound follows (crt.js, radio.js)
+export function volume(parts, { canvas, linkLayer, invalidate }) {
+  const spin = parts.spin;
+  const get = () => {
+    const v = window.CRT?.volume?.();
+    if (v !== undefined) return v;
+    try {
+      const s = parseFloat(localStorage.getItem("pc:volume"));
+      if (s >= 0 && s <= 1) return s;
+    } catch (e) {}
+    return 0.6;
+  };
+  const set = (v) => {
+    v = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
+    try {
+      localStorage.setItem("pc:volume", String(v));
+    } catch (e) {}
+    window.CRT?.volume?.(v);
+    window.RADIO?.volume?.(v);
+    spin.rotation.x = -v * AMOUNT; // (up: the front of the wheel goes up as it grows)
+    linkLayer.refresh("volume");
+    invalidate();
+    return v;
+  };
+  const pct = () => Math.round(get() * 100);
+  const bar = () => "\u25ae".repeat(Math.round(get() * 10)) + "\u25af".repeat(10 - Math.round(get() * 10));
+  spin.rotation.x = -get() * AMOUNT;
+  linkLayer.bindSlider("volume", {
+    get,
+    set,
+    text: () => `Volume ${pct()} %`,
+    tip: () => `Drag up or down  ${bar()} ${pct()} %`, // (the tooltip's second line: how, and where it stands)
+  });
+  // dragged: 250 px of the pointer from silence to full
+  let drag = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || linkLayer.pickAt(e.clientX, e.clientY) !== "volume") return;
+    drag = { y: e.clientY, v: get(), id: e.pointerId };
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch (err) {}
+    linkLayer.hold = "volume";
+    linkLayer.setHover("volume");
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (drag) set(drag.v + (drag.y - e.clientY) / 250);
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    linkLayer.hold = null;
+    linkLayer.setHover(null);
+    window.CRT?.clack?.(); // (what it is now, heard)
+  };
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (linkLayer.pickAt(e.clientX, e.clientY) !== "volume") return;
+      e.preventDefault();
+      set(get() + (e.deltaY < 0 ? 0.03 : -0.03));
+    },
+    { passive: false },
+  );
+  return { get, set };
+}
+
+// ---- the tape: a patch wound by hand, not by an expert, in blue insulating tape: five turns that do not match, each its own length, tilted and crumpled, overlapping by an uneven part, and a loose
+// end sticking out. The same patch every time (it was made once).
+function handPatch() {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const g = new THREE.Group();
+  const m = std("#2f6fd6", 0.35, { side: THREE.DoubleSide });
+  let y = -13,
+    lean = 0;
+  for (let i = 0; i < 5; i++) {
+    const h = 6.5 + rnd() * 4.5,
+      r = 4.4 + rnd() * 1,
+      phase = rnd() * 6;
+    const geo = new THREE.CylinderGeometry(r, r + (rnd() - 0.5) * 0.9, h, 16, 3, true);
+    const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      // (crumpled: the radius wanders with the angle and the height, the same at the seam)
+      const a = Math.atan2(p.getZ(k), p.getX(k)),
+        w = 1 + 0.07 * Math.sin(a * 3 + phase) + 0.05 * Math.sin(a * 5 + p.getY(k) * 1.3 + phase * 2);
+      p.setXYZ(k, p.getX(k) * w, p.getY(k), p.getZ(k) * w);
+    }
+    geo.computeVertexNormals();
+    const wrap = mesh(geo, m);
+    lean += (rnd() - 0.4) * 0.22; // (each turn leans a little more than the last: a spiral, not a ring)
+    wrap.position.set((rnd() - 0.5) * 1.4, y + h / 2, (rnd() - 0.5) * 1.4);
+    wrap.rotation.set(lean + (rnd() - 0.5) * 0.2, rnd() * Math.PI, (rnd() - 0.5) * 0.35);
+    g.add(wrap);
+    y += h * (0.5 + rnd() * 0.35);
+  }
+  // the end, left loose: a strip standing out and curling
+  const tail = mesh(new THREE.PlaneGeometry(6, 16, 1, 5), m);
+  const tp = tail.geometry.attributes.position;
+  for (let k = 0; k < tp.count; k++) tp.setZ(k, Math.sin((tp.getY(k) + 8) * 0.28) * 2.4 + tp.getX(k) * 0.3);
+  tail.geometry.computeVertexNormals();
+  tail.position.set(6.2, y - 6, 0.8);
+  tail.rotation.set(0.15, 0.9, -0.5);
+  g.add(tail);
+  return g;
 }
 
 // ---- the cable, made once the physics is up
@@ -161,11 +378,21 @@ export function wire(parts, phys, { scene, invalidate, reduced, muted }) {
   const join = (a, b) => world.createImpulseJoint(RAPIER.JointData.rope(SEG / U, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }), a, b, true);
   for (let i = 1; i <= n; i++) nodes[i].j = join(nodes[i - 1].b, nodes[i].b);
   const pos = (i) => ((t) => new THREE.Vector3(t.x * U, t.y * U, t.z * U))(nodes[i].b.translation());
+  // (the world stepped by hand, for the first look and for reduced motion: nothing else moves then, so that nothing is left behind by it; until the cable sleeps, or for at most `max` steps)
   const settle = (steps) => {
     for (let s = 0; s < steps; s++) world.step();
   };
+  const relax = (max) => {
+    for (let i = 0; i < max; i += 50) {
+      settle(50);
+      if (nodes.every((q, k) => !k || k === n || q.b.isSleeping())) break;
+    }
+  };
   let joined = true,
     taped = false;
+  try {
+    taped = sessionStorage.getItem("hifi:taped") === "1"; // (mended already in this visit: the tape is there)
+  } catch (e) {}
 
   // ---- drawn: a tube along the beads (two when it is cut), and a band of tape over the break
   const tubes = [new THREE.Mesh(), new THREE.Mesh()];
@@ -176,7 +403,7 @@ export function wire(parts, phys, { scene, invalidate, reduced, muted }) {
     t.userData.noAO = false;
     group.add(t);
   }
-  const tape = mesh(new THREE.CylinderGeometry(4.9, 4.9, 20, 16, 1, true), std("#0e0e10", 0.25, { side: THREE.DoubleSide }));
+  const tape = handPatch();
   tape.visible = false;
   group.add(tape);
   const line = (a, b) => {
@@ -204,8 +431,8 @@ export function wire(parts, phys, { scene, invalidate, reduced, muted }) {
     if (taped) {
       const a = pos(CUT_AT),
         b = joined ? pos(CUT_AT + 1) : pos(CUT_AT - 1);
-      tape.position.copy(joined ? a.clone().add(b).multiplyScalar(0.5) : a);
       dir.copy(joined ? b.clone().sub(a) : a.clone().sub(b)).normalize();
+      tape.position.copy(joined ? a.clone().add(b).multiplyScalar(0.5) : a.clone().addScaledVector(dir, -9)); // (cut: round the end of the upper part, not in the air under it)
       tape.quaternion.setFromUnitVectors(up, dir);
     }
   }
@@ -286,7 +513,7 @@ export function wire(parts, phys, { scene, invalidate, reduced, muted }) {
     const end = nodes[CUT_AT].b;
     end.wakeUp();
     if (reduced()) {
-      settle(500);
+      relax(1200);
       redraw();
       invalidate();
       return;
@@ -298,10 +525,21 @@ export function wire(parts, phys, { scene, invalidate, reduced, muted }) {
   function mend() {
     if (joined || tween) return;
     taped = true;
+    try {
+      sessionStorage.setItem("hifi:taped", "1");
+    } catch (e) {}
     const lower = nodes[CUT_AT + 1].b;
     if (reduced()) {
+      // (the lower part, which lies in a heap on the floor, is laid out from the upper end towards where it is fixed, and joined: it is not torn up in one step)
+      const upper = pos(CUT_AT),
+        reach = upper.distanceTo(bottom) - 4,
+        aim = bottom.clone().sub(upper).normalize();
+      for (let i = CUT_AT + 1; i < n; i++) {
+        nodes[i].b.setTranslation(v(upper.clone().addScaledVector(aim, Math.min((i - CUT_AT) * SEG, reach))), true);
+        nodes[i].b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      }
       finish();
-      settle(200);
+      relax(1200);
       redraw();
       invalidate();
       return;
@@ -344,12 +582,12 @@ export function wire(parts, phys, { scene, invalidate, reduced, muted }) {
   });
 
   // ---- the first look: whole, or cut where the site's sound is off; settled before it is shown
-  settle(400);
+  relax(600);
   if (muted) {
     joined = false;
     world.removeImpulseJoint(nodes[CUT_AT + 1].j, true);
     nodes[CUT_AT + 1].j = null;
-    settle(500);
+    relax(1200);
   }
   redraw();
   invalidate();
@@ -357,6 +595,8 @@ export function wire(parts, phys, { scene, invalidate, reduced, muted }) {
   return {
     cut,
     mend,
+    // the cable as the sound is: cut where it is off, mended where it is on (a sound changed from elsewhere, or a press before the cable was there)
+    sync: (mute) => (mute ? cut() : mend()),
     redraw,
     get joined() {
       return joined;

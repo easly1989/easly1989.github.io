@@ -129,19 +129,35 @@ export function createPc(light) {
       const mute = !c.muted();
       const still = window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches;
       const apply = () => {
-        c.mute(mute);
-        window.RADIO?.mute?.(mute);
-        window.dispatchEvent(new Event("gl-redraw")); // (what shows the state of the sound: the link layer)
-        if (!mute) setTimeout(c.clack, 120); // (once its volume has come up)
-        pc.soundBusy = false;
+        try {
+          c.mute(mute);
+          window.RADIO?.mute?.(mute);
+          window.ROOMGL?.hifi?.sync(mute); // (the cable is as the sound is, whatever happened to the event: it was not there yet, or the sound was changed from elsewhere)
+          if (!mute) setTimeout(c.clack, 120); // (once its volume has come up)
+        } finally {
+          pc.pendingMute = null;
+          pc.soundBusy = false;
+          window.dispatchEvent(new Event("gl-redraw")); // (what shows the state of the sound: the link layer)
+        }
       };
+      // (kept at once, so that a page left during the crackle or the mending is the one the reader chose; only the sound waits)
+      try {
+        localStorage.setItem("pc:mute", mute ? "1" : "0");
+      } catch (e) {}
+      pc.pendingMute = mute;
       window.dispatchEvent(new CustomEvent("gl-sound", { detail: { mute } }));
+      window.dispatchEvent(new Event("gl-redraw")); // (the button already says what it will be)
       if (still) return apply();
       pc.soundBusy = true;
-      if (mute) c.crackle?.();
+      try {
+        if (mute) c.crackle?.();
+      } catch (e) {
+        console.warn("[pc] no crackle", e);
+      }
       setTimeout(apply, mute ? 420 : 1150); // (the crackle, or the mending)
     },
     soundBusy: false,
+    pendingMute: null, // (what the sound is going to be, while the cable is cut or mended: null when it is not)
   };
   // (the light's screen source can be set by others, the debug panel: the computer follows it)
   light.onChange(() => {
