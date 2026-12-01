@@ -146,15 +146,19 @@ export async function build(kind, renderer) {
   return { group, height: { yarn: 52, ball: 42, mouse: 36, bag: 58, paper: 34 }[kind] };
 }
 
-// a treat: a little fish, 26 by 12 and 5 high
+// a treat: a little fish, 26 by 12 and 5 high (the geometry and the paint are shared by all of them)
+let fish = null;
 export function treat() {
   const group = new THREE.Group();
-  const m = std("#e09a55", 0.6);
-  const body = mesh(new THREE.SphereGeometry(8, 14, 10), m);
+  fish ||= {
+    m: std("#e09a55", 0.6),
+    body: new THREE.SphereGeometry(8, 14, 10),
+    tail: new THREE.ExtrudeGeometry(new THREE.Shape([[5, 0], [12, -6], [12, 6]].map((p) => new THREE.Vector2(...p))), { depth: 2.2, bevelEnabled: false }),
+  };
+  const body = mesh(fish.body, fish.m);
   body.scale.set(1.15, 0.7, 0.32);
   body.position.set(-3, 0, 2.6);
-  const shape = new THREE.Shape([[5, 0], [12, -6], [12, 6]].map((p) => new THREE.Vector2(...p)));
-  const tail = mesh(new THREE.ExtrudeGeometry(shape, { depth: 2.2, bevelEnabled: false }), m);
+  const tail = mesh(fish.tail, fish.m);
   tail.position.z = 1.5;
   group.add(body, tail);
   group.userData.treat = true;
@@ -207,24 +211,26 @@ export function toys({ phys, objects, scene, invalidate }) {
     const list = ok.length ? ok : ways;
     return list[Math.floor(Math.random() * list.length)];
   }
-  function send(s) {
+  function send(s, angle) {
     const p = where(s.object),
-      a = way(p),
+      a = angle ?? way(p),
       R = s.rope ? 26 * Math.cbrt(1 - 0.55 * (s.rope.beads / s.rope.budget)) : 26,
       speed = rand(380, 720);
     const v = [Math.cos(a) * speed, Math.sin(a) * speed, 0];
     phys.push(s.object, v, [-v[1] / R / (2 * Math.PI), v[0] / R / (2 * Math.PI), 0]);
   }
-  function yarn(s) {
+  function yarn(s, opts) {
     if (phys.reduced()) return layOut(s);
+    if (s.still) return layOut(s); // (laid out when motion was reduced: put back first)
     if (s.rope && (s.rope.state === "done" || s.rope.dead)) (s.rope.dispose(), (s.rope = null));
-    if (s.rope && s.rope.left === 0 && s.rope.state === "out") return s.rope.wind(); // (no thread left to pay out: it winds back)
+    if (s.rope && s.rope.left === 0 && s.rope.state === "out") return s.rope.wind(), "The yarn winds back."; // (no thread left to pay out: it winds back)
     if (!s.rope) {
       const p = where(s.object);
       s.rope = rope(phys, { scene, ball: s.object, from: [p.x, p.y], budget: 18 + Math.floor(Math.random() * 35), onShrink: (k) => s.object.userData.pivot.scale.setScalar(k) });
     }
     s.rope.out();
-    send(s);
+    send(s, opts.angle);
+    return true;
   }
   // (reduced motion: the yarn lies out on its thread, still, and goes back the next time)
   function layOut(s) {
@@ -235,7 +241,7 @@ export function toys({ phys, objects, scene, invalidate }) {
       s.still.line.removeFromParent();
       s.still.line.geometry.dispose();
       s.still = null;
-      return;
+      return true;
     }
     const p = where(s.object);
     // (a place 120 to 220 px away where it goes into nothing: a few tries, any if none does)
@@ -246,6 +252,7 @@ export function toys({ phys, objects, scene, invalidate }) {
       end = [p.x + Math.cos(a) * len, p.y + Math.sin(a) * len];
       if (phys.touching([end[0], end[1], p.z], 30).filter((n) => n !== "room").length === 0) break;
     }
+    if (phys.touching([end[0], end[1], p.z], 30).filter((n) => n !== "room").length) return false; // (no place for it)
     const side = [-Math.sin(a), Math.cos(a)];
     const pts = [...Array(7).keys()].map((i) => {
       const u = i / 6,
@@ -257,11 +264,12 @@ export function toys({ phys, objects, scene, invalidate }) {
     s.still = { line, from: [p.x, p.y, p.z - 26] };
     pivot.scale.setScalar(0.8);
     phys.place(s.object, [end[0], end[1], p.z - 26]);
+    return true;
   }
 
   // ---- the others
   function crinkle(s) {
-    if (phys.reduced()) return;
+    if (phys.reduced()) return false; // (nothing to show that does not move)
     phys.push(s.object, [rand(-90, 90), rand(-90, 90), rand(620, 820)], [rand(-0.6, 0.6), rand(-0.6, 0.6), 0]); // (a hop of 15 to 25 px: gravity here is 13000 px/s²)
     // (it is squeezed and let go: the faces give and come back)
     const pivot = s.object.userData.pivot;
@@ -270,18 +278,21 @@ export function toys({ phys, objects, scene, invalidate }) {
       const wobble = Math.sin(u * 22) * (1 - u) * 0.05;
       pivot.scale.set(1 + 0.14 * k + wobble, 1 + 0.14 * k - wobble, 1 - 0.28 * k);
     });
+    return true;
   }
   function spin(s) {
-    if (phys.reduced()) return;
+    if (phys.reduced()) return false;
     const a = rand(0, Math.PI * 2);
     phys.push(s.object, [Math.cos(a) * 90, Math.sin(a) * 90, 0], [0, 0, sign() * rand(1.4, 2.2)]);
+    return true;
   }
   function rustle(s) {
-    if (phys.reduced()) return;
+    if (phys.reduced()) return false;
     for (let i = 0; i < 6; i++) setTimeout(() => phys.push(s.object, [rand(-160, 160), rand(-160, 160), 280], [rand(-0.3, 0.3), rand(-0.3, 0.3), rand(-0.4, 0.4)]), i * 90);
+    return true;
   }
   function tip(s) {
-    if (phys.reduced()) return spill(s, 0);
+    if (phys.reduced()) return spill(s, 0), true;
     // (turned about its lower edge on the side it falls to: at w rad/s its middle, 29 up and 14 in from that edge, goes at w x 29 sideways and w x 14 up)
     // (to the side that is free, if one is: a bag against the mug does not tip into it)
     const p = where(s.object),
@@ -291,10 +302,13 @@ export function toys({ phys, objects, scene, invalidate }) {
     const w = rand(9, 12);
     phys.push(s.object, [0, d * w * 29, w * 14], [(-d * w) / (2 * Math.PI), 0, 0]);
     setTimeout(() => spill(s, d), 380);
+    return true;
   }
   // up to three treats round the bag: thrown out of its mouth as it tips (reduced motion: lying where they fall)
   function spill(s, d) {
     const p = where(s.object);
+    if (!p) return; // (the bag was taken out of the room)
+    for (let i = treats.length; i--; ) if (!treats[i].parent) treats.splice(i, 1); // (those that rolled off the desk are gone, and do not count)
     const n = Math.min(MAX_TREATS - treats.length, 2 + Math.floor(Math.random() * 2));
     for (let i = 0; i < n; i++) {
       const t = treat();
@@ -326,15 +340,22 @@ export function toys({ phys, objects, scene, invalidate }) {
 
   const DO = { yarn, ball: crinkle, mouse: spin, bag: tip, paper: rustle };
   // press the toy of that kind: what it does, said, and told to whoever listens; false while it is still at it
-  function touch(kind, by = "reader") {
+  // (`said` is what the toy did, true or the line for it; a toy that shows nothing under reduced motion says and tells nothing; `opts.angle`, the yarn's way, for checks)
+  function touch(kind, by = "reader", opts = {}) {
     const s = spots.find((x) => x.kind === kind);
     if (!s || s.busy || !s.object.parent) return false; // (one taken out of the room, off the frame, is not there to press)
     s.busy = true;
-    DO[kind](s);
-    if (by === "reader") say(KINDS[kind].line);
+    let said = false;
+    try {
+      said = DO[kind](s, opts);
+    } catch (e) {
+      console.warn("[toys]", kind, e);
+    }
+    setTimeout(() => (s.busy = false), said ? LONG : 0);
+    if (!said) return false;
+    if (by === "reader") say(typeof said === "string" ? said : KINDS[kind].line);
     window.dispatchEvent(new CustomEvent("toytouch", { detail: { spot: s.object, kind, by } }));
     phys.run();
-    setTimeout(() => (s.busy = false), LONG);
     return true;
   }
 

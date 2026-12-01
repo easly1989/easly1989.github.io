@@ -168,7 +168,7 @@ at, because physics moves them. Pressed: the yarn is sent off at random and pays
 began, the last held to the ball), 18 to 52 beads, so a length of its own each time; the thread lies on the desk, meets what is in its way, goes over the desk's edge with the ball hanging from
 it, and the ball grows smaller as it gives it up. A press when all of it is out winds it back; a press when it is wound sends it again. The crinkle ball hops and is squeezed, the mouse spins, the
 paper bag is shaken, the treat bag tips over and throws up to three treats (small fish, bodies too, `toys.treats()`, `toys.eat(t)`). `toytouch` is dispatched on the window for Willy (slice C).
-Under reduced motion nothing moves: the yarn is laid out on its thread, still, and goes back with the next press; the treats are laid round the bag. Gravity here is 13000 px/s², so a hop
+Under reduced motion nothing moves: the yarn is laid out on its thread, still, and goes back with the next press; the treats are laid round the bag; the crinkle ball, the mouse and the paper bag have nothing to show that does not move, so a press says and tells nothing. Winding gives up, leaving the thread out, when something keeps the ball from the last bead for a second and a half; a thread that is all wound is taken away. Gravity here is 13000 px/s², so a hop
 of 20 px wants 700 px/s up. The debug panel's Physics section presses each toy.
 
 The photos the camera takes (#192, `gl/photos.js`, `photos.js`): seven prints, each with its place as the CSS room has them (`SPOTS`, from room.js's `SNAP_SPOTS`: on the back wall

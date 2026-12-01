@@ -260,7 +260,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
         name: "Play with the " + KINDS[n.slice(4)].name,
         object: objects[n],
         rect: () => rectOf(objects[n]),
-        off: () => !objects[n].parent, // (taken out of the room when it falls out of the frame)
+        off: () => !api.toys || !objects[n].parent, // (not there to press before the controller is, or once taken out of the room for falling out of the frame)
         run: () => api.toys && api.toys.touch(n.slice(4), "reader"),
       });
 

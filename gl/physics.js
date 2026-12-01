@@ -228,7 +228,13 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
     while (acc >= STEP && steps++ < 8) {
       world.step(events);
       acc -= STEP;
-      for (const f of stepHooks) f();
+      for (const f of stepHooks) {
+        try {
+          f();
+        } catch (e) {
+          console.warn("[physics] a step hook failed", e);
+        }
+      }
       events.drainCollisionEvents((h1, h2, started) => {
         if (!started || !flicking) return;
         const a = paw && (h1 === paw.c.handle ? h2 : h2 === paw.c.handle ? h1 : null);
@@ -260,7 +266,14 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
         removed.push(r.name);
       }
     }
-    for (const f of frameHooks) awake = f() || awake;
+    // (a hook that fails is not to stop the world: said, and the loop goes on)
+    for (const f of frameHooks) {
+      try {
+        awake = f() || awake;
+      } catch (e) {
+        console.warn("[physics] a frame hook failed", e);
+      }
+    }
     invalidate();
     if (awake || pawing) requestAnimationFrame(frame);
     else running = false;
@@ -290,7 +303,10 @@ export async function physics({ scene, objects, invalidate, reduced, project, zo
     // the record of a body of ours: its Rapier body and collider (for what is built on them)
     body: (o) => bodies.get(o),
     // a collider that is not a thing of the room or of the small things, named for what a query of `touching` says it is (a thread's bead)
-    own: (c, name) => owners.set(c.handle, name),
+    own(c, name) {
+      owners.set(c.handle, name);
+      return () => owners.delete(c.handle); // (forgets it)
+    },
     onStep(f) {
       stepHooks.add(f);
       return () => stepHooks.delete(f);

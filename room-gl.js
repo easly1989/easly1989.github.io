@@ -638,6 +638,7 @@ async function start() {
       // Willy's toys: bodies of the physics, which the link layer's buttons press (gl/toys.js); the buttons follow them while anything moves
       const { toys } = await import("./gl/toys.js");
       api.toys = linkLayer.toys = toys({ phys: p, objects, scene, invalidate });
+      linkLayer.mark(); // (the buttons are there to press now)
       p.onFrame(() => (linkLayer.mark(), false));
     })
     .catch((e) => console.warn("[room-gl] no physics:", e));

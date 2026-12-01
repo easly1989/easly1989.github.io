@@ -26,6 +26,8 @@ export function rope(phys, { scene, ball, from, budget, color = "#e2574a", radiu
   nodes.push({ b: first, c: null, j: null });
   let leash = join(first, rec.b, r + SEG / 2); // the last bead to the ball
   let state = "out"; // "out", paying thread; "in", winding it back
+  let best = null,
+    progress = 0; // (winding: the nearest the ball has been to the last bead, and when it last got nearer)
   const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
   let tube = null;
   const group = new THREE.Group();
@@ -58,16 +60,17 @@ export function rope(phys, { scene, ball, from, budget, color = "#e2574a", radiu
         .setCcdEnabled(true),
     );
     const c = world.createCollider(RAPIER.ColliderDesc.ball(NODE / U).setMass(0.002).setFriction(0.7).setRestitution(0).setCollisionGroups(BEAD), b);
-    phys.own(c, "thread");
+    const forget = phys.own(c, "thread");
     const j = join(last, b, SEG);
     world.removeImpulseJoint(leash, true);
-    nodes.push({ b, c, j });
+    nodes.push({ b, c, j, forget });
     shrink();
     leash = join(b, rec.b, r + SEG / 2);
   }
   // the last bead taken in: the ball is held to the one before
   function takeIn() {
     const n = nodes.pop();
+    n.forget();
     world.removeImpulseJoint(leash, true);
     world.removeRigidBody(n.b); // (and its joint with it)
     shrink();
@@ -83,16 +86,27 @@ export function rope(phys, { scene, ball, from, budget, color = "#e2574a", radiu
         append();
       }
     } else if (nodes.length > 1) {
-      // (the ball goes back along the thread, to the last bead, which it takes in)
+      // (the ball goes back along the thread, to the last bead, which it takes in; where something is in its way it gives up after a moment and the thread stays out)
       const lp = nodes[nodes.length - 1].b.translation(),
         bp = rec.b.translation(),
-        d = Math.hypot(lp.x - bp.x, lp.y - bp.y) * U;
-      if (d < 14) takeIn();
-      else {
+        d = Math.hypot(lp.x - bp.x, lp.y - bp.y) * U,
+        now = performance.now();
+      if (best === null || d < best - 2) (best = d), (progress = now);
+      if (now - progress > 1500) {
+        state = "out";
+        best = null;
+      } else if (d < 14) {
+        takeIn();
+        best = null;
+        progress = now;
+      } else {
         const lv = rec.b.linvel();
         rec.b.setLinvel({ x: (((lp.x - bp.x) * U) / d) * (350 / U), y: (((lp.y - bp.y) * U) / d) * (350 / U), z: lv.z }, true);
       }
-    } else state = "done";
+    } else if (state !== "done") {
+      state = "done"; // (all wound: the ball is let go, the thread taken away)
+      queueMicrotask(dispose);
+    }
   });
 
   // ---- drawn
@@ -122,7 +136,7 @@ export function rope(phys, { scene, ball, from, budget, color = "#e2574a", radiu
   }
   const offFrame = phys.onFrame(() => {
     if (!alive()) return dispose(), false;
-    const moving = nodes.some((n) => !n.b.isSleeping()) || !rec.b.isSleeping() || state === "in";
+    const moving = nodes.slice(1).some((n) => !n.b.isSleeping()) || !rec.b.isSleeping() || state === "in"; // (the first bead is fixed: it is never asleep)
     if (moving || !tube) redraw();
     return moving;
   });
@@ -134,7 +148,10 @@ export function rope(phys, { scene, ball, from, budget, color = "#e2574a", radiu
     off();
     offFrame();
     const here = alive();
-    for (const n of nodes.slice(1)) world.removeRigidBody(n.b);
+    for (const n of nodes.slice(1)) {
+      n.forget();
+      world.removeRigidBody(n.b);
+    }
     if (here) {
       world.removeImpulseJoint(leash, false);
       rec.c.setRadius(R0 / U); // (the ball is whole again)
@@ -167,6 +184,8 @@ export function rope(phys, { scene, ball, from, budget, color = "#e2574a", radiu
     // the ball winds the thread back
     wind() {
       state = "in";
+      best = null;
+      progress = performance.now();
       rec.b.wakeUp();
       phys.run();
     },
