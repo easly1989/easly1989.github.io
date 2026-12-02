@@ -42,11 +42,12 @@ home** (`index.html`'s `<div class="pro">`, `pro.css`, `pro/`), the default ever
 - The professional pages never link to the playful ones and load nothing of the room.
 - External links carry `rel="noopener"`. Keep the accessibility and 4.5:1 contrast in both
   schemes; product accents live once, in `:root` in `styles.css` (`docs/design.md`).
-- Before a new generic class name, check `styles.css`, `room.css` and `pro.css` for rules it would
+- Before a new generic class name, check `styles.css` and `pro.css` for rules it would
   pick up.
-- A `view-transition-name` is half of a pair: renaming a room object or its page's first element
+- A `view-transition-name` is half of a pair: renaming a scene object or its page's first element
   breaks the morph, and a duplicate name cancels it silently (`docs/pages.md`).
-- A new link in the room must sit inside its frame, or the room is drawn smaller
+- A new link in the room is an entry in `.room-data` (`index.html`) that `gl/links.js` reads; its
+  object must be inside the scene's camera view at the sizes `checks/room-gl.py` tests
   (`docs/homes.md`). A book page has a fixed height: check it still fits (`docs/pages.md`).
 - Contact is `mailto:` only; there is no backend. The playful nav is repeated by hand in every
   playful page (`docs/data.md`).
@@ -62,7 +63,7 @@ Chrome skips page transitions at random; load lazy images before measuring (`doc
 ## Where things are
 
 - `index.html` both homes; `pro.css`, `pro/` (`pro/README.md`); `styles.css` the playful pages;
-  `room.css`, `room*.js`, `morph.js` the room; `willy*.js`, `cat-src/` Willy; `site.js` shared
+  `gl/`, `gl/*.js` the room (a three.js scene); `willy*.js`, `cat-src/` Willy; `site.js` shared
   behaviour; `motion.js` the motion choice; `terminal.html`, `crt.js` the console;
   `data/projects/`, `data/pages/` the facts; `tools/`, `checks/`.
 - `docs/working.md`: serving, verifying, measuring by script, the full file layout.
