@@ -83,26 +83,35 @@ export async function plant(renderer) {
   const group = new THREE.Group();
   // the pot: a square body in blue glaze, a rim standing out round its mouth, a foot ring
   const glaze = tint(new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 }), "pot");
-  group.add(mesh(roundedBox(56, 56, 52, 8, 4), glaze));
+  // (the pot whole, and what grows in it, are groups of their own: the pot breaks into pieces and the rest goes with the big one, gl/pot.js)
+  const whole = new THREE.Group();
+  whole.name = "pot-whole";
+  group.add(whole);
+  whole.add(mesh(roundedBox(56, 56, 52, 8, 4), glaze));
   const lip = new THREE.ExtrudeGeometry(roundedRect(60, 60, 9, roundedRect(46, 46, 6)), { depth: 4, bevelEnabled: true, bevelThickness: 1, bevelSize: 1, bevelSegments: 3, curveSegments: 8 });
   lip.translate(0, 0, 53);
-  group.add(mesh(lip, glaze));
-  group.add(mesh(roundedBox(50, 50, 3, 2, 2), glaze)); // (its foot: the pot's own base, set in)
+  whole.add(mesh(lip, glaze));
+  whole.add(mesh(roundedBox(50, 50, 3, 2, 2), glaze)); // (its foot: the pot's own base, set in)
+  const foliage = new THREE.Group();
+  foliage.name = "foliage";
+  group.add(foliage);
   // the soil in its mouth, rough, with a few pebbles on it
   const soilMat = std("soil", 1);
   soilMat.bumpMap = noiseTexture(renderer, 128, 3, [2, 2]);
   soilMat.bumpScale = 3;
   const soil = mesh(roundedBox(45, 45, 4, 2, 2), soilMat);
+  soil.name = "soil";
   soil.position.z = 51;
-  group.add(soil);
+  foliage.add(soil);
   let seed = 31;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const stone = new THREE.MeshStandardMaterial({ color: "#8a8478", roughness: 0.8 });
   for (let i = 0; i < 7; i++) {
     const p = mesh(new THREE.IcosahedronGeometry(1.6 + rnd() * 1.6, 1), stone);
     p.scale.z = 0.6;
+    p.name = "pebble";
     p.position.set((rnd() - 0.5) * 38, (rnd() - 0.5) * 38, 55.4);
-    group.add(p);
+    foliage.add(p);
   }
   // thirteen leaves in four greens, with their veins, round the base: tall ones in the middle, longer ones arching out, a few low
   const tex = veins(renderer);
@@ -112,8 +121,12 @@ export async function plant(renderer) {
     const l = leaf(len, 20 + (i % 3) * 2, bend, greens[i % greens.length]);
     l.rotation.z = (deg * Math.PI) / 180;
     l.position.set(Math.cos((deg * Math.PI) / 180) * 3, Math.sin((deg * Math.PI) / 180) * 3, 54);
-    group.add(l);
+    l.name = "leaf";
+    foliage.add(l);
   });
+  group.userData.apart = true; // (a body of the physics once it is up, not a collider of the shelf: gl/physics.js)
+  group.userData.glaze = glaze;
+  group.userData.soilMat = soilMat;
   return { group, height: 58 + 110 };
 }
 

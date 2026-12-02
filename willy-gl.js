@@ -2,7 +2,7 @@
 // stands in front of him hides him, he covers what is behind him, and his shadow is cast by the scene's light. He walks the surfaces of the scene and keeps
 // out of its solids (gl/room-api.js is `ROOM`, made from the scene), does one of his everyday actions after another (willy-life.js), is petted through
 // the invisible button on him, and under reduced motion sleeps on the cushion. What of his world is not in the scene yet is left out, and his actions that
-// need it do not come up: the plant and the fly (ticket 13, later), the old computer's keyboard and mouse, and the objects that are
+// need it do not come up: the fly (ticket 13, later), the old computer's keyboard and mouse, and the objects that are
 // links, which he must not be in the way of (tickets 11 and 14). Without WebGL 2, or if anything fails, there is no Willy and the room is as it is.
 // (motion.js's answer, or the browser's where it never ran)
 const reducedMotion = window.reducedMotion || function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
@@ -239,7 +239,7 @@ async function live() {
     settledOn = null; // the object he last sat or lay down on, while he is still on it
 
   // What is on the desk for him to play with and knock off (willy-life.js): his toys, the odds and ends that lie there and fall, the mug and the jar, which only wobble (gl/play.js, made from the
-  // physics and the toys once they are up: they come a moment after the room, and without them he has no desk for these actions). The plant's leaf and pot, and the fly, are not in the scene yet,
+  // physics and the toys once they are up: they come a moment after the room, and without them he has no desk for these actions). The fly is not in the scene yet,
   // so their actions are left out; the old computer's keyboard and mouse are ticket 14's.
   const until = async (f, ms) => {
     for (let t = 0; t < ms && !f(); t += 100) await new Promise((r) => setTimeout(r, 100));
@@ -263,7 +263,7 @@ async function live() {
       between,
     });
   }
-  const NOT_YET = /^(knock the plant off|bring a leaf|watch a fly)$/;
+  const NOT_YET = /^watch a fly$/;
   const everyDay = everyday({ w, P, M, SURF, avoid, pc: null, desk }),
     ACTIONS = everyDay.filter((a) => !NOT_YET.test(a.n)),
     ran = {};
@@ -436,7 +436,7 @@ async function live() {
   let lay = "";
   setInterval(() => {
     if (!desk || document.hidden) return;
-    const now = desk.toys.list().map((t) => [Math.round(t.x0 / 4), Math.round(t.y0 / 4)].join()).join(";");
+    const now = desk.toys.list().map((t) => [Math.round(t.x0 / 4), Math.round(t.y0 / 4)].join()).join(";") + "|" + desk.lay();
     if (now !== lay) {
       lay = now;
       ROOM.refresh();
@@ -525,6 +525,7 @@ async function live() {
     paw("", 0, true);
     const r = await bother(kind, p).catch((e) => (console.warn("Willy stays:", e), null));
     if (r) {
+      desk?.leaf.lose(); // (a leaf he carried, the show cut short: back on the plant)
       says.classList.remove("on");
       saying = 0;
       fleeing = r.fleeing || false;
@@ -610,6 +611,7 @@ async function live() {
       drawn = key;
     }
     paw(p.clip, dt || 1 / 60);
+    desk?.leaf.carry(w.mouth(), p.h);
     if (k === 1) blend = null;
     if (saying) {
       if (time > saying) {

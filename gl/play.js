@@ -1,7 +1,7 @@
 // What Willy has to play with on the desk of the scene (issue #160, ticket 13, slice C): the `desk` that willy-life.js's actions are given (the CSS room's is made in willy-room.js, and
 // answers in the CSS room's px: x east, y south, z up from the desk's top). Here it is made from the scene's own things: the physics (gl/physics.js: what lies on the desk, what falls,
 // his paw), the toys (gl/toys.js: his toys and their treats) and the room's boxes (gl/room-api.js). The scene's px are the CSS room's moved: x - 640 and 440 - y.
-// The plant on the shelf (its leaf, its pot) and the fly come later (slice D, and a PR of its own): their parts here answer "none", and willy-gl.js leaves their actions out.
+// The plant on the shelf (its leaf, its pot: slice D, gl/pot.js) is here; the fly comes in a PR of its own: its part answers "none", and willy-gl.js leaves its action out.
 
 import { THREE } from "./kit.js";
 
@@ -12,6 +12,13 @@ const cx = (x) => x + X0,
 // a flick that takes v px/s to slide a thing d px in the CSS room is sent harder here: the mat grips (friction .8 against .45), and a thing slides about 0.43 of the way (gl/physics.js)
 const GRIP = 1.55;
 
+const UP = new THREE.Vector3(0, 0, 1),
+  YAW = new THREE.Quaternion(),
+  LAID = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2 - 0.35, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2)); // (a leaf grows up from its base: laid along the way he faces, a little drooping, then rolled a quarter)
+let carried = null, leafN = 0; // (the leaf in his mouth, and how many he has brought)
+const cx_ = (x) => x - X0,
+  cy_ = (y) => Y0 - y;
+
 export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between }) {
   const objects = GL.objects;
   // ---- the odds and ends: each object its own name, and "connected" while it is in the scene (what willy-life.js asks of a DOM element)
@@ -19,12 +26,12 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
   const thing = (name, o) => {
     if (!made.has(o)) {
       made.add(o);
-      o.userData.kind = name.slice(6);
+      o.userData.kind = name.slice(6).replace(/-\d+$/, ""); // (loose-plant-leaf-3 is a plant-leaf)
       Object.defineProperty(o, "isConnected", { get: () => !!o.parent });
     }
     return o;
   };
-  const odds = new Set(Object.keys(objects).filter((n) => n.startsWith("loose-")).map((n) => n.slice(6)));
+  const odds = new Set([...Object.keys(objects).filter((n) => n.startsWith("loose-")).map((n) => n.slice(6)), "plant-leaf"]);
   const loose = () =>
     Object.entries(objects)
       .filter(([n, o]) => n.startsWith("loose-") && o && o.parent)
@@ -49,8 +56,14 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
     return [b.x0 - 80, b.x1 + 80];
   })();
 
+  // the pot lands and breaks (gl/pot.js): the crack, and the line
+  GL.pot?.on("broken", () => {
+    effect((crt) => (crt.crack(), setTimeout(() => crt.thud(), 120)));
+    announce("The plant's pot hits the desk and cracks.", true);
+  });
   let aimed = null; // the thing he is pawing at, and what the line says once it falls
   phys.on("knocked", (e) => {
+    if (e.name === "soil") return; // (a clump of soil that rolls off is not a thud of its own)
     setTimeout(() => effect((crt) => crt.thud()), 350); // (out of sight, on the floor)
     if (aimed && e.object === aimed.el) announce(aimed.line, true), (aimed = null);
   });
@@ -148,12 +161,61 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
       return ["mug", "jar"].filter((n) => p[n] && objects[n]).map((n) => ({ name: n, el: objects[n], x0: p[n].x0, x1: p[n].x1, y0: p[n].y0, y1: p[n].y1 }));
     },
     wobble,
-    // whether a point on the desk's top shows: not where the computer stands in front of it (only the leaf asks, which is not in the scene yet)
-    seen: () => true,
-    // the plant on the shelf and the fly: not in the scene yet
-    plant: () => null,
-    tipPlant: () => false,
-    leaf: { take() {}, lose() {}, drop() {} },
+    // where the pot's pieces lie (to measure what he fits among again when they have come to rest)
+    lay: () =>
+      Object.entries(objects)
+        .filter(([n, o]) => n.startsWith("pot-") && !n.startsWith("pot-soil") && o.parent)
+        .map(([n, o]) => [n, Math.round(o.position.x / 4), Math.round(o.position.y / 4)].join())
+        .join(";"),
+    // whether a point on the desk's top shows: not where the computer stands in front of it (only the leaf asks)
+    seen: (x, y) => {
+      const pc = objects.pc;
+      if (!pc) return true;
+      const r = css(pc),
+        [px, py] = GL.project(x, y, 0),
+        c = [r.x0, r.x1].flatMap((a) => [r.y0, r.y1].flatMap((b) => [r.z0, r.z1].map((z) => GL.project(a, b, z)))), // (the case's eight corners, as the reader sees them)
+        xs = c.map((p) => p[0]),
+        ys = c.map((p) => p[1]);
+      return px < Math.min(...xs) - 20 || px > Math.max(...xs) + 20 || py < Math.min(...ys) - 20 || py > Math.max(...ys) + 20; // (not behind the computer's case)
+    },
+    // the plant on the shelf (its pot, gl/pot.js): where it is while it stands there with a leaf on it, else none; and butted off
+    plant: () => {
+      const P = GL.pot;
+      return P && P.standing() ? { x: cx(P.plant.position.x), y: cy(P.plant.position.y), z: P.SHELF_TOP + 120 } : null;
+    },
+    tipPlant: () => !!GL.pot && GL.pot.tip(),
+    leaf: {
+      // off the plant and into his mouth (carried where it is held: `carry`)
+      take() {
+        carried = GL.pot?.take() || null;
+      },
+      // put back, if the show he carried it in was cut short
+      lose() {
+        if (!carried) return;
+        GL.pot.putBack(carried);
+        carried = null;
+        GL.redraw();
+      },
+      // and out of it, onto the desk below his mouth: one of the odds and ends from now on
+      drop() {
+        if (!carried) return;
+        const o = carried;
+        carried = null;
+        o.quaternion.setFromEuler(new THREE.Euler(0, 0, o.rotation.z));
+        objects["loose-plant-leaf-" + ++leafN] = o;
+        phys.add(o, { name: "plant-leaf", density: 0.3, friction: 0.9, restitution: 0.05 });
+        phys.push(o, [0, 0, 0]);
+      },
+      // where his mouth is now (CSS px, [x, y, z]), the way he faces (heading in degrees): the leaf hangs from it
+      carry(at, heading) {
+        if (!carried) return;
+        carried.position.set(cx_(at[0]), cy_(at[1]), at[2]);
+        // (a leaf grows up from its base: laid along the way he faces, a little drooping, its base in his mouth)
+        carried.quaternion.copy(YAW.setFromAxisAngle(UP, (heading * Math.PI) / 180)).multiply(LAID); // (turned as he is; its flat side up)
+        GL.redraw();
+      },
+    },
+    // the fly: not in the scene yet (a PR of its own)
     fly: { start() {}, at: () => null, stop() {} },
   };
 }

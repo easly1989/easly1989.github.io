@@ -282,6 +282,8 @@ export function roomApi({ objects, project, light }) {
     if (objects.nest) add("Willy's box", objects.nest, objects.nest.children.slice(0, 4));
     // his toys, where they lie now (they roll: measured again by `refresh`): solid to him, whatever their height, he goes round them
     for (const [n, o] of Object.entries(objects)) if (n.startsWith("toy-") && o.parent) all.push({ b: solidBox(measure(o)), name: "the " + (o.userData.name || n.slice(4)), e: null, toy: true });
+    // the plant's pot, whole on the shelf, or its pieces where they lie (gl/pot.js): solid to him, whatever their height
+    for (const [n, o] of Object.entries(objects)) if (n.startsWith("pot-") && !n.startsWith("pot-soil") && o.parent) all.push({ b: solidBox(measure(o)), name: "the plant", e: null, toy: true });
     // the desk's legs
     for (const [x, y] of [[30, 30], [DESK.w - 100, 30], [30, DESK.d - 100], [DESK.w - 100, DESK.d - 100]]) {
       const r = rect(DESK.x + x, DESK.y + y, DESK.x + x + 70, DESK.y + y + 70);
@@ -298,7 +300,6 @@ export function roomApi({ objects, project, light }) {
     if (sh) {
       add("the shelf", sh, [find(sh, "shelf-board")], "shelf");
       for (const br of findAll(sh, "bracket")) add("the shelf", sh, [br], "shelf");
-      add("the plant", sh, [find(sh, "plant")]);
       add("the radio", sh, [find(sh, "radio")]);
     }
     // (standing on the desk, not under it; the keyboard's feet are a hair into it)

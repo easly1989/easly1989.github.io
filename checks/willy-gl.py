@@ -4,7 +4,7 @@ computer) and hides what is behind him, judged by the scene's depth and not by o
 scene's surfaces (the desk, the cushion, the shelf, the computer's top) and keeps out of its solids (`ROOM`, made from the scene: gl/room-api.js); his
 button is the room's last Tab stop and answers Enter; under reduced motion he sleeps on the cushion. Headless Chrome, software drawing, a minute or two.
 
-What of his world is not in the scene yet is not checked here: the plant (willy-plant.py) and the fly (willy-fly.py: ticket 13, later slices); the toys, what he knocks off the
+What of his world is not in the scene yet is not checked here: the plant (willy-gl-plant.py) and the fly (willy-fly.py: ticket 13, a PR of its own); the toys, what he knocks off the
 desk and the mug and the jar he taps are in the scene and checked by willy-gl-play.py; that he keeps out of the way of the objects that are links (willy-way.py:
 ticket 11); the old computer's keyboard and sounds (willy-props.py, willy-sound.py: ticket 14); his box (willy-box.py), that he never flips
 (willy-flips.py: a clock that moves 1/60 s a frame, for the scene) and that he can be petted by the pointer (willy-pet.py) until the scene is the room: all
