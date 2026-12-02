@@ -143,7 +143,6 @@ try:
 
 
     b.nav(base + "/index.html", 3)
-    b.js("sessionStorage.setItem('room', '1')")
 
     # out of the room while it plays, the pages still carry the radio, since it is how it stops
     b.js("sessionStorage.setItem('room', '0')")

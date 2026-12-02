@@ -14,6 +14,7 @@ python checks/room-gl-fps.py
 python checks/contrast.py
 python checks/radio.py
 python checks/peek.py
+python checks/home-choice.py
 python checks/willy-gl.py
 python checks/motion.py
 python checks/data.py
@@ -64,8 +65,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
 - `willy-gl-play.py` — Willy plays in the scene (#160, ticket 13, slice C): he has a desk to play on; his toys are solid to him and each has a place
   beside it where he can stand; he goes up to a toy, notices it and bats it, and it shows its effect; he rolls onto his back by the yarn; eats
   a treat the bag spilled; pushes one of the odds and ends near the desk's front edge off it, and it falls; taps the mug or the jar, which rocks;
-  a toy the reader presses he comes to. What the CSS room's
-  willy-toys.py, willy-fall.py, willy-push.py and willy-prop-actions.py check stays checked there. A few minutes, on a real GPU.
+  a toy the reader presses he comes to. (The CSS room's willy-toys.py, willy-fall.py, willy-push.py and willy-prop-actions.py went with it; this one and `room-gl-toys.py` and `room-gl-physics.py` check the scene's.) A few minutes, on a real GPU.
 - `room-gl-console.py` — the old computer's console in the scene (#160, ticket 14, the way in): its keyboard (not its screen) is a button only once it waits at its prompt, on, not broken and not in error; pressed,
   "tty" goes down at the prompt a key at a time, a picture of the glass named `crt` is laid over the room, and terminal.html opens and finds the computer on (not its red FATAL
   screen); coming back, nothing is typed, nothing inert and no picture; in error it is not there; a new visit of the session finds the computer on; under reduced motion the page just
@@ -95,7 +95,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
   click on the camera takes a photo that About shows, never the same one twice in a row, and back in the room it is pinned and
   is a link to About on itself; a photo picked up opens About on itself, developed, and comes back to its place; what is out
   lasts across a reload of the room; under reduced motion the camera just takes a photo and opens About. The look is judged on a real GPU.
-- `room-gl-bench.py` — the modelling workbench (#160, ticket 03), `?roomgl&bench=<name>`: an object of the room
+- `room-gl-bench.py` — the modelling workbench (#160, ticket 03), `?bench=<name>`: an object of the room
   alone on a piece of the mat, in the room's light, turning (still under reduced motion). For the mug: it
   stands on z = 0 and is 124 px high; the rim is light china, the coffee dark brown, the mat green round
   it; "Buy me a coffee" is printed in dark letters on the side that faces the camera; the handle is there when
@@ -119,22 +119,18 @@ of motion that forgets it measures a room in which Willy only sleeps.
   frame costs. It opens a visible window, since a hidden one throttles its frames: leave it in
   front until it closes; a few minutes. The white square crossing the desk in that window is the check's own, there
   so every frame is drawn again; the site has no such thing.
-- `contrast.py` — with the room's light on, every text the reader can see clears 4.5:1 against
-  what is really behind it, in both schemes; with the light off, the night is a view the reader
-  chose and only the neon navigation has to. It measures pixels, drawing each text with and
-  without its ink at four times the density. Then the professional home and every page in
-  `pro/`, whole, in both schemes, failing a page that shows nothing to measure, and each page's
+- `contrast.py` — the professional home and every page in `pro/`, whole, in both schemes, every text
+  the reader can see clears 4.5:1 against what is really behind it (it measures pixels, drawing each text with and
+  without its ink at four times the density), failing a page that shows nothing to measure, and each page's
   accent-bordered buttons and Donate's services at 3:1 against the ground, and each service's
   icon at 3:1 against its colour. Headless; about four minutes.
 
 - `radio.py` — the radio is off at first with nothing fetched; outside a visit to the room the
   pages carry no radio, and in one every page's bar carries it, off; switched on by its knob in
-  the room it plays the tuned station at 0.4 and its projector shows the track on the wall; the
+  the room it plays the tuned station at 0.4; the
   next station is fetched only once tuned in; on the next page it carries on where it would be
   by now; in the console it is quiet and back out it carries on from where it stopped; the radio
-  in a page's bar stops it, starts it and changes station; About credits every track; every
-  station's words on the wall are inside the window at every size; clicking the projector caps
-  it for the visit; out of the room while it plays, every page still carries the radio that
+  in a page's bar stops it, starts it and changes station; About credits every track; out of the room while it plays, every page still carries the radio that
   stops it. A visible window with autoplay allowed.
 - `peek.py` — Willy peeking in on the professional home: a mouse turns his eyes and head; close
   to his face or onto "Step into the room" he swats once, then not for 5 s and not again while
@@ -143,7 +139,13 @@ of motion that forgets it measures a room in which Willy only sleeps.
   nothing of him moves; at 1120×740, the smallest window that holds the room, he shows, and
   at 960×800 and on a phone in landscape (915×412, touch) he does not. Headless; about half a minute.
 
-- `willy-gl.py` — Willy in the scene (#169, `?roomgl&willy`): no canvas of his own (the page's one canvas
+- `home-choice.py` — which home a reader gets: a first visit gets the professional page, with the way into the room;
+  Step into the room chooses the room, and it is remembered on the next visit; below the room's smallest scale
+  (1100×640), on a phone and with `?room=0` it is the professional page, with no way in; `?room` leaves a clean
+  address; the window narrowing gives way to the professional page and widening brings the scene back; the tie
+  opens the plain home, which a reload keeps. Headless; about a minute.
+
+- `willy-gl.py` — Willy in the scene (#169, `?willy`): no canvas of his own (the page's one canvas
   is the scene's); the computer hides him where it stands in front of him (not one px of him changed
   in its outline), he covers it where he stands in front; his shadow darkens the desk and nothing
   lightens; his surfaces are the scene's (desk, cushion, shelf, the computer's top, the floor, the chair's seat); under reduced
@@ -152,11 +154,10 @@ of motion that forgets it measures a room in which Willy only sleeps.
   a surface or over a low thing, and never goes into anything solid (the outlines of the scene's own
   things); he goes from the desk to the floor and back by jumps whose feet never go under the desk, and
   explores the floor keeping out of the chair, the wastebasket and the legs; he gets up on the chair's seat by a jump, sleeps on it
-  (it gives under him and comes back up once he has gone), and stands against the back to sharpen his claws, facing it, a paw's reach from it. The toys, what falls, the plant, the old computer's keyboard and sounds, the objects that
-  are links and "never flips" on a clock of 1/60 s a frame are not yet in the scene: their checks
-  (`willy-toys.py`, `willy-fall.py`, `willy-push.py`, `willy-plant.py`, `willy-prop-actions.py`,
-  `willy-fly.py`, `willy-way.py`, `willy-props.py`, `willy-sound.py`, `willy-flips.py`, `willy-box.py`)
-  stay as they are and keep checking the CSS room until the scene is the room. Headless; about two minutes.
+  (it gives under him and comes back up once he has gone), and stands against the back to sharpen his claws, facing it, a paw's reach from it. The toys, what falls, the plant and the fly have their own checks (`room-gl-toys.py`, `room-gl-physics.py`,
+  `willy-gl-play.py`, `willy-gl-plant.py`, `willy-gl-fly.py`). The checks of the CSS room's Willy went with it and have no check of the scene's own:
+  his box, keeping out of the objects that are links (`willy-way.py`), the old computer's keyboard and the desk's edge,
+  his sounds, his pet, and "never flips" on a clock of 1/60 s a frame. Headless; about two minutes.
 
 - `motion.py` — the reader's choice to animate anyway (`motion.js`), under reduced motion: with
   no choice the footer's button offers it and nothing of Willy's peek moves; clicked, it is pressed,
@@ -169,7 +170,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
   at once; where storage refuses it, it holds for the page and says so. With `motion.js` blocked,
   as on a stale cached page, no page throws, `site.js` still runs, there is no button and reduced
   motion holds. And every reduced-motion rule (`:not(.motion-ok)`) and script, in every folder,
-  goes through the choice. A visible window, like `fps.py`; about three minutes.
+  goes through the choice. A visible window, like `room-gl-fps.py`; about three minutes.
 
 - `data.py` — no browser, and run it after any change to `data/projects/` or to a page's
   facts: every page is what `python tools/sync.py` would write from the data, every data file
@@ -179,7 +180,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
   has each block it is meant to have, once, and the facts still written by hand agree with the
   data: the licence in each page's prose, the stack tables, a data screenshot's alt, size and
   caption (shown on its own page unless `pro_only`), CloudBank's fallback version, the links
-  beyond the label sheet, and the room's jar label. A version GitHub publishes (`release`) has
+  beyond the label sheet, and the names the scene's link layer takes from the home's `.room-data`. A version GitHub publishes (`release`) has
   a well-formed source, a `prerelease` flag where `{release}` shows it, and one changelog link;
   `site.js` writes the stage in `sync.py`'s words. A professional page's `facts` are a list of
   `{label, value}`. Every project has its professional page,

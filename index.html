@@ -88,6 +88,9 @@
           ok = !!document.createElement("canvas").getContext("webgl2") && sessionStorage.getItem("room-gl-failed") !== "1";
         } catch (e) {}
         if (!ok) return;
+        try {
+          sessionStorage.setItem("room", "1"); // (this visit has the room: About and the radio read it)
+        } catch (e) {}
         root.classList.add("gl");
         document.querySelector('link[href="pro.css"]').remove();
         var glBar = document.querySelectorAll('meta[name="theme-color"]');
@@ -111,7 +114,7 @@
         return;
       })();
     </script>
-    <!-- reducedMotion() and html.motion-ok: after the room's styles, if it wrote them -->
+    <!-- reducedMotion() and html.motion-ok -->
     <script src="motion.js"></script>
     <script>
       // (the browser's answer, where motion.js never ran)
@@ -349,7 +352,7 @@
       (function () {
         var root = document.documentElement;
         var peek = document.querySelector(".peek");
-        if (!peek || root.classList.contains("iso")) return;
+        if (!peek || root.classList.contains("gl")) return;
         var svg = peek.querySelector("svg"),
           head = svg.querySelector(".w-head"),
           pupils = svg.querySelectorAll(".w-pupil"),
