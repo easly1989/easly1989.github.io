@@ -63,7 +63,7 @@ Chrome skips page transitions at random; load lazy images before measuring (`doc
 ## Where things are
 
 - `index.html` both homes; `pro.css`, `pro/` (`pro/README.md`); `styles.css` the playful pages;
-  `gl/`, `gl/*.js` the room (a three.js scene); `willy*.js`, `cat-src/` Willy; `site.js` shared
+  `room-gl.js`, `gl/` the room (a three.js scene); `willy*.js`, `cat-src/` Willy; `site.js` shared
   behaviour; `motion.js` the motion choice; `terminal.html`, `crt.js` the console;
   `data/projects/`, `data/pages/` the facts; `tools/`, `checks/`.
 - `docs/working.md`: serving, verifying, measuring by script, the full file layout.
