@@ -1,4 +1,4 @@
-// Planora's glass jar of ideas (issue #160, ticket 07), as the CSS room has it: 150 across and 200 high, glass you see through with a thick pale
+// Planora's glass jar of ideas (issue #160, ticket 07), as the former CSS room had it: 150 across and 200 high, glass you see through with a thick pale
 // rim, four paper slips lying on its bottom and a folded idea among them, and a label stuck round the glass, torn at its right end where
 // someone has tried to peel it off ("Planora", "Ideas for the group. In testing."), with streaks of light on the glass. The origin is the
 // middle of its foot on the mat, z up.

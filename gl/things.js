@@ -1,4 +1,4 @@
-// The small things of the desk and the wall (issue #160, ticket 07), as the CSS room has them in size, place and look: ASF Plugins' pager, the post
+// The small things of the desk and the wall (issue #160, ticket 07), as the former CSS room had them in size, place and look: ASF Plugins' pager, the post
 // that lies on top of the old computer (a letter, an envelope and Cupid's sealed envelope), and Social Contacts Sync's cards taped to the right wall.
 // Each has its own origin, said at its head, and is put in the room by room-gl.js.
 
@@ -206,7 +206,7 @@ export async function pager(renderer) {
 
 // ---- the post on the old computer: a letter, an envelope, and on them Cupid's sealed envelope (736 by 192 on its page, here 0.4 of that) ----
 // The origin is the middle of Cupid's envelope on the computer's top (at z = 320); the room puts it there. The letter and the envelope lie
-// under it, turned as the CSS room has them.
+// under it, turned as the CSS room had them.
 export async function post(renderer) {
   const group = new THREE.Group();
   // the letter: cream, a fold down at 58%, ruled lines in its left part
@@ -388,14 +388,14 @@ export async function cards(renderer) {
       edge = std(paper, 0.9);
     return mesh(g, [top, edge]);
   };
-  // back to front: each a little nearer the room, as the CSS room's order stacks them; their places and turns measured on it (px of the wall, x south, y up)
+  // back to front: each a little nearer the room, as the CSS room's order stacked them; their places and turns measured on it (px of the wall, x south, y up)
   for (const [x, y, deg, face, z, bars] of [[-21.6, -13.8, 12, false, -1.4, [0.8, 0.55]], [18.2, 5.4, -2, false, -0.7, [0.7, 0.45]], [0, 0, 3, true, 0]]) {
     const c = await makeCard(face, bars);
     c.position.set(x, y, z);
     c.rotation.z = (deg * Math.PI) / 180;
     group.add(c);
   }
-  // the two strips of tape that hold them, 6 px nearer the room than the front card: translucent, a pale straw, turned as the CSS room has them
+  // the two strips of tape that hold them, 6 px nearer the room than the front card: translucent, a pale straw, turned as the CSS room had them
   for (const [x, y, deg] of [[-171.1, 92.4, 38], [251.9, 62.6, -32]]) {
     const t = mesh(new THREE.BoxGeometry(120, 36, 0.5), new THREE.MeshStandardMaterial({ color: "#f0e7cc", transparent: true, opacity: 0.85, roughness: 0.9 }), { cast: false });
     t.position.set(x, y, 6);

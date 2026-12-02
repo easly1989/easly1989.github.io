@@ -1,8 +1,8 @@
 """The room's light in the scene (#160, ticket 10): the room's own light on or off and kept in the visit, the first load's dark that the switch ends within about
 4 s and that ends on its own with the scripts stopped, the room lit from the start under reduced motion, Pesaro's weather in the window (its sky by day and night)
 and the light it lets in, the sources that give light in the dark (the computer's screen, the radio's lamp), the rocker of the switch that follows it, and the
-words on the poster read no worse than in the room lit by day in every light the room can have by day (the CSS room's 4.5:1 is measured on its elements: here
-all the words are pictures). The look is judged on a real GPU, beside the CSS room (checks/README.md);
+words on the poster read no worse than in the room lit by day in every light the room can have by day (the former CSS room's 4.5:1 was measured on its elements: here
+all the words are pictures). The look is judged on a real GPU (checks/README.md);
 this is what a visitor could observe."""
 import sys
 import time

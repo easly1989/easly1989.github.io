@@ -1,4 +1,4 @@
-"""The room's modelling workbench (#160, ticket 03), ?roomgl&bench=<name>: any object of the room alone, in the
+"""The room's modelling workbench (#160, ticket 03), ?bench=<name>: any object of the room alone, in the
 room's light on a piece of the mat, turning (still under reduced motion), to be looked at up close. The mug is the
 first: a turned body standing on z = 0, a coffee in it, a swept handle on the east, "Buy me a coffee" printed round the
 side that faces the camera, in dark letters; an object that is not there lists what is. Headless (software drawing);

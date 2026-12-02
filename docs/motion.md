@@ -30,7 +30,7 @@ head, after `styles.css` where there is one, holds the one answer. Two pages go 
   `reducedMotion()` reads the choice kept in memory, never storage, so it is cheap per frame.
 - **CSS**: every rule under `@media (prefers-reduced-motion: reduce)` starts with
   `:where(html:not(.motion-ok))`, or puts `:where(:not(.motion-ok))` on its first compound when that
-  is `html` or `.iso` (`.iso:where(:not(.motion-ok)) .thing`), so it adds no specificity and
+  is `html`, so it adds no specificity and
   yields to `html.motion-ok`, which `motion.js` sets. A new reduced-motion rule follows the same
   form (`checks/motion.py`).
 - **Page transitions**: no class can reach `@view-transition`, so on the pages with `styles.css`

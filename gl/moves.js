@@ -1,9 +1,9 @@
 // The opening moves of the scene (issue #160, ticket 12): picking a project object lifts it clear of the desk, turns it to face the reader, flies the camera in on it (it fills about
-// half the window, the rest of the room dims), and hands over to its page through a cross-document view transition, as the CSS room's morph.js does: the object's own pixels,
+// half the window, the rest of the room dims), and hands over to its page through a cross-document view transition, as the former CSS room did: the object's own pixels,
 // drawn alone into a picture and laid over where it is, carry the pair's `view-transition-name`, and the page's counterpart morphs from them. Coming back is the reverse: the new
 // document starts with the object raised and the camera in, names that picture, and when the transition is over the object goes down and the camera out. Under reduced motion (and
-// with a modified click, or a browser without cross-document view transitions) the link just opens, as it does in the CSS room.
-// The pairs are morph.js's PAIRS; which object has which move is `MOVES`. The jar, the camera and the mug have a move of their own, the bin's papers bounce and the tie comes undone and falls.
+// with a modified click, or a browser without cross-document view transitions) the link just opens, as it did in the CSS room.
+// The pairs' names and which object has which move are in `MOVES`. The jar, the camera and the mug have a move of their own, the bin's papers bounce and the tie comes undone and falls.
 
 import { THREE } from "./kit.js";
 
@@ -40,7 +40,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   dim.setAttribute("aria-hidden", "true");
   dim.style.cssText = "position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 22%,rgba(0,0,0,.72) 100%)";
   document.body.append(dim);
-  // the sheet the note opens (site.js builds it; the scene does not load styles.css, which has its look in the CSS room)
+  // the sheet the note opens (site.js builds it; the scene does not load styles.css, which has its look on the other pages)
   document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "gl/sheet.css" }));
   let proxy = null; // (the picture of the object, over it, that carries the pair's name)
   let busy = false,
@@ -444,7 +444,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
 
   // ---- the old computer's console: while it waits at its prompt, a few keys go down ("tty", each with its click), then the screen takes the whole window: a picture of the glass, as it is, is laid over
-  // it carrying the pair's name (`crt`), and terminal.html's screen morphs from it, as the CSS room's. Under reduced motion, or without cross-document view transitions, the page just opens.
+  // it carrying the pair's name (`crt`), and terminal.html's screen morphs from it, as the CSS room's did. Under reduced motion, or without cross-document view transitions, the page just opens.
   let entering = false,
     keys = [];
   // the room as it was, the way in over (the page came back from the cache, or did not open): nothing typed, nothing inert, no picture, the button reachable again
@@ -581,7 +581,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     return true;
   }
   if (!watchSheet()) addEventListener("DOMContentLoaded", watchSheet);
-  // ---- the note's way out: it peels off and rises, and its picture morphs into the sheet (a view transition in this document, as the CSS room's note does), which opens on the room;
+  // ---- the note's way out: it peels off and rises, and its picture morphs into the sheet (a view transition in this document, as the CSS room's note did), which opens on the room;
   // closing the sheet, however it is closed, puts the note back on the computer and the camera out
   async function sheet() {
     busy = true;

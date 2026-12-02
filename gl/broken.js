@@ -1,6 +1,6 @@
 // The old computer when it is broken (issue #160, ticket 14, the second part): someone reached the console without the computer on, and it was fried (`pc:fried`, which terminal.html sets). The glass is cracked, the top of
 // the case is scorched, and it smokes a little, from its vents, when the room comes up broken and whenever its switch is pressed (gl/pc.js `halt`: the screen burns red a moment, FATAL, and dies). The cracks are
-// the CSS room's own (gl/crack.js: index.html `.pc .crack`), laid over the glass, which is dark and gives no light when it is off. The smoke is three puffs, again and again, each growing as it rises
+// the former CSS room's own (gl/crack.js), laid over the glass, which is dark and gives no light when it is off. The smoke is three puffs, again and again, each growing as it rises
 // and drifts away from the vents on the case's side, and fading (the CSS room's `puff`: 2.6 s, three times, a puff 0.7 s after the one before). Under reduced motion there is none.
 
 import { THREE, mesh } from "./kit.js";

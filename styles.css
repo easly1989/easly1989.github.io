@@ -564,7 +564,7 @@ dialog[open].sheet-dialog {
   border: 3px solid #d9bf8c;
   border-radius: 48% 52% 44% 56% / 55% 45% 55% 45%;
 }
-/* What Willy says, in a bubble over his head (willy-room.js). */
+/* What Willy says, in a bubble over his head (the former CSS room's Willy). */
 .cat-says {
   position: absolute;
   left: 0;

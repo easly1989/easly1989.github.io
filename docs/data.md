@@ -22,7 +22,7 @@ with the data: the licence as the page's prose names it, the stack tables of Nut
 and Cupid, a data screenshot's alt, size and caption wherever it is shown (on its project's page
 unless it is `pro_only`), CloudBank's fallback version in the ledger's Run it table, and the
 links beyond the label sheet, which the page must still carry. The room's label round Planora's
-jar is read by `room.js` from the bench's label, so it follows the data.
+jar is read by the scene's link layer from `.room-data` in `index.html`, so it follows the data.
 
 Adding a project: write `data/projects/<id>.json` (copy one, then run `python checks/data.py`,
 which names every missing field); put the markers on its page (`title` and `og` in the head, and

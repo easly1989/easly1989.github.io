@@ -1,5 +1,5 @@
 """The opening moves of the scene (#160, ticket 12): picking the ledger (or the agenda, the cards, the pager, the envelope) lifts it, turns it to face the reader and brings the
-camera in on it, then goes to its page within the CSS room's 1.7 s, the body inert from the click and a second click ignored; coming back, the room starts with the object raised
+camera in on it, then goes to its page within the former CSS room's 1.7 s, the body inert from the click and a second click ignored; coming back, the room starts with the object raised
 and the camera in, and puts it down; the back/forward cache brings the room back as it was left (not inert, object down, camera out); under reduced motion the link just opens, with
 no move and nothing inert; a click with a modifier key opens its page in a new tab and moves nothing. The look and the morph into the page are judged on a real GPU
 (checks/README.md); headless Chrome skips view transitions at random."""
@@ -84,7 +84,7 @@ try:
         time.sleep(2)
         late = away()
         check(arrived and early is not None and early > 40 and late < 1, f"{name}: back, the room starts with it raised and it goes down ({'' if early is None else round(early)} px off, then {late:.1f})")
-    # ---- the moves that make their own objects or spill: they go to their page within the CSS room's 1.7 s (the camera's flash and print, the jar's idea, the mug's coffee), and the bin's papers bounce first
+    # ---- the moves that make their own objects or spill: they go to their page within the former CSS room's 1.7 s (the camera's flash and print, the jar's idea, the mug's coffee), and the bin's papers bounce first
     for name, page, limit in [("About me: take a photo", "/about.html", 2.3), ("Planora", "/planora.html", 2.3), ("Buy me a coffee", "/donate.html", 2.3), ("Archive", "/archive.html", 1.8)]:
         b.js(f"{link(b, name)}.click()")
         t0 = time.time()

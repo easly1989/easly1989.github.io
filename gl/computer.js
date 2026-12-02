@@ -1,4 +1,4 @@
-// The old computer, its keyboard and its mouse (issue #160, ticket 04), as the CSS room has them in size and
+// The old computer, its keyboard and its mouse (issue #160, ticket 04), as the former CSS room had them in size and
 // place and drawn as real things: a beige case with a dished glass in a dark bezel, a floppy drive, a speaker, a power
 // button, vents along its side and a yellow note stuck on it; a keyboard on its feet with sixty-four keys and their legends;
 // a ball mouse on its cord. Measured from the CSS room (px):
@@ -154,7 +154,7 @@ export async function computer(renderer) {
   group.add(led);
 
   // the side the camera sees: vents, eight upright slots 8 px wide and 96 long, 24 apart
-  // (cut into the side, so drawn on it, in the dark of a slot; the note goes over them, as the CSS room's does)
+  // (cut into the side, so drawn on it, in the dark of a slot; the note goes over them, as the CSS room's did)
   const WX = -W / 2;
   const vents = await paint(renderer, 184, 96, (g) => {
     for (let i = 0; i < 8; i++) {
@@ -282,7 +282,7 @@ export async function keyboard(renderer) {
   return { group, height: BACK };
 }
 
-// the mouse: a ball mouse of the computer's beige, 68 by 88, its nose to the back (the room's CC0 model of it, assets/mouse, has too few
+// the mouse: a ball mouse of the computer's beige, 68 by 88, its nose to the back (the former CSS room's CC0 model of it had too few
 // faces to be smooth: this is made of a smooth surface), a dome whose plan is a rounded rectangle a little narrower at the nose, with
 // two buttons set off by a seam and a wheel between them; and its cord, 2.2 px thick, running out of its nose, round behind the
 // keyboard and into the east side of the case (at x = 184, 140 px from the back, y = -4 here)

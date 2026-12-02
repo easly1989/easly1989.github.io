@@ -47,17 +47,17 @@ const LYING = 20; // and lying down or asleep, his paws and tail spilling over
 // on him at full power
 const FILL = 1.7;
 const STRENGTH = { room: 1.5, window: 1.4, screen: 1.2, radio: 1.4, projector: 1.2 };
-// With the room's light off the room is darkened by a layer multiplied over it (room.js, glow()),
+// With the room's light off the room is darkened by a layer multiplied over it (the former CSS room's glow()),
 // with holes where its sources shine; on screen, so it would light him wherever the floor behind
 // him is lit, his legs in the window's light and his back not. So he is cut out of it (cutout())
 // and lit by his own lights only: this fill, as dark as the layer leaves the room (rgb(40, 46,
 // 80)), and each source from where it is, as far as it reaches him; the moon only as much of
 // him as is in the window's light.
 const NIGHT = { sky: 0x8093ff, ground: 0x2c3248, power: 0.25 };
-const SHADOW = 0.5; // how dark his shadow is, as dark as the room's own (room.css, .shade)
+const SHADOW = 0.5; // how dark his shadow is, as dark as the room's own (the former CSS room's .shade)
 // and the room it is drawn in, px square, the texels across it, how high above the ground he
 // still darkens it, how far each point of him falls away from the light per px of its height
-// (room.css, .shade: 0.18 and 0.3 along the room's x and y, whose y runs the other way), and
+// (the former CSS room's .shade: 0.18 and 0.3 along the room's x and y, whose y runs the other way), and
 // how soft it is: each pass of the blur, px
 const SHADE = { size: 600, texels: 192, high: 240, fall: [0.18, -0.3], blur: [7, 7], layer: 1 };
 // his legs, front then hind, left then right: the two bones that bend, the bone whose head is
@@ -152,7 +152,7 @@ export async function willy(room, stage, src = "assets/willy.glb", host = null) 
     here = [0, 0, 0],
     moon = 1; // how much of him is in the window's light
   const dark = () => !sources.some((s) => s.name === "room" && s.power);
-  // whether the room's light pass lights him (room-light.js): then his canvas draws only his
+  // whether the former CSS room's light pass lights him: then his canvas draws only his
   // colours, a white light from all round as strong as three.js takes for all of it (π)
   const passed = () => !gl && !!body.drawn;
   // each source where it is from him, as strong as it is now
@@ -216,7 +216,7 @@ export async function willy(room, stage, src = "assets/willy.glb", host = null) 
     host.hooks.before.push(hooked[0]);
     host.hooks.after.push(hooked[1]);
   } else scene.add(holder);
-  // him for the room's light pass (room-light.js), as ROOM.willy once he is first placed: what of
+  // him for the former CSS room's light pass, as ROOM.willy once he is first placed: what of
   // him it lights (his body, which casts his shadow, and his fur), and whom to tell each time he
   // is drawn, so it draws him in the same frame; again() draws him anew, as when it starts
   // lighting him or stops
@@ -321,11 +321,11 @@ export async function willy(room, stage, src = "assets/willy.glb", host = null) 
     bent = [];
   };
   // him where place() put him, in the pose the clip has him in. On a low thing he walks over
-  // (room.js, ground()) each paw stands on the ground under it: his shoulders and his hips rise
+  // (the former CSS room's ground()) each paw stands on the ground under it: his shoulders and his hips rise
   // by part of the step between their two paws, his body tilts between them, and each leg bends
   // to put its paw where the clip has it, as high above its own ground. His shadow lies on the
   // highest of those grounds, on a book rather than under it; in the air, on under.z, what is under him, his paws under.by above
-  // it, and fades the higher they are. As the room's own shadows do (room.css, .shade), it falls
+  // it, and fades the higher they are. As the room's own shadows do (the former CSS room's .shade), it falls
   // away from a light high behind on the left, further the taller he is and the higher in the air.
   const stand = () => {
     unbend();
@@ -532,7 +532,7 @@ export async function willy(room, stage, src = "assets/willy.glb", host = null) 
         top: Math.min(...all.map((p) => p[1])) - R,
         right: Math.max(...all.map((p) => p[0])) + R,
         bottom: Math.max(...all.map((p) => p[1])) + R,
-        // (and the tip of his tail, for checks/willy-props.py: over the desk's front edge)
+        // (and the tip of his tail, over the desk's front edge)
         tip: pts.get(model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName("tail.7"))) || null,
         hit(x, y) {
           return !hidden([x, y]) && segs.some(([[ax, ay], [bx, by]]) => {
@@ -908,7 +908,7 @@ function alive(model, holder) {
   };
 }
 
-// whether x, y is inside the convex outline h, in order round it (room.js, before())
+// whether x, y is inside the convex outline h, in order round it (the former CSS room's before())
 function inside(h, x, y) {
   let sign = 0;
   for (let i = 0; i < h.length; i++) {
@@ -922,7 +922,7 @@ function inside(h, x, y) {
   return h.length > 2;
 }
 
-// that room where he stands, as the room measures its own things (room.js, bounds()): turned
+// that room where he stands, as the room measures its own things (the former CSS room's bounds()): turned
 // to his heading, clear px larger, from just above what he stands on
 function shape(b, x, y, z, heading, clear = CLEAR) {
   const r = ((heading + b.yaw) * Math.PI) / 180,
@@ -936,7 +936,7 @@ function shape(b, x, y, z, heading, clear = CLEAR) {
 }
 
 // His shadow: his own shape as seen from under the ground he stands on, each point of him
-// fallen away from a light high behind on the left as the room's shadows do (room.css,
+// fallen away from a light high behind on the left as the room's shadows do (the former CSS room's
 // .shade), darker the nearer it is to the ground, so that it starts at his paws; then blurred,
 // as the room's are. Not a shadow map: the room's sources are too many and too soft for one to
 // mean anything. Drawn not in his canvas but in one of its own, lying on the ground (on()):

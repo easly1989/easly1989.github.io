@@ -105,7 +105,7 @@ His fur (shells combed back, longer on the tail) and his thin outline are drawn 
 ## Adding a clip
 
 Map the model's clip to a name in `CLIPS` in `build.py`, and in `TRACKS` if it plays in a row
-with others. Rebuild, and look at it in the viewer or on the review page.
+with others. Rebuild, and look at it in the viewer.
 
 ## The viewer
 
@@ -114,62 +114,29 @@ round, scrub through the clip, stand him on the desk or on the perch drawn to it
 his bones. Serve the repo root and open `/cat-src/viewer.html`; after a rebuild, Reload model.
 `?model=` loads another build, and `?fur=<reach>&tail=<longer by>` puts his fur on.
 
-## The review page
-
-`index.html?room&review` (or `?room&review=<clip>`) plays any clip in a loop on Willy in the
-room, somewhere he fits in it, found anew on each play:
-
-- `sit` on the desk;
-- `sleep` on the cushion under the window or on the desk, whichever he likes;
-- `jump`, the jump up onto the cushion;
-- `shelf`, from the desk up onto the shelf, between the plant and the radio;
-- `walk`, from one place on the desk to another and back, round whatever is in the way;
-- `wander`, anywhere, the cushion too, sitting or sleeping where it gets to.
-
-`room` draws the room he takes, green, or red where it goes into something. `&willy=<path>`
-tries another build. The page is a tool for checking clips, not part of the site, but it moves
-him with the room's own code (`willy-moves.js`), so what it shows is what the reader sees.
-
 ## In the room
 
-`willy-room.js` is Willy's life in the room (`index.html`): one everyday action after
-another, from `willy-life.js`, picked at random, weighted, among those he can do where he is
-(the desk, the cushion under the window, the shelf), never the same twice running and none again
-before its cooldown. They are the 2D cat's (`cat.js`), with its weights, remapped to the room:
-wandering, trotting, napping, grooming, the zoomies, chasing his tail, a pounce on nothing,
-kneading on the cushion, chattering at the birds from it, looking down from the shelf, and so
-on; those that need a prop or a toy come with those. A few say something in a bubble over his
-head. The cushion is too shallow to sit or lie on where he lands in its middle: he settles a
-little to its front, as a cat flops onto its side, and gets up back where he landed. `node
-checks/willy-life.test.mjs` checks how he picks. He does not answer clicks yet. three.js and his model load only
-from there, after the room is built (`ROOM.ready`) and the morph that brought the reader in has
-landed and been put down (`ROOM.landed()`, a promise, at most 3 s; the room's light pass and the
-computer's mouse wait for it too, since setting up takes the main thread for a while), and the
-first load's dark waits for him (`ROOM.holdLight`), no longer than it lasts. Without WebGL 2, or
-if anything fails, there is no Willy and the room is as it is. Under reduced motion he sleeps on
-the cushion and does not move.
+`willy-gl.js` is Willy's life in the room (`docs/homes.md`, "In the scene"): one everyday action
+after another, from `willy-life.js`, picked at random, weighted, among those he can do where he is
+(the desk, the cushion under the window, the shelf, the floor, the chair), never the same twice
+running and none again before its cooldown. They are the former 2D cat's, with its weights,
+remapped to the room: wandering, trotting, napping, grooming, the zoomies, chasing his tail, a
+pounce on nothing, kneading on the cushion, chattering at the birds from it, looking down from the
+shelf, and so on; those that need a prop or a toy come with those. A few say something in a
+bubble over his head. The cushion is too shallow to sit or lie on where he lands in its middle: he
+settles a little to its front, as a cat flops onto its side, and gets up back where he landed.
+`node checks/willy-life.test.mjs` checks how he picks.
 
-He is lit by the room's own sources (`ROOM.lights()`): its light, the window, the computer's
-screen while it is on, the radio's lamp while it plays and its projector's lens while it throws
-the track on the wall, as point lights over a soft fill. The
-room's light pass (`room-light.js`), which lights and shades the room itself, leaves him as his
-own canvas lights him: it draws him white, where he is and in his pose, so what he stands in
-front of is shaded and he is not. Without it, in the dark he is cut out of the room's night layer, which is drawn flat on the screen and would
-light him wherever the floor behind him is lit (`cutout()`: his shape, white, in a canvas inside
-it, less wherever a face of something solid stands in front of him, `ROOM.before()`). He is lit
-instead by a dim blue fill and by each source as far as it reaches him, the moon only as much of
-him as is in the window's light (`ROOM.moonlit()`). His shadow is his shape seen from under what
-he stands on, darker the nearer the ground, so it starts at his paws, and blurred; there are no
-shadow maps. It is drawn in a canvas of its own lying on that ground, cut to its edges: in his
-canvas, which faces the reader, whatever of it falls towards the reader went into the ground
-under him and was cut off. With the light on it falls away from it as the room's
-shadows do; in the dark, away from the strongest source that reaches him, or not at all. He is drawn only when he is anywhere new, and not at all while the tab is hidden.
+He is drawn into the room's own three.js scene (`willy.js` with a `host`): no canvas of his own, so
+the scene's depth hides him behind what stands in front of him, and the scene's light and shadow
+fall on him and from him. Without WebGL 2, or if anything fails, there is no Willy and the room is
+as it is. Under reduced motion he sleeps on the cushion and does not move.
 
 Over every clip `willy.js` adds the small motions that keep him from ever being quite still
 (`alive()`): his back rising and falling as he breathes, slower asleep; his tail swaying, root to
 tip, and now and then flicking at its tip; now and then an ear turned back a moment, or a blink;
 and, while he rests, his head turned to whatever he looks at (`look()`), as far as a neck turns.
-`willy-room.js` has him look, every few seconds, at one of the room's sources that is on (the
+`willy-gl.js` has him look, every few seconds, at one of the room's sources that is on (the
 window, the screen, the radio's lamp, the projector's lens), at the reader, or at nothing. None of it under reduced
 motion.
 

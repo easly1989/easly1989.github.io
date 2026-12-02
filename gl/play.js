@@ -1,5 +1,5 @@
-// What Willy has to play with on the desk of the scene (issue #160, ticket 13, slice C): the `desk` that willy-life.js's actions are given (the CSS room's is made in willy-room.js, and
-// answers in the CSS room's px: x east, y south, z up from the desk's top). Here it is made from the scene's own things: the physics (gl/physics.js: what lies on the desk, what falls,
+// What Willy has to play with on the desk of the scene (issue #160, ticket 13, slice C): the `desk` that willy-life.js's actions are given (the former CSS room's was made by its own script, and
+// answered in the CSS room's px: x east, y south, z up from the desk's top). Here it is made from the scene's own things: the physics (gl/physics.js: what lies on the desk, what falls,
 // his paw), the toys (gl/toys.js: his toys and their treats) and the room's boxes (gl/room-api.js). The scene's px are the CSS room's moved: x - 640 and 440 - y.
 // The plant on the shelf (its leaf, its pot: slice D, gl/pot.js) and the fly (gl/fly.js) are here too.
 
@@ -100,7 +100,7 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
     requestAnimationFrame(step);
   };
 
-  // ---- his toys, as the CSS room's willy-toys.js lists them (its element is the object; `spot` carries whether it is busy)
+  // ---- his toys, as the former CSS room listed them (its element is the object; `spot` carries whether it is busy)
   const toy = {
     list: () => toys.list().filter((t) => t.object.parent && !t.fell).map((t) => ({ kind: t.kind, name: t.name, el: t.object, ...css(t.object), spot: t.spot })),
     touch: (spot, by = "willy") => toys.touch(spot.kind, by),

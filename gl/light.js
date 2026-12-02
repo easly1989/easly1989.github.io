@@ -1,4 +1,4 @@
-// The state of the room's light (issue #160, ticket 10), as the CSS room keeps it (room.js): whether the room's own light is on (and kept in the
+// The state of the room's light (issue #160, ticket 10), as the former CSS room kept it: whether the room's own light is on (and kept in the
 // session, "room-light", for the loads that follow), the first load of a visit in the dark until the switch clicks it on, the weather outside
 // the window and the light it lets in, what else gives light (the computer's screen, the radio's lamp, its projector), and the neon's colour and
 // strike. It draws nothing: gl/lighting.js does, and whoever listens (Willy, who lights himself by it) hears of every change.
@@ -8,7 +8,7 @@ import { loadWeather, forced, look, windowLight } from "./weather.js";
 const NEON = ["#ff4fa0", "#3fd2ff", "#7dff6a", "#ffb43f", "#b77dff", "#ff5a4e"];
 const STRIKE = 1100; // ms
 const OUT = [[0.08, 0.14], [0.22, 0.46], [0.52, 0.62], [0.7, 0.78]]; // the parts of the strike the tube is out
-const WIN = { along: 420, top: 660, w: 600, h: 380 }; // the window (room.js), in the CSS room's px
+const WIN = { along: 420, top: 660, w: 600, h: 380 }; // the window, in the CSS room's px
 const BACK = -200; // the back wall's face
 const HIGH = 1.2; // tan of the sun's and the moon's height above the horizon
 const NEAR = BACK + (WIN.top - WIN.h) / HIGH,
@@ -38,7 +38,7 @@ export function createLight() {
   if (q.get("light") === "on" || q.get("light") === "off") was = q.get("light");
   const dawn = was === null && !reduced();
   if (!dawn) {
-    // (a load that skips the dark leaves the light as it is, as the CSS room's does: a later load in the visit does not play the dark)
+    // (a load that skips the dark leaves the light as it is, as the CSS room's did: a later load in the visit does not play the dark)
     try {
       sessionStorage.setItem("room-light", was === "off" ? "off" : "on");
     } catch (e) {}
@@ -46,7 +46,7 @@ export function createLight() {
   const changed = () => {
     for (const f of heard) f();
   };
-  // the window's sky, for the checks and the page's own styles (room.css reads the same names)
+  // the window's sky, for the checks and the page's own styles
   function sky() {
     const d = html.dataset;
     if (!weather) {
@@ -110,7 +110,7 @@ export function createLight() {
       show();
       changed();
     },
-    // the computer's screen, the radio's lamp, its projector: on or off (the projector with the radio: its lens uncapped, as the CSS room has it)
+    // the computer's screen, the radio's lamp, its projector: on or off (the projector with the radio: its lens uncapped, as the CSS room had it)
     source(name, on) {
       if (light.sources[name] === !!on && (name !== "radio" || light.sources.projector === !!on)) return;
       light.sources[name] = !!on;
@@ -168,7 +168,7 @@ export function createLight() {
       const u = (now - light.flashAt) / 350;
       return u >= 0 && u < 1 ? (1 - u) ** 2 : 0;
     },
-    // each source as it is now, as the CSS room's lights() gives them: where (in its px), its colour, how strong (0 when off), how far it reaches
+    // each source as it is now, as the former CSS room's lights() gave them: where (in its px), its colour, how strong (0 when off), how far it reaches
     // (0, everywhere); Willy lights himself by them
     lights() {
       const sky = light.outside(),

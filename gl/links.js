@@ -1,8 +1,8 @@
-// The link layer of the scene (issue #160, ticket 11): every link and control of the CSS room has a real, invisible element here, focusable, with the name,
-// the role and the order it has there, placed over where its object is drawn (from the object's own bounds, each frame it changes); what is under the pointer
+// The link layer of the scene (issue #160, ticket 11): every link and control of the former CSS room has a real, invisible element here, focusable, with the name,
+// the role and the order it had there, placed over where its object is drawn (from the object's own bounds, each frame it changes); what is under the pointer
 // is what is picked in the scene itself (not an element), so a thing in front of another hides it as it does for the eye. Pointing at an object, or focusing it
 // with the keyboard, lifts it, and shows a paper tag with its name; focused with the keyboard, it has a yellow outline along its shape, drawn in the scene
-// (OutlinePass). The names, addresses and tags are read from the bench's own markup (index.html, `.mat`), the one place they are written.
+// (OutlinePass). The names, addresses and tags are read from the bench's own markup (index.html, `.room-data`), the one place they are written.
 //
 // What a click does here: a link goes to its page (the object's move into the page is ticket 12), the switch puts the light on or off, the neon name strikes
 // all the neon and changes colour, a word of the menu strikes alone and then goes, the radio plays (radio.js) and tunes, the projector's lens is capped or
@@ -190,7 +190,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     rect: () => rectOf(objects.switch),
     run: () => light.set(!light.on),
   });
-  // the camera: its flash goes off, and the page after a moment (the print comes out in the CSS room: with the photos, a later ticket)
+  // the camera: its flash goes off, and the page after a moment (the print comes out of it with the photos, gl/photos.js)
   thing("camera", objects.camera, { lift: V(0, 0, LIFT), move: true, before: (e) => {
       if (!e || !(e.ctrlKey || e.metaKey || e.shiftKey)) snaps.take(); // (a click that means a new tab takes nothing, as in the CSS room)
       return !reduced() && light.flash();

@@ -1,4 +1,4 @@
-// What Willy does next, in the room (willy-room.js): one of his everyday actions, picked at random,
+// What Willy does next, in the room (willy-gl.js): one of his everyday actions, picked at random,
 // weighted, among those he can do where he is, never the one he did last, and none again before
 // its cooldown is up. The actions and their weights were the 2D cat's (the bench's cat, which he
 // replaced), remapped to the room; the ones that need a prop or a toy come with those.
@@ -38,14 +38,14 @@ export const paws = (n, rand = Math.random) => [...Array(n)].map(() => PAW_KEYS[
 // Knocking things off the desk (#72). Sitting, his paw sweeps across in front of him, PAW_AT px
 // ahead (willy.js: the wrist of the paw that moves, in sit-paw-left and sit-paw-right, measured on
 // the model): from SWEEP[0] px on one side of his middle to SWEEP[1] px on the other, a ball
-// PAW px round (room-fall.js) pushing what it meets. So he sits beside a thing, side on to the
+// PAW px round (gl/physics.js) pushing what it meets. So he sits beside a thing, side on to the
 // edge, and each sweep moves it about TAP px towards the edge, until it goes over.
 export const PAW_AT = 92;
 export const SWEEP = [-22, 27];
 export const PAW = 12;
 export const TAP = SWEEP[1] - SWEEP[0] - 3; // (it starts 3 px clear of his paw)
 // The edges he pushes from: the front one, towards the reader, and the left side; behind the desk
-// is the wall, and on the right the chair, which nothing falls through (room-fall.js).
+// is the wall, and on the right the chair, which nothing falls through (gl/physics.js).
 export const EDGES = {
   front: { n: [0, 1], at: (D) => D.y1 },
   left: { n: [-1, 0], at: (D) => -D.x0 },
@@ -59,7 +59,7 @@ export const FAST = 2.5;
 export const SWIPE = [0.85, 2.1];
 export const FLICK = 90;
 // how fast (room px/s) a thing must go to slide d px on the desk and over its edge: measured in
-// the room, a thing pushed at v slides about v * v / 7000 px (room-fall.js's friction)
+// the room, a thing pushed at v slides about v * v / 7000 px (the former CSS room's friction)
 export const flickSpeed = (d) => Math.round(Math.min(1700, Math.max(500, Math.sqrt(7000 * (d + 40)))));
 // Where he sits to paw thing { x, y, hx, hy, yaw } towards the edge named, the paw that sweeps
 // that way ("right": his right side to the edge, so his left paw sweeps; "left": the other) on
@@ -87,7 +87,7 @@ export function pawSpot(thing, edge, side, D, back = 0) {
 export const PAWING = { "sit-paw-right": "left", "sit-paw-left": "right", "swat-left": "left", "swat-right": "right" };
 // what each of the odds and ends is called, for the live line
 const CALLED = { pencil: "pencil", eraser: "eraser", clip: "paper clip", coin: "coin", "bottle-cap": "bottle cap", "usb-stick": "USB stick", "rubber-band": "rubber band", "plant-leaf": "leaf" };
-export const called = (e) => "the " + (CALLED[e.classList ? [...e.classList].find((k) => CALLED[k]) : e.userData && e.userData.kind] || "thing"); // (a DOM element in the CSS room, an object of the scene's)
+export const called = (e) => "the " + (CALLED[e.classList ? [...e.classList].find((k) => CALLED[k]) : e.userData && e.userData.kind] || "thing"); // (a DOM element in the former CSS room, an object of the scene's)
 // at most this many things off the desk each visit; and how near the edge a thing must be
 export const KNOCKS = 3;
 export const NEAR_EDGE = 220;
@@ -224,7 +224,7 @@ function kit({ w, P, M, SURF, avoid = () => [], desk = null }) {
 }
 
 // the actions, for Willy w, his planner P and his moves M in a room of surfaces SURF; avoid()
-// names the places on the desk he does not go to now (willy-room.js: an object the reader points
+// names the places on the desk he does not go to now (willy-gl.js: an object the reader points
 // at or has focused)
 export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
   const { between, one, xyh, here, fits, free, cue, hold, stay, spot, going, done, sitting, settled, clear, leaving, sliding } = kit({ w, P, M, SURF, avoid, desk });
@@ -237,10 +237,10 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
 
   // Knocking a thing off, a sweep of his paw at a time: he sits beside it, side on to the edge
   // it is nearest, and paws it towards the edge; until it goes over he gets up, steps after it
-  // and paws again (again: willy-room.js runs this next, before anything else), four times at
-  // most. Before the sweep that takes it over he often looks at the reader first. desk (willy-
-  // room.js) has the things, where each lies, how many have fallen this visit, and the line to
-  // say once the one he aims at falls (room-fall.js tells it).
+  // and paws again (again: willy-gl.js runs this next, before anything else), four times at
+  // most. Before the sweep that takes it over he often looks at the reader first. desk (gl/play.js)
+  // has the things, where each lies, how many have fallen this visit, and the line to
+  // say once the one he aims at falls (gl/physics.js tells it).
   let aim = null; // { el, taps }
   // (the planner ends a walk on a grid of STEP px laid from where he starts: willy-paths.js)
   const STEP = 20,
@@ -374,7 +374,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       }
     }
   }
-  // the first places to stand beside a thing at cx, cy, half px across (up to three; willy-toys.js puts a toy,
+  // the first places to stand beside a thing at cx, cy, half px across (up to three; gl/toys.js puts a toy,
   // and a treat, only where there is one he can walk to)
   const canStand = (cx, cy, half, need, reach) => {
     const out = [];
@@ -582,7 +582,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
   }
 
   // A fly, by day: it comes in at the window, and about the room, and he stands where he is and
-  // follows it with his eyes (willy-room.js, desk.fly), until it comes by in front of him, where he
+  // follows it with his eyes (gl/play.js, desk.fly), until it comes by in front of him, where he
   // swats at it and misses; it goes out at the window, and he looks after it.
   async function watchFly(at) {
     const sun = window.ROOM.lights().find((l) => l.name === "window"),
@@ -665,9 +665,9 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
     return null;
   }
 
-  // His toys (willy-toys.js, #70-C): he goes up to one as near as he fits, facing it, and bats it (it shows
+  // His toys (gl/toys.js, #70-C): he goes up to one as near as he fits, facing it, and bats it (it shows
   // its effect) or, with the yarn, rolls onto his back beside it; and eats the treats the bag has spilled.
-  // From the reader's press (willy-room.js) it is the toy they pressed (c.toy) that he plays with.
+  // From the reader's press (willy-gl.js) it is the toy they pressed (c.toy) that he plays with.
   const playable = (c, kinds) => (desk ? desk.toys.list().filter((t) => (c?.toy ? t.el === c.toy : !t.spot.busy) && (!kinds || kinds.includes(t.kind))) : []);
   const play = (at, c) =>
     atPot(at, playable(c), [], (to, t, { cx, cy }) => {
@@ -703,7 +703,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
 
   // The plant off the shelf: he goes up to it as he does for the leaf, along the shelf (too narrow
   // for a swat: a butt of his head, as he nuzzles it), and sends it towards the shelf's near end,
-  // where it goes over (willy-room.js, desk.tipPlant, and room-fall.js) and falls to the desk. He
+  // where it goes over (gl/play.js, desk.tipPlant, and gl/physics.js) and falls to the desk. He
   // watches it, and comes back down. Once, while it stands on the shelf.
   async function knockPlant(at) {
     if (!desk || !SURF.shelf) return null;
@@ -754,7 +754,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
     { n: "watch a fly", w: 2, cool: 300, where: ["desk"], run: watchFly },
     { n: "sit in his box", w: 2, cool: 240, where: ["desk"], run: (at) => inTheBox(at, true) },
     { n: "lie in his box", w: 1, cool: 240, where: ["desk"], run: (at) => inTheBox(at, false) },
-    // (not one he picks: the way out of it, when he is in it at the end of a show: willy-room.js)
+    // (not one he picks: the way out of it, when he is in it at the end of a show: willy-gl.js)
     { n: "leave his box", w: 0, where: [], run: leaveBox },
     { n: "wander", w: 10, where: ["desk"], run: (at) => going(at, spot(at), "walk", (to) => [stay("idle", to, between([0.6, 1.5]))]) },
     { n: "trot", w: 4, where: ["desk"], run: (at) => going(at, spot(at, "sit"), "trot", (to) => sitting(to, between([1.5, 3]))) },
@@ -838,7 +838,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       where: ["desk"],
       run: (at) => {
         const mouse = window.ROOM && window.ROOM.mouse;
-        if (!mouse || !mouse.body) return null; // (no mouse drawn: room-mouse.js)
+        if (!mouse || !mouse.body) return null; // (no mouse drawn: the scene's ROOM has none)
         const [mx, my, mz] = mouse.at();
         // landing as near it as he fits, so his paws come down on it
         const tries = [];
@@ -1001,7 +1001,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
     // Down on the floor, which is his too: the room goes on past the frame, and he is mostly somewhere it does not show. Off the desk to the floor, on to
     // somewhere, and to another, there to sit and look about; from the floor he goes up again a while after (by whichever lane the planner finds, up the desk's
     // front edge). He prefers the desk: now and then.
-    // (the old room has no floor of his)
+    // (the former CSS room had no floor of his)
     ...(SURF.floor ? [
     {
       n: "explore the floor",
@@ -1144,7 +1144,7 @@ export function everyday({ w, P, M, SURF, avoid, pc = null, desk = null }) {
       },
     },
   ];
-  // (and, for willy-room.js, where a toy can be put: canStand)
+  // (and, for willy-gl.js, where a toy can be put: canStand)
   return Object.assign(actions, { canStand });
 }
 

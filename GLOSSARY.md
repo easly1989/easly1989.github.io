@@ -16,6 +16,13 @@ _Avoid_: detail page, pro page (in prose)
 The playful home, which a reader chooses: two walls, a floor, the desk and the chair, seen from one isometric camera, with the bench on the desk. Never on a phone.
 _Avoid_: bench (for the whole scene), stage, world, 3D home
 
+**Scene**:
+The room as it is drawn: one three.js scene (`room-gl.js`, `gl/`) with the objects, the light, the physics and Willy in it. There is no other drawing of the room.
+_Avoid_: CSS room, 2D room (the old drawing, deleted)
+
+**Link layer**:
+The invisible links and buttons laid over the scene's objects (`gl/links.js`), so that the room reads and tabs like a page. It takes each object's name, address and tag from `.room-data` in `index.html`.
+
 **Room choice**:
 The reader's choice of the room over the professional home, kept for later visits in that browser until they take it back.
 _Avoid_: mode, setting

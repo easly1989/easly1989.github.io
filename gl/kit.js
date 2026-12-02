@@ -11,12 +11,12 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export { THREE };
 
-// ---- the palette, in both colour schemes (room.css, styles.css) ----------------------------------------
+// ---- the palette, in both colour schemes (styles.css, and the former CSS room's) ----------------------------------------
 export const PALETTE = {
   light: { wall: "#d9d2c4", skirting: "#b9ad98", desk: "#a9774b", leg: "#8d6340", mat: "#22594b", matEdge: "#1a4a3e", line: [214, 240, 228, 0.13], line2: [214, 240, 228, 0.3], floor: 1, back: "#2a2522" },
   dark: { wall: "#4a4640", skirting: "#3a3631", desk: "#6e4c31", leg: "#573b26", mat: "#12352d", matEdge: "#0d2822", line: [214, 240, 228, 0.09], line2: [214, 240, 228, 0.2], floor: 0.55, back: "#161311" },
 };
-// what the things of the room are painted, in both schemes (room.css and styles.css)
+// what the things of the room are painted, in both schemes (the former CSS room's and styles.css)
 Object.assign(PALETTE.light, {
   chair: "#3f4a52", chairLeg: "#2c3338", chairMesh: "#353e45", tie: "#b3343c", binWire: "#3a4045", binIn: "#2a2f33", binPaper: "#f1eee6",
   sill: "#e6dfd2", pot: "#3c78a8", soil: "#4a3426", perch: "#9a6a3e", fleece: "#f4f0ea", radio: "#d8c7a4", night: false,

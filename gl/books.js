@@ -1,5 +1,5 @@
 // The two books on the desk (issue #160, ticket 06): CloudBank's ledger with its elastic band and Nutreek's agenda with its elastic and its
-// bookmark, as the CSS room has them in size, place and turn. Each is a cased book of its own parts: a front cover and a back cover (boards with
+// bookmark, as the former CSS room had them in size, place and turn. Each is a cased book of its own parts: a front cover and a back cover (boards with
 // rounded corners and bevelled edges, covered in cloth), the spine between them, and the block of pages inside, its edges ruled with the
 // leaves. The title, the logo and the line under it are printed on the front cover, sharp. The origin is the middle of the book's foot on the
 // mat, x east, y north, z up; the spine is on the west. The ledger is 250 by 330 and 30 thick, the agenda 220 by 290 and 24; the room puts
@@ -99,7 +99,7 @@ function ribbon(points, width, color) {
   return mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.45, side: THREE.DoubleSide }));
 }
 
-// (the words are the projects' own, as the CSS room has them from data/projects/; they are written out here, as the scene reads no data file)
+// (the words are the projects' own, as the former CSS room had them from data/projects/; they are written out here, as the scene reads no data file)
 // the printing of a cover: `title` and `sub` at the bottom left (the sub line wrapped to the cover's width), the logo in a white tile at the top left
 async function cover(renderer, { w, d, color, logo, tile, tilePad, tileRadius, tilePos, left, bottom, titleSize, subSize, hinge, year }) {
   const img = new Image();

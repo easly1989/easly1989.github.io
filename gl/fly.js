@@ -1,5 +1,5 @@
 // A fly, by day (issue #160, ticket 13, the fly): it comes in at the window and about the room and goes out again, while Willy follows it with his eyes and swats at it (willy-life.js `watchFly`).
-// The CSS room's was a dot with wings drawn over it (willy-room.js `desk.fly`); here it is a small fly in the scene: a dark body with a head and two wings that beat, which turns the way it goes
+// The former CSS room's was a dot with wings drawn over it; here it is a small fly in the scene: a dark body with a head and two wings that beat, which turns the way it goes
 // and casts its shadow on what is below it. Its path is the CSS room's: points [x, y, z] in the CSS room's px, given at times (s from its start), a Catmull-Rom curve through them with a flutter on it,
 // but it is laid out before it flies so that it keeps off every solid thing of the room and inside its walls: it comes out from under the window's sill, a blind spot, and goes back there, and where the
 // curve would go through something it goes round (it is pushed out of it, and the path smoothed).

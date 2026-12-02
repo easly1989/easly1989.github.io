@@ -1,4 +1,4 @@
-"""The plant's pot in the scene (#160, ticket 13, slice D: gl/pot.js, gl/play.js, willy-gl.js): what the CSS room's willy-plant.py checks of it there, for the scene's physics. The pot stands on the shelf as a body
+"""The plant's pot in the scene (#160, ticket 13, slice D: gl/pot.js, gl/play.js, willy-gl.js): what the former CSS room's check of the plant covered there, for the scene's physics. The pot stands on the shelf as a body
 of the physics (the shelf's colliders are not made of it) and is solid to him (the room's boxes name it). Willy goes up to the shelf, takes a leaf off the plant and brings it down to the desk, where it
 lies as one of the odds and ends; and butts the pot off the shelf: it lands on the desk, breaks in two pieces, spills its soil in clumps, and the pieces lie still, known to the room's boxes, with the leaves
 on the big one; he is back on the desk afterwards, and nothing throws. Under reduced motion nothing pushes it: it stays whole where it is. A real GPU, a few minutes (checks/README.md)."""

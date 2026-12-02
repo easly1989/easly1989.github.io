@@ -1,4 +1,4 @@
-// Willy's box and the computer's power cable (issue #160, ticket 08), as the CSS room has them.
+// Willy's box and the computer's power cable (issue #160, ticket 08), as the former CSS room had them.
 //
 // The box (`nest`): corrugated cardboard standing open at the desk's back left, 262 by 258 and 90 high, its walls 6 thick, its floor of plain
 // cardboard, and one flap folded out and drooping over its front. Its origin is the middle of its plan on z = 0 (its walls go 4 down to the desk).

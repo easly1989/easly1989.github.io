@@ -1,4 +1,4 @@
-// What hangs on the room's two walls (issue #160, ticket 08), as the CSS room has it in size and place: the neon sign with the name and the line
+// What hangs on the room's two walls (issue #160, ticket 08), as the former CSS room had it in size and place: the neon sign with the name and the line
 // about the work cut into the wall under it, the poster (the note that says what the bench is), the neon navigation in its smoked frame on the
 // right wall, and the light switch. Each is built in the plane of its wall, x along it as a reader of it reads, y up, z out of the wall into the
 // room, and turned onto its wall by a holder (`onBack`, `onRight`); the origin of each is its middle, on the wall's face. The neon is real tubes
@@ -180,7 +180,7 @@ export async function nav(renderer) {
   const inner = new THREE.Group();
   const W = 700,
     H = 96;
-  // (each word: its left on the board, its width as the CSS room has it, its colour)
+  // (each word: its left on the board, its width as the CSS room had it, its colour)
   const LINKS = [["Projects", 36, 136, "#ff4fa0"], ["About", 221, 103, "#3fd2ff"], ["Donate", 374, 124, "#3fd2ff"], ["GitHub", 548, 116, "#3fd2ff"]];
   const BASE = 60; // (the words' baseline, from the board's top)
   const CAP = 27.4; // (the capital's height: 38 px type)

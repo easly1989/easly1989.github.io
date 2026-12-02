@@ -38,20 +38,18 @@ command during an earlier redesign; nothing was committed, so they had to be reb
 
 ## Structure
 
-- `index.html`: both homes (`docs/homes.md`). The room's mat is a 1280×880 stage, `.stage`
-  inside `.fit`; its inline `<style>` draws the objects (`.thing`), its templates hold the Write
-  to me sheet,
-  and inline scripts run the computer, the pager's screen, the contact sheet's `mailto:` URL
+- `index.html`: both homes (`docs/homes.md`). Its head script chooses between them; the room's
+  data (`.room-data`: the menu's words and each object's link, name and tag) is hidden in it, and
+  its templates hold the Write to me sheet; inline scripts run the contact sheet's `mailto:` URL
   and Willy's peek.
 - `pro.css`, `pro/`: the professional home's and pages' styles, and the pages, generated.
 - `motion.js`: whether the reader wants motion (`docs/motion.md`), loaded in every page's head.
-- `styles.css`: what the playful pages and the room share: tokens and accents, the mat, paper
+- `styles.css`: the playful pages: tokens and accents, the mat, paper
   and tape, buttons, the label sheet, taped screenshots and the lightbox, the sheet dialog,
-  loose desk items, the book, Willy's speech bubble (`.cat-says`) and the page transitions.
-- `room.css`, `room.js`, `room-*.js`, `morph.js`: the room, its parts and its opening moves.
-- `willy.js` (his model, fur and outline), `willy-room.js` (him in the room), `willy-life.js`
-  (his everyday actions), `willy-moves.js`, `willy-paths.js` (how and where he moves),
-  `willy-review.js` (`?room&review`, a page for checking his clips); `assets/willy.glb`, built
+  the book, Willy's speech bubble (`.cat-says`) and the page transitions.
+- `room-gl.js` and `gl/`: the room, a three.js scene (`docs/homes.md`): its objects, light, physics, link layer and opening moves; `radio.js`, `photos.js`, `crt.js`.
+- `willy.js` (his model, fur and outline), `willy-gl.js` (him in the scene), `willy-life.js`
+  (his everyday actions), `willy-moves.js`, `willy-paths.js` (how and where he moves); `assets/willy.glb`, built
   by `cat-src/` from a licensed model whose sources stay out of the repo (`cat-src/README.md`);
   three.js in `vendor/three`.
 - `about.html`, `archive.html`, `asf-plugins.html`, `cloudbank.html`, `cupid.html`,
@@ -61,12 +59,12 @@ command during an earlier redesign; nothing was committed, so they had to be reb
   has in one inline script.
 - `site.js`: shared behaviour, loaded `defer`, on the professional pages too: the ruler, the
   lightbox, the Write to me sheet, books you can leaf through, tabbed folders, the objects'
-  opening moves where `morph.js` does not play them, and CloudBank's version from `versions.json`.
+  the page-side opening moves, and CloudBank's version from `versions.json`.
 - `terminal.html` and `crt.js`: the console behind the old computer, and the sounds both make.
 - The project marks: `logo.svg` (CloudBank, and the favicon of the pages about the person),
   `asf-notifier.svg`, `asf-pluginconfig.svg`, `cupid.svg`,
   `nutreek.svg`, `planora.svg`, `social-contacts-sync.svg`. `assets/` holds the screenshots,
-  `carlo.jpg`, the photos, the radio and the mouse.
+  `carlo.jpg`, the photos and the radio.
 - `data/projects/`: one JSON file per project with every fact the pages show about it;
   `tools/sync.py` writes them in (`tools/README.md`); `data/pages/`: what the professional About,
   Donate and Archive say; `checks/`: the checks.

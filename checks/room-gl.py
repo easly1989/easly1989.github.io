@@ -1,8 +1,8 @@
 """The room as a three.js scene (#160, ticket 02), the room of a reader who chose it:
 it starts, draws, and falls back to the professional home without WebGL 2; its camera and its
-framing are the CSS room's (the same points of the room land on the same pixels, within 1 px, at the
+framing are the former CSS room's (the same points of the room land on the same pixels, within 1 px, at the
 five window sizes the room is framed for); the desk, the mat and the walls are what is drawn, in both
-colour schemes; the box it keeps for the head's decision is the CSS room's. Headless (software
+colour schemes; the box it keeps for the head's decision is the former CSS room's. Headless (software
 drawing): the look, and the seams, are judged on a real GPU in the owner's Chrome."""
 import json
 import os
@@ -24,8 +24,8 @@ POINTS = {
     "floor": (1000, 2000, -560), "chair": (560, 1080, -260),
 }
 NEW = "(() => { const o = {}; for (const [k, p] of Object.entries(%s)) o[k] = ROOMGL.project(...p); return o; })()"
-# (the old computer and the post on it are brought 170 px forward in the scene, ROOMGL.shifts: the checks take that off, to compare with the CSS room)
-# points of the old computer's own frame (its units: 92 wide, 70 deep, 80 tall, four px of the room to a unit), at the CSS room and
+# (the old computer and the post on it are brought 170 px forward in the scene, ROOMGL.shifts: the checks take that off, to compare with the former CSS room)
+# points of the old computer's own frame (its units: 92 wide, 70 deep, 80 tall, four px of the room to a unit), at the former CSS room and
 # in the scene: the case's corners at its foot and its top, the keyboard's front corners, the mouse's middle
 PCPTS = {
     "case foot nw": (0, 0, 0), "case foot ne": (92, 0, 0), "case foot sw": (0, 70, 0), "case foot se": (92, 70, 0),
@@ -33,14 +33,14 @@ PCPTS = {
     "keyboard front left": (-4, 112, 0), "keyboard front right": (96, 112, 0), "mouse": (120.5, 101, 0),
 }
 NEWPC = "(() => { const g = ROOMGL.objects.pc, o = {}; for (const [k, p] of Object.entries(%s)) { const S = ROOMGL.shifts.pc, q = g.localToWorld(new ROOMGL.THREE.Vector3(4 * p[0] - 184, 140 - 4 * p[1], 4 * p[2])); o[k] = ROOMGL.project(q.x - S[0] + 640, 440 - (q.y - S[1]), q.z); } return o; })()"
-# the other things of the room (#165, #164): a point of each in the CSS room's own element (selector, a point of its frame) and the same
+# the other things of the room (#165, #164): a point of each in the former CSS room's own element (selector, a point of its frame) and the same
 # point in the scene (the object, its point in the object's frame: x east, y north, z up, from the origin the object's file says)
 ITEMS = {
     "window top left": (".on-wall.window > .window", (0, 0, 0), "window", (-300, -2, 660)),
     "window bottom right": (".on-wall.window > .window", (600, 380, 0), "window", (300, -2, 280)),
     "plant pot top": (".plant", (28, 28, 58), "shelf", (-52, -38, 228)),
     "radio top": (".radio", (42, 105, 120), "shelf", (-54, -585, 290)),
-    # (the chair stands where the CSS room has it, on the floor, but is turned a quarter again so that its seat shows: its foot, the one point that does
+    # (the chair stands where the CSS room had it, on the floor, but is turned a quarter again so that its seat shows: its foot, the one point that does
     # not move when it turns)
     "chair foot": (".chair", (170, 160, -560), "chair", (0, 0, 0)),
     "wastebasket rim": (".wastebasket", (0, 0, 200), "bin", (0, 0, 200)),
@@ -124,7 +124,7 @@ try:
         new = b.js(NEW % json.dumps(POINTS))
         worst = max(((abs(new[k][0] - old[(w, h)][k][0]) ** 2 + abs(new[k][1] - old[(w, h)][k][1]) ** 2) ** 0.5, k) for k in POINTS)
         check(worst[0] <= 1.0, f"{w} x {h}: the same points of the room on the same pixels as the CSS room's (the worst, {worst[1]}, {worst[0]:.2f} px off)")
-        # the old computer, its keyboard and its mouse, where the CSS room has them (the case is on the desk, 4 px under the mat's top,
+        # the old computer, its keyboard and its mouse, where the CSS room had them (the case is on the desk, 4 px under the mat's top,
         # so its top corners may differ by what 4 px up is on the screen, about 3 px)
         pcn = b.js(NEWPC % json.dumps(PCPTS))
         pcw = max(((abs(pcn[k][0] - old[(w, h, "pc")][k][0]) ** 2 + abs(pcn[k][1] - old[(w, h, "pc")][k][1]) ** 2) ** 0.5, k) for k in PCPTS)

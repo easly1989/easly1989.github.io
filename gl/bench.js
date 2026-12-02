@@ -1,6 +1,6 @@
 // The modelling workbench (issue #160, ticket 03): one object of the room alone, on a piece of the mat, in the room's
 // light and its environment, turning slowly, to be looked at up close (drag to turn the view, wheel to come nearer).
-// Reached with ?roomgl&bench=<name>; without a name, or with one that is not there, it lists what there is.
+// Reached with ?bench=<name>; without a name, or with one that is not there, it lists what there is.
 // window.BENCH tells a check what it shows: names, name, ready, drawn, and pixel(), project() as the room's.
 
 import { THREE, renderer as makeRenderer, ratio, addLight, pal, scheme, matTexture, material, mesh } from "./kit.js";
