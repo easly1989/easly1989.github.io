@@ -424,6 +424,10 @@ export function lighting({ scene, rig, objects, light, reduced, pc, wake = () =>
     if (tube.map !== want) tube.map = tube.emissiveMap = want;
     if (on) pc.paint(now);
     const f = on ? flickScreen(now) : 1;
+    // (red while a fried machine burns: the glass, the light it throws and the glow round it)
+    tube.emissive.set(pc.halted ? "#ff8a80" : "#b4ffc4");
+    lamps.screen.color.set(pc.halted ? "#ff6a5a" : "#c8ffd2");
+    lamps.screenGlow.color.set(pc.halted ? "#ff6a5a" : "#b4ffc4");
     tube.emissiveIntensity = on ? (D ? 0.9 * (1 - F) : 0.45) * f : 0;
     lamps.screen.intensity = Math.PI * G * 1.8 * src("screen") * f;
     lamps.screenGlow.intensity = Math.PI * 0.55 * 70 ** DECAY * src("screen") * f;

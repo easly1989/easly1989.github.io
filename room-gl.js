@@ -23,6 +23,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 import { links } from "./gl/links.js";
 import { createPc } from "./gl/pc.js";
+import { broken } from "./gl/broken.js";
 import { moves } from "./gl/moves.js";
 import { photos } from "./gl/photos.js";
 
@@ -326,6 +327,7 @@ async function start() {
   };
   const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps, pc });
   linkLayer.moves = mv;
+  const bk = broken({ objects, pc, invalidate, reduced }); // (the glass cracked, the top scorched, the vents smoking, if the computer was fried)
   let phys = null; // (what moves by physics, gl/physics.js: made once the room is up, below)
   // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {
@@ -588,6 +590,7 @@ async function start() {
     // the room's light: whether it is on, the weather, the sources (gl/light.js); what draws it (gl/lighting.js)
     light,
     pc,
+    broken: bk,
     // the link layer (gl/links.js)
     links: linkLayer,
     moves: mv,

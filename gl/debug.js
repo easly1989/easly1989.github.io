@@ -136,6 +136,15 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     button(rc, "Power", () => pc.power(!pc.on), () => pc.on);
     button(rc, "Red light (error)", () => (pc.error = !pc.error), () => pc.error);
     button(rc, "Disk read", () => (pc.diskUntil = performance.now() + 600));
+    button(rc, "Fried (cracked, scorched, smokes, will not start)", () => {
+      try {
+        if (pc.fried()) localStorage.removeItem("pc:fried");
+        else localStorage.setItem("pc:fried", "1");
+      } catch (e) {}
+      if (pc.fried() && pc.on && !pc.halted) pc.power(false);
+      window.ROOMGL.broken?.refresh();
+      window.ROOMGL.broken?.puff();
+    }, () => pc.fried());
     button(rc, "Use it (type tty, open the console)", () => window.ROOMGL.moves?.enterConsole()); // (once it waits at its prompt)
     button(rc, "Speaker: cut or mend the cable (all sound)", () => pc.toggleSound(), () => pc.soundOn());
     // (the speaker's cones and box, played at a level of their own, or back to what is heard)
