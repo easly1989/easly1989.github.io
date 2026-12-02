@@ -327,7 +327,7 @@ async function start() {
   };
   const mv = moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps, pc });
   linkLayer.moves = mv;
-  const bk = broken({ objects, pc, invalidate, reduced }); // (the glass cracked, the top scorched, the vents smoking, if the computer was fried)
+  const bk = broken({ objects, pc, invalidate, wake: () => soft(), reduced, scene }); // (the glass cracked, the top scorched, the vents smoking, if the computer was fried)
   let phys = null; // (what moves by physics, gl/physics.js: made once the room is up, below)
   // the room's sounds (crt.js: the switch's clack, the floppy's seek) and the speaker's mute, which the radio hears of too
   {

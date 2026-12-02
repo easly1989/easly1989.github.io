@@ -10,7 +10,7 @@ const CYCLE = 2.6, // s of a puff
   DELAYS = [0, 0.7, 1.4],
   TIMES = 3;
 
-export function broken({ objects, pc, invalidate, reduced }) {
+export function broken({ objects, pc, invalidate, wake, reduced, scene }) {
   const glass = objects.pc.getObjectByName("screen-glass");
   const body = glass.parent; // (the case)
   // ---- the cracks, drawn from the CSS room's paths on a canvas that is laid over the glass
@@ -25,11 +25,11 @@ export function broken({ objects, pc, invalidate, reduced }) {
     const p = new Path2D(c.d);
     if (c.kind === "edge") {
       g.strokeStyle = "rgba(0,0,0,0.6)";
-      g.lineWidth = px(2.6);
+      g.lineWidth = px(4.1);
       g.stroke(p);
     } else if (c.kind === "main" || c.kind === "fine") {
       g.strokeStyle = c.kind === "main" ? "rgba(235,240,235,0.78)" : "rgba(235,240,235,0.58)";
-      g.lineWidth = px(c.kind === "main" ? 2.2 : 1.5);
+      g.lineWidth = px(c.kind === "main" ? 3.7 : 2.6);
       g.stroke(p);
     } else {
       g.fillStyle = `rgba(235,240,235,${c.opacity ?? 0.45})`;
@@ -57,7 +57,7 @@ export function broken({ objects, pc, invalidate, reduced }) {
   const scorchTex = new THREE.CanvasTexture(sc);
   scorchTex.colorSpace = THREE.SRGBColorSpace;
   const H = body.userData.height ?? 320;
-  const scorch = new THREE.Mesh(new THREE.PlaneGeometry(150, 130), new THREE.MeshStandardMaterial({ map: scorchTex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  const scorch = new THREE.Mesh(new THREE.PlaneGeometry(250, 225), new THREE.MeshStandardMaterial({ map: scorchTex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   scorch.position.set(-15, 0, H + 0.2);
   scorch.userData.noAO = true;
   body.add(scorch);
@@ -74,11 +74,11 @@ export function broken({ objects, pc, invalidate, reduced }) {
   const puffTex = new THREE.CanvasTexture(pc2);
   puffTex.colorSpace = THREE.SRGBColorSpace;
   const puffs = DELAYS.map((delay, i) => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, depthTest: false, opacity: 0, fog: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0 }));
     s.userData = { delay, y: (i - 1) * 56 };
     s.visible = false;
     s.userData.noAO = true;
-    body.add(s);
+    scene.add(s); // (in the scene, not in the case: what measures the case, Willy's top and the solids, would take them in)
     return s;
   });
   const west = glass.parent.userData.west ?? -184,
@@ -102,11 +102,11 @@ export function broken({ objects, pc, invalidate, reduced }) {
       s.material.opacity = k < 0.2 ? (0.95 * k) / 0.2 : 0.95 * (1 - (k - 0.2) / 0.8);
       const size = 34 + 100 * k; // (grows from 0.4 to 2.4 of its size)
       s.scale.set(size, size, 1);
-      s.position.set(vents.x - 90 * k, s.userData.y + 16 * k, vents.z + 150 * k);
+      s.position.copy(body.localToWorld(new THREE.Vector3(vents.x - 90 * k, s.userData.y + 16 * k, vents.z + 150 * k)));
     }
-    invalidate();
+    wake(); // (a frame of the smoke: no shadow moves)
     if (live || t < DELAYS[DELAYS.length - 1] + 0.01) raf = requestAnimationFrame(frame);
-    else for (const s of puffs) s.visible = false;
+    else api.stop();
   }
   const api = {
     // whether it is broken as the session says: the glass cracked, the top scorched (the room comes up so, and is set right again coming back from the console)
@@ -129,6 +129,8 @@ export function broken({ objects, pc, invalidate, reduced }) {
       for (const s of puffs) {
         s.visible = false;
         s.material.opacity = 0;
+        s.position.set(0, 0, 0);
+        s.scale.set(1, 1, 1);
       }
       until = 0;
     },

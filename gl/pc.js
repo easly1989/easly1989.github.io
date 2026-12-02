@@ -114,7 +114,7 @@ export function createPc(light) {
       return pc.state !== "off" || pc.halted;
     },
     power(on) {
-      if (on && fried()) return pc.halt();
+      if (on && fried()) return pc.halt(); // (each press starts it again, as the CSS room's does)
       if (on === pc.on || pc.halted) return;
       const now = performance.now();
       crt()?.clack?.();
@@ -130,10 +130,11 @@ export function createPc(light) {
     // a fried machine, switched on: the glass is dark, the tube burns red behind the cracks with the console's FATAL, five flickers and then steady, the light blinks red, a crackle, a few puffs of smoke; after
     // 2.4 s it is dead again. Under reduced motion it is the same, with no flicker, no crackle of motion and no smoke.
     halt() {
-      if (pc.halted) return;
       const now = performance.now();
       pc.halted = true;
       pc.haltAt = now;
+      clearTimeout(pc.haltTimer);
+      pc.haltTimer = setTimeout(() => pc.step(performance.now() + 1), HALT + 20); // (its own clock: under reduced motion the screen is not ticked)
       pc.key = "";
       light.source("screen", true);
       crt()?.fizz?.();

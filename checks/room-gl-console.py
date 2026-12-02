@@ -131,6 +131,16 @@ try:
     st = b.js("ROOMGL.broken.state()")
     check(not st["cracked"] and not st["scorched"], "a computer that is not fried has its glass whole")
 
+    # ---- a fried computer under reduced motion: it burns a moment too, and is dead again (no motion, no smoke)
+    b.js("localStorage.setItem('pc:fried', '1')")
+    load(b, base, "&pc=0", reduced=True, keys=False)
+    b.js("ROOMGL.pc.power(true)")
+    time.sleep(0.4)
+    check(b.js("ROOMGL.pc.halted"), "under reduced motion a fried computer burns when switched on")
+    check(bool(until(b, "!ROOMGL.pc.halted && ROOMGL.light.sources.screen === false", 5)), "and is dead again after a moment, though nothing ticks the screen")
+    check(b.js("ROOMGL.broken.state().puffs") == 0, "with no smoke")
+    b.js("localStorage.removeItem('pc:fried')")
+
     # ---- reduced motion: the page just opens, with no keys
     load(b, base, "&pc=1", reduced=True)
     b.js("%s.click()" % KEYBOARD)
