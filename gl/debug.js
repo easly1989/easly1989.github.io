@@ -191,6 +191,12 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     section("Willy plays");
     const wr = row("Willy plays");
     for (const [label, name] of [["Play with a toy", "play with a toy"], ["Roll with the yarn", "roll with the yarn"], ["Eat a treat", "eat a treat"], ["Push something off", "push something off"], ["Tap the mug or the jar", "tap the mug"], ["Sniff the mug", "sniff the mug"], ["Bring a leaf", "bring a leaf"], ["Knock the plant off", "knock the plant off"]]) button(wr, label, () => window.ROOMGL.willy?.act(name));
+    // (he watches a fly only when the sun shines in at the window, as in the CSS room: with the real weather overcast the button would do nothing, so it makes it a clear day first)
+    button(wr, "Watch a fly (clear day)", () => {
+      const R = window.ROOMGL;
+      R.light.force("clear-day");
+      R.willy?.act("watch a fly");
+    });
     button(wr, "Put an odd by the front edge", () => {
       const o = window.ROOMGL.willy?.desk?.things()[0];
       if (o) window.ROOMGL.physics?.place(o, [-330, -545, 0]);

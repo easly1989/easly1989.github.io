@@ -95,8 +95,11 @@ of motion that forgets it measures a room in which Willy only sleeps.
 - `willy-gl-play.py` — Willy plays in the scene (#160, ticket 13, slice C): he has a desk to play on; his toys are solid to him and each has a place
   beside it where he can stand; he goes up to a toy, notices it and bats it, and it shows its effect; he rolls onto his back by the yarn; eats
   a treat the bag spilled; pushes one of the odds and ends near the desk's front edge off it, and it falls; taps the mug or the jar, which rocks;
-  a toy the reader presses he comes to. The action of the fly is left out until it is in the scene. What the CSS room's
+  a toy the reader presses he comes to. What the CSS room's
   willy-toys.py, willy-fall.py, willy-push.py and willy-prop-actions.py check stays checked there. A few minutes, on a real GPU.
+- `willy-gl-fly.py` — the fly in the scene (#160, ticket 13, the fly): by day, asked for, a fly comes in at the window and flies about the room, drawn all
+  the while, on the screen and moving, with its two wings, while he follows it and swats at it and misses, said on the live line; it goes out and none is
+  left in the scene; a new visit has none; none by night; under reduced motion nothing of it happens. A few minutes, on a real GPU.
 - `willy-gl-plant.py` — the plant's pot in the scene (#160, ticket 13, slice D): it stands on the shelf as a body of its own and is solid to him;
   he takes a leaf off the plant and brings it down to the desk, where it lies among the odds and ends; he butts the pot off the shelf, and it
   lands, breaks in two pieces, spills its soil in clumps, and the pieces lie still on the desk, the leaves on the big one, known to the room's

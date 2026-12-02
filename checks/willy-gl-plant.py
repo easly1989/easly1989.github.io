@@ -78,7 +78,7 @@ try:
     check(b.js("ROOMGL.pot.standing()"), "the plant stands on the shelf with its leaves on it")
     check("shelf" not in b.js("ROOMGL.physics.touching([658, -118, 205], 8)"), "the shelf's colliders are not made of it: the pot is a body of its own")
     check("the plant" in b.js("ROOM.boxes().map((o) => o.name)"), "and the room's boxes name it: solid to him")
-    check(b.js("ROOMGL.willy.actions.some((a) => a.n === 'knock the plant off') && ROOMGL.willy.actions.some((a) => a.n === 'bring a leaf') && !ROOMGL.willy.actions.some((a) => /fly/.test(a.n))"), "he has the actions of the plant, and none of the fly (not in the scene yet)")
+    check(b.js("ROOMGL.willy.actions.some((a) => a.n === 'knock the plant off') && ROOMGL.willy.actions.some((a) => a.n === 'bring a leaf')"), "he has the actions of the plant")
     check(b.js("ROOMGL.pot.leaves().length") == 13, "thirteen leaves on it")
 
     # ---- a leaf, off the plant and down to the desk
