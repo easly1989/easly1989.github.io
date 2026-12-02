@@ -1,6 +1,6 @@
 // The room's objects, one entry each (issue #160): its name and a build() that makes it, standing on z = 0
 // with its origin at the middle of its foot, in the room's px. An object is judged alone on the workbench
-// (gl/bench.js: ?roomgl&bench=<name>) before it is put in the room. The mug is first: it uses a turned shape, a
+// (gl/bench.js: ?bench=<name>) before it is put in the room. The mug is first: it uses a turned shape, a
 // swept handle, a glaze, a coffee and a print round its side.
 
 import { THREE, lathe, sweep, mesh, material, paint } from "./kit.js";

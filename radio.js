@@ -4,7 +4,7 @@
    console (terminal.html) does not load it, so the radio is quiet in there, and back out it
    goes on from where it stopped. In a visit to the room every page's bar carries the radio
    too, which stops it (WCAG 1.4.2). State lasts for the visit (sessionStorage).
-   Loaded at the end of the body, before site.js, and on the home before room.js. */
+   Loaded at the end of the body, before site.js, and on the home by room-gl.js. */
 (function () {
   "use strict";
   // one track per station, credited on the radio and at the foot of About (assets/radio/README.md)

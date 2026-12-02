@@ -3,11 +3,11 @@
 // less the stage's, z up from the mat), so what Willy plans, walks and says is the same in the scene as it was. His walking surfaces are the desk, the
 // cushion on the perch, the shelf and the computer's top; what he keeps out of, or walks over (what is no higher than 50 on the desk), is each thing's
 // footprint turned as it stands, measured on the objects of the scene, apart from what he has no business with (the odds and ends, the cards on the wall).
-// Its lights, the weather and what holds the first load's dark are gl/light.js's. There is no mouse nor toys yet (the mouse: ticket 14, the toys: 13).
+// Its lights, the weather and what holds the first load's dark are gl/light.js's. The toys are the scene's too (gl/toys.js); the room has no mouse for him (`mouse` is null).
 
 import { THREE } from "./kit.js";
 
-// (the CSS room's constants: room.js)
+// (the former CSS room's constants)
 const DESK = { x: -560, y: -150, w: 1890, d: 1180, t: 46 };
 const BACK = -200;
 const RIGHT = 1350;

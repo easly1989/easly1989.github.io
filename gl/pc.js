@@ -1,6 +1,6 @@
 // The old computer's state in the scene (issue #160, ticket 11): off, starting up, ready at its prompt; the picture on its screen (a CRT's: green letters, scan lines;
-// at the start the power-on self test of an old DOS or early Unix machine, memory counting up, the floppy read, the system's name, then the prompt, as the CSS room's boot
-// has it, room.js); its power light (green, flickering while it starts, yellow while the disk is read, at random now and then when it is ready, red for an error, out when it
+// at the start the power-on self test of an old DOS or early Unix machine, memory counting up, the floppy read, the system's name, then the prompt, as the former CSS room's boot
+// had it); its power light (green, flickering while it starts, yellow while the disk is read, at random now and then when it is ready, red for an error, out when it
 // is off); and its speaker, which silences every sound of the site, the room's (crt.js) and the radio's. gl/lighting.js draws what it says; what it
 // types at its prompt on the way into the console (`type`, gl/moves.js `enterConsole`, ticket 14), and the session's `pc:on`, which the console asks for. The machine that breaks is gl/broken.js's: `halt` is what its switch does when it is fried, and `error` is the light's red.
 
@@ -47,7 +47,7 @@ export function createPc(light) {
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace;
   const crt = () => window.CRT;
-  // (someone reached the console without the computer on, and it was fried: it does not start again, as the CSS room's does not; its broken look is the second part of ticket 14)
+  // (someone reached the console without the computer on, and it was fried: it does not start again, as the CSS room's did not; its broken look is the second part of ticket 14)
   const fried = () => {
     try {
       return !!localStorage.getItem("pc:fried");
@@ -114,7 +114,7 @@ export function createPc(light) {
       return pc.state !== "off" || pc.halted;
     },
     power(on) {
-      if (on && fried()) return pc.halt(); // (each press starts it again, as the CSS room's does)
+      if (on && fried()) return pc.halt(); // (each press starts it again, as the CSS room's did)
       if (on === pc.on || pc.halted) return;
       const now = performance.now();
       crt()?.clack?.();

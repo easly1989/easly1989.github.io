@@ -1,4 +1,4 @@
-// The odds and ends that lie on the desk (issue #160, ticket 08), as the CSS room draws them (styles.css `.loose`, room.js LOOSE): a pencil, an
+// The odds and ends that lie on the desk (issue #160, ticket 08), as the former CSS room drew them (styles.css `.loose`): a pencil, an
 // eraser, a paper clip, a coin, a bottle cap, a USB stick and a rubber band. Each is a real small thing lying flat on z = 0, its origin at the
 // middle of its plan, x east, y north, in the CSS room's size, its art as it is there (the pencil's tip to the west, the stick's plug to the east).
 // The room draws three to five of the seven on each visit (all of them with `?odds`) and puts them where they go into nothing (room-gl.js).

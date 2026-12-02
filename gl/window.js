@@ -1,7 +1,7 @@
 // The back wall with its window, the sill, and the cat's perch hung under it on two chains (issue #160, ticket 05). The window is
 // 600 by 380 px in a frame 22 px wide with a mullion each way; behind its glass lies a sky (the day's or the night's, with the weather's clouds, fog, rain,
 // snow and storm, as the light says, gl/lighting.js; by the colour scheme where nothing does) and the roofs and trees of the town, drawn anew on every
-// visit as the CSS room does.
+// visit as the CSS room did.
 // The set's origin is on the wall's face, at the window's middle (css x = 720, y = -200), x east, y north (the wall is behind it, at
 // y from 0 to 24), z up from the mat: the room puts it down at (80, 640, 0) of the scene.
 
@@ -59,7 +59,7 @@ const drawTrees = (g, h, trees) => {
   }
 };
 
-// What the window shows (room.css, "Pesaro's weather in it"): the colours of its sky, its roofs and its clouds, by day or night and by the weather's look
+// What the window shows (as the former CSS room had it): the colours of its sky, its roofs and its clouds, by day or night and by the weather's look
 // (clear, partly, overcast, fog, rain, snow, storm): a sky all cloud is grey by day and loses its stars and moon by night, a storm's is the darkest
 const grey = (l) => l === "overcast" || l === "fog" || l === "rain" || l === "snow";
 function colours(day, look) {
@@ -227,7 +227,7 @@ export async function windowSet(renderer) {
   fallTex.colorSpace = THREE.SRGBColorSpace;
   fallTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const fall = { material: new THREE.MeshBasicMaterial({ map: fallTex, transparent: true, depthWrite: false }), mesh: null, until: 0, at: 0, kind: null };
-  const OVER = 70; // (so that even the wind's slant covers the corners, as the CSS room's layer does)
+  const OVER = 70; // (so that even the wind's slant covers the corners, as the CSS room's layer did)
   const planes = {
     sky: plane(18, L.sky.material),
     clouds: plane(17.6, L.clouds.material),

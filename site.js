@@ -1,6 +1,6 @@
 /* What every page shares: the ruler, books you can leaf through, screenshots
    that open full size (the professional pages' too), the Write to me sheet,
-   tabbed folders, and the room's objects' opening moves. */
+   and tabbed folders. */
 (function () {
   "use strict";
   var reducedMotion = window.reducedMotion || function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
@@ -240,46 +240,6 @@
       if (openTo > 1) setTimeout(function () { go(openTo); }, 1100);
     }, reduced ? 0 : morphs ? 750 : 450); // after the morph has landed
   });
-
-  // ---- home: picking things up -------------------------------------------
-  // Each object plays its own opening move, then the page it opens takes over.
-  // Where the pages morph, an object whose page opens it again (data-vt-ms)
-  // only lifts, so the opening is not done twice.
-  [].forEach.call(document.querySelectorAll("[data-open]"), function (el) {
-    el.addEventListener("click", function (e) {
-      if (reduced || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      if (el.classList.contains("opening") || el.classList.contains("lift")) return;
-      // the page is leaving: nothing else answers until it has, or a click mid-move would
-      // start another move, or open another page under this one's
-      document.body.inert = true;
-      var href = el.getAttribute("href");
-      var lift = morphs && el.dataset.vtMs;
-      var ms = +(lift ? el.dataset.vtMs : el.dataset.openMs || 900);
-      if (!lift && el.dataset.open === "agenda") riffle(el);
-      el.classList.add(lift ? "lift" : "opening");
-      setTimeout(function () {
-        location.href = href;
-      }, ms);
-    });
-  });
-  // Back from a page, out of the back/forward cache: everything is put down again.
-  addEventListener("pageshow", function (e) {
-    if (!e.persisted) return;
-    document.body.inert = false;
-    [].forEach.call(document.querySelectorAll(".opening, .lift"), function (el) {
-      el.classList.remove("opening", "lift");
-    });
-  });
-  // The agenda flips through to today before it opens.
-  function riffle(el) {
-    var d = new Date();
-    var day = el.querySelector(".today-page");
-    if (day) {
-      day.querySelector("b").textContent = d.toLocaleDateString("en-GB", { weekday: "long" });
-      day.querySelector("span").textContent = d.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-    }
-  }
 
   // ---- folders with a tab per sheet ---------------------------------------
   // [data-tabs] holds a .fam-tabs list of links (.fam-tab, href="#sheet-id") and the .fam-sheet

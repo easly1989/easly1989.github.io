@@ -33,22 +33,25 @@ today) the pages simply load, and nothing else depends on them. Under reduced mo
 none. The professional pages have no morphs.
 
 The pairs are made by `view-transition-name`, one per page and unique on it; in the room
-`morph.js` names the object only for the trip (its PAIRS):
+`gl/moves.js` names the object's picture only for the trip (its pairs):
 
-| Room | Page | Name |
+| Room object (`MOVES` in `gl/moves.js`) | Page | Name |
 |---|---|---|
-| `#ledger` | `cloudbank.html` `#ledger` (the book) | `cloudbank` |
-| `#agenda` | `nutreek.html` `#agenda` (the book) | `nutreek` |
-| `.thing.cards` | `social-contacts-sync.html` `.label-sheet` | `scs` |
-| `.jar .jar-idea` | `planora.html` `.label-sheet` | `planora` |
-| `.thing.envelope` | `cupid.html` `.env` | `cupid` |
-| `.thing.pager` | `asf-plugins.html` `.label-sheet` | `asf` |
-| `.mug .cup`, the coffee | `donate.html` `.spill .cup`, `.spill .puddle` | `mug`, `puddle` |
-| `.camera .film` | `about.html` `.instant` | `photo` |
-| `.pc .glass` | `terminal.html` `.crt` | `crt` |
+| `ledger` | `cloudbank.html` `#ledger` (the book) | `cloudbank` |
+| `agenda` | `nutreek.html` `#agenda` (the book) | `nutreek` |
+| `cards` | `social-contacts-sync.html` `.label-sheet` | `scs` |
+| `jar` (its idea) | `planora.html` `.label-sheet` | `planora` |
+| `envelope` | `cupid.html` `.env` | `cupid` |
+| `pager` | `asf-plugins.html` `.label-sheet` | `asf` |
+| `mug`, the coffee | `donate.html` `.spill .puddle` | `puddle` |
+| `camera` (its print) | `about.html` `.instant` | `photo` |
+| `pc` (the glass) | `terminal.html` `.crt` | `crt` |
+
+The Write to me sheet's note is named `sheet`. In the room only the coffee carries the Donate pair's name;
+the page's `.spill .cup` is named `mug` on its side only.
 
 `header.bar` is named `bar` on every playful page. A duplicate name cancels the transition
-silently, so a new name needs a check on both pages (`checks/moves.py`).
+silently, so a new name needs a check on both pages (`checks/room-gl-moves.py`).
 
 ## A family page
 
@@ -68,4 +71,4 @@ each tab's `tab`).
   sheet (`#events`) opens that sheet and scrolls to it, smoothly unless reduced motion. Without
   the script every sheet shows, stacked, and the tabs are links.
 - The new product accent goes into `:root` (6:1 against white). A new family page also needs its
-  pager-like object in the room, its `morph.js` entry and its `checks/moves.py` row.
+  pager-like object in the room, its move in `gl/moves.js` and its row in `checks/room-gl-moves.py`.

@@ -1,4 +1,4 @@
-// The instant camera (issue #160, ticket 07), as the CSS room builds it from boxes (room.js "the camera"): a black base with the slot the print
+// The instant camera (issue #160, ticket 07), as the former CSS room built it from boxes: a black base with the slot the print
 // comes out of and "About me" on its front; behind a tall white front plate a black body whose top slopes down to the back, with the eyepiece
 // standing out of it; the plate carries the lens (left of centre, standing out), the red shutter button, the finder window, the light meter
 // and a stripe in the six products' colours. The origin is the middle of its foot on the mat, x east, y north, z up; its front (the plate) is to

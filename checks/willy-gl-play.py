@@ -1,4 +1,4 @@
-"""Willy plays in the scene (#160, ticket 13, slice C: gl/play.js, willy-gl.js): what the CSS room's willy-toys.py, willy-fall.py, willy-push.py and willy-prop-actions.py check of him there, for the scene's
+"""Willy plays in the scene (#160, ticket 13, slice C: gl/play.js, willy-gl.js): what the former CSS room's checks of the toys, the falls, the pushes and the prop actions covered of him there, for the scene's
 physics and toys. His toys are solid to him (the room's boxes name them) and each has a place beside it where he can stand; he goes up to a toy, notices it and bats it, and it shows its effect (the live
 line says so, and so does the toy: `toytouch` from Willy); one the reader presses he may come to (by chance); he rolls onto his back by the yarn; the bag spilled treats, he eats; he pushes one of the odds
 and ends towards the desk's edge and off it, and the live line says it fell; he taps the mug or the jar, which rocks. Each is an action he does on his own, started here by name (`ROOMGL.willy.act`).

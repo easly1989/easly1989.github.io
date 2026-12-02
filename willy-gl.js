@@ -1,4 +1,4 @@
-// Willy in the scene (issue #160, ticket 09): the cat of willy-room.js, but drawn into the same three.js scene as the room itself (room-gl.js), so that what
+// Willy in the scene (issue #160, ticket 09): the cat of the former CSS room, but drawn into the same three.js scene as the room itself (room-gl.js), so that what
 // stands in front of him hides him, he covers what is behind him, and his shadow is cast by the scene's light. He walks the surfaces of the scene and keeps
 // out of its solids (gl/room-api.js is `ROOM`, made from the scene), does one of his everyday actions after another (willy-life.js), is petted through
 // the invisible button on him, and under reduced motion sleeps on the cushion. What of his world is not in the scene yet is left out, and his actions that
@@ -9,7 +9,7 @@ const reducedMotion = window.reducedMotion || function () { return matchMedia("(
 const GL = window.ROOMGL;
 const ROOM = window.ROOM;
 
-// his button, his live line and his bubble: the CSS room's page has their styles (room.css, styles.css), the scene's does not
+// his button, his live line and his bubble: styles.css has their styles, which the scene's page does not load
 {
   const css = document.createElement("style");
   css.textContent = `

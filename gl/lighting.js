@@ -6,12 +6,12 @@
 //   by day, the moon's by night, as strong as the sky lets it be, softer under cloud;
 //   with the room's light off: only a dark blue ambient, the window's light and its daylight, and the sources: the neon's wash on the walls round the sign and
 //   the navigation, the switch's plate, the computer's screen (unsteady, as an old CRT's), the radio's lamp.
-// The CSS room's numbers (room-light.js: DAY, NIGHT, DAYLIT) are in shares of what a white face takes; this scene's are tuned by eye against it.
+// The former CSS room's numbers (DAY, NIGHT, DAYLIT) were in shares of what a white face takes; this scene's are tuned by eye against it.
 
 import { THREE } from "./kit.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const DARK = new THREE.Color("rgb(40, 46, 80)"), // (what the CSS room multiplies the room by with its light off)
+const DARK = new THREE.Color("rgb(40, 46, 80)"), // (what the former CSS room multiplied the room by with its light off)
   WHITE = new THREE.Color(0xffffff);
 const BASE = { hemi: 1.1, sun: 0.9, env: 0.2 }; // (the room's light on, by day: the look the owner picked)
 const DECAY = 1.7; // (the neon's wash falls off with the distance as this power: wider than a lamp's square)
@@ -21,10 +21,10 @@ const NAV_SHARE = 0.8; // (the navigation's words: fainter, to be read)
 const SHARE = 1.6; // (the neon's wash, as a share of a white face at the board's own distance)
 const G = 1; // how much of a share of the CSS room's is one of this scene's
 const WIN_ON = 0.6, // the window's light with the room's light on, by day (DAY.window)
-  WIN_OFF = 0.5; // and with it off (NIGHT.window is 1: this scene's night is fainter, as the patch of moon on the desk is in the CSS room)
+  WIN_OFF = 0.5; // and with it off (NIGHT.window is 1: this scene's night is fainter, as the patch of moon on the desk was in the CSS room)
 const COLD = new THREE.Color("#dbe6ff"); // (what lightning lets in)
 const TO_SCENE = ([x, y, z]) => V(x - 640, 440 - y, z);
-// the screen's flicker, as room.css's keyframes have the CRT's over 3.3 s
+// the screen's flicker, as the former CSS room's keyframes had the CRT's over 3.3 s
 const CRT = [[0, 1], [0.06, 0.9], [0.08, 1], [0.31, 0.95], [0.33, 0.82], [0.35, 0.97], [0.58, 0.92], [0.74, 1], [0.76, 0.86], [0.78, 0.99], [1, 1]];
 function crt(t) {
   const u = (t / 3300) % 1,
@@ -402,7 +402,7 @@ export function lighting({ scene, rig, objects, light, reduced, pc, wake = () =>
     lcd.emissiveIntensity = dark ? 2.4 : 0.45;
     lamps.flash.intensity = Math.PI * 2.5 * 250 ** DECAY * light.flashK(now);
   }
-  // The old computer's screen and the projector are old technology, not LEDs: they flicker, and the light they throw with them (the CRT's curve of room.css, 3.3 s, and a
+  // The old computer's screen and the projector are old technology, not LEDs: they flicker, and the light they throw with them (the CRT's curve of the former CSS room, 3.3 s, and a
   // slower unsteadiness over it; the projector's lamp less). The screen's letters and lines are gl/pc.js's; its power light changes colour (green, yellow for the disk, red for
   // an error, out when it is off) and flickers as it starts. Steady under reduced motion.
   let D = false,

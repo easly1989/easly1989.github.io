@@ -1,12 +1,12 @@
 // The room as a three.js scene (issue #160, ticket 02): the walls, the floor, the desk and the mat
-// seen from the camera of the CSS room, drawn with a depth buffer, so that nothing is sorted by cutting
-// it along something else's plane, and no seam can show. The room of a reader who chose it, while the
-// room is rebuilt (index.html's head), and never without WebGL 2.
+// seen from the camera of the former CSS room, drawn with a depth buffer, so that nothing is sorted by cutting
+// it along something else's plane, and no seam can show. The room of a reader who chose it (index.html's head decides),
+// and never without WebGL 2.
 //
-// The world is the CSS room's, in its pixels, with the stage's middle (640, 440, 0) as the origin,
-// x east, y NORTH (the CSS room's y runs south, which would make the scene a mirror) and z up. Its camera
-// is the CSS room's: orthographic, looking along (1, 1, -1) from the south-west and above, the room's
-// framing as room.js makes it (a scale of at most 1.15 and at least 0.7 that fits the box of what can be
+// The world is the former CSS room's, in its pixels, with the stage's middle (640, 440, 0) as the origin,
+// x east, y NORTH (the CSS room's y ran south, which would make the scene a mirror) and z up. Its camera
+// is the former CSS room's: orthographic, looking along (1, 1, -1) from the south-west and above, the room's
+// framing as the CSS room made it (a scale of at most 1.15 and at least 0.7 that fits the box of what can be
 // used, which is frozen here as the numbers it measured: until the links exist, in ticket 11, there is
 // nothing to measure it from). Its look is real materials (wood with a grain, a matt mat) lit by a sun
 // with soft shadows and by an environment, with ambient occlusion: the owner picked it over the room's
@@ -27,7 +27,7 @@ import { broken } from "./gl/broken.js";
 import { moves } from "./gl/moves.js";
 import { photos } from "./gl/photos.js";
 
-// ---- the room's own numbers (room.js), in px, with y running south ---------------------------------
+// ---- the room's own numbers (the former CSS room's), in px, with y running south ---------------------------------
 const MAT = 4; // the mat's thickness: its top is z = 0, where everything stands
 const DESK = { x: -560, y: -150, w: 1890, d: 1180, t: 46 };
 const BACK = -200; // the face of the wall behind the desk
@@ -38,7 +38,7 @@ const DEEP = 4200;
 const WALL_H = 3000;
 const MIDDLE = { x: 640, y: 440 }; // the stage's middle, the scene's origin
 
-// ---- the room's framing (room.js frame(), as it measured it) ----------------------------------------
+// ---- the room's framing (the former CSS room's frame(), as it measured it) ----------------------------------------
 const ZOOM = 0.72;
 const MARGIN = 16;
 const MAX = 1.15;
@@ -217,7 +217,7 @@ async function start() {
     invalidate();
   }
 
-  // ---- the objects, as the CSS room puts them (gl/objects.js, each judged on the workbench first) ----------------
+  // ---- the objects, as the CSS room put them (gl/objects.js, each judged on the workbench first) ----------------
   // the old computer with its keyboard and mouse, turned 12 degrees (the CSS room's `rotateZ(-12deg)`, counterclockwise from above),
   // its case's middle at (-907.46, 76.17) of the scene, measured on the CSS room, and then brought 170 px forward (the way its screen faces, towards the
   // desk's front edge, where the chair is) because the owner finds a computer nearer the edge more real; the post on its top goes with it
@@ -282,7 +282,7 @@ async function start() {
       objects.volume = h.wheel; // (the volume wheel beside it)
       hifiParts = h;
     }
-    await put("nest", -930, 270, 0); // (the CSS room has it at (-343, 457), at the desk's back left; behind the computer it leaves that part of the mat free: shifts.nest)
+    await put("nest", -930, 270, 0); // (the CSS room had it at (-343, 457), at the desk's back left; behind the computer it leaves that part of the mat free: shifts.nest)
     {
       const cb = await (await import("./gl/desk.js")).cable(renderer, { shift: [shifts.pc[0], shifts.pc[1]] });
       cb.group.position.set(-399.5 - 640, 440 + 152, 0);
@@ -360,7 +360,7 @@ async function start() {
     };
     document.head.append(s);
   }
-  // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
+  // (buttons for the light's states, on request with ?debug: not in the checks' browsers, which set room-debug to 0, cdp.py)
   // the panel of buttons for the owner's tests (gl/debug.js) opens only on request: ?debug asks for it in this browser (room-debug = 1), ?debug=0 puts it away; a reader never sees it
   try {
     const d = new URLSearchParams(location.search).get("debug");
@@ -376,7 +376,7 @@ async function start() {
     invalidate();
   });
 
-  // ---- where the loose things go, on every visit (room.js: put, faults, tallOnes) ----------------------------------
+  // ---- where the loose things go, on every visit (the former CSS room's put, faults, tallOnes) ----------------------------------
   // Three to five of the seven (all of them with ?odds), anywhere on the desk where they go into no solid thing and are not hidden, on the screen,
   // behind the computer, the jar or the mug; a turn up to 40 degrees either way; the next is judged against the ones before it.
   async function scatter(objects, scene, renderer) {
@@ -453,7 +453,7 @@ async function start() {
     api_loose.solids = solids.map(({ name, x0, x1, y0, y1 }) => ({ name, x0, x1, y0, y1 }));
   }
 
-  // ---- the frame: room.js's, with the box it measured --------------------------------------------
+  // ---- the frame: the former CSS room's, with the box it measured --------------------------------------------
   let C = { x: 0, y: 0 },
     S = 1,
     s = 1;
@@ -603,7 +603,7 @@ async function start() {
     get lights() {
       return lights;
     },
-    // where the scene is not the CSS room's on purpose: how far an object was moved, [x, y], from the place the CSS room gives it
+    // where the scene is not the CSS room's on purpose: how far an object was moved, [x, y], from the place the CSS room gave it
     shifts,
     loose: api_loose,
     // the CSS room's point, where it is on the screen, px

@@ -1,4 +1,4 @@
-"""The fly in the scene (#160, ticket 13, the fly: gl/fly.js, gl/play.js, willy-gl.js): what the CSS room's willy-fly.py checks of it there. By day, asked for, a fly comes in at the window and flies about the
+"""The fly in the scene (#160, ticket 13, the fly: gl/fly.js, gl/play.js, willy-gl.js): what the former CSS room's check of the fly covered there. By day, asked for, a fly comes in at the window and flies about the
 room (a small fly in the scene with beating wings, which turns the way it goes) and out again, while Willy follows it and swats at it and misses, said on the live line; none by night; none in a new visit.
 Under reduced motion he does none of it. His fur is checked with him (willy-gl.py). A real GPU, a few minutes (checks/README.md)."""
 import sys

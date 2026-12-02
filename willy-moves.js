@@ -1,5 +1,4 @@
-// How Willy moves, for the room (willy-room.js) and the review page (willy-review.js) alike,
-// so that the review shows what the reader sees. A show is a list of moments, each { dur, at(t) }
+// How Willy moves, for the room (willy-gl.js). A show is a list of moments, each { dur, at(t) }
 // where at gives where he is and what clip shows at what time of it: a route turned into
 // moments, a clip held somewhere, and him put at a moment of a show.
 import { arc, airOf } from "./willy-paths.js";
@@ -121,7 +120,7 @@ export function moves(w, P, surfaces) {
     return m.at(m.dur);
   }
   // the height of the highest surface under x, y that is no higher than z; or the floor, off the
-  // desk's front edge (room.js, ROOM.floor)
+  // desk's front edge (ROOM.floor)
   const floor = Math.min(0, globalThis.ROOM?.floor ?? 0);
   const under = (x, y, z) => Math.max(z < 0 ? floor : 0, ...surfaces.filter((s) => s.z <= z && x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1).map((s) => s.z));
   // him at a moment of a show: in his place (his root riding above the arc in the air, his

@@ -1,7 +1,5 @@
-// Pesaro's weather, and what the window makes of it, for the scene (issue #160, ticket 10). It is the CSS room's (room.js, "the weather in
-// Pesaro, outside it") taken over as it is, down to what is kept in the session and the checks' ?weather=<look>-day|night (clear, partly,
-// overcast, fog, rain, snow, storm) and &wind=1, so that a visit shares one answer between the two rooms; the CSS room goes at ticket 15 and
-// takes its copy with it.
+// Pesaro's weather, and what the window makes of it, for the scene (issue #160, ticket 10). It is the former CSS room's, taken over as it was, down to what is kept in the session and the checks' ?weather=<look>-day|night (clear, partly,
+// overcast, fog, rain, snow, storm) and &wind=1, so that a visit shared one answer between the two rooms, while the CSS room was still there.
 // The state is { day, code, cloud, precip, wind, temp, rise, set } (cloud in %, wind in km/h, rise and set in ms, when known).
 
 const URL = "https://api.open-meteo.com/v1/forecast?latitude=43.91&longitude=12.91&current=temperature_2m,weather_code,is_day,cloud_cover,precipitation,wind_speed_10m&daily=sunrise,sunset&timezone=auto&forecast_days=1";

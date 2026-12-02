@@ -6,9 +6,8 @@
   with the name, one line, the reach links, a ruled row per project, About and a footer,
   a professional page per project, `pro/<id>.html`, and the professional About, Donate and Archive,
   `pro/about.html` and `pro/donate.html`.
-- **The room**, which a reader chooses from it: the bench, a cutting mat with one
-  object per project, lying on a desk in an isometric room lit by a WebGL light pass,
-  with Willy, a 3D cat, living there. Its objects open the playful project pages, which
+- **The room**, which a reader chooses from it: a three.js scene of the bench, a cutting mat with one
+  object per project, lying on a desk in an isometric room, with Willy, a 3D cat, living there. Its objects open the playful project pages, which
   keep the bench's style (the mat, paper, tape).
 
 ## The professional home
@@ -37,43 +36,42 @@ to animate anyway, `docs/motion.md`), for touch and for a pen he stays still (`p
 The first script in `index.html`'s head decides. The room shows only when `localStorage`
 `site:room` is `"1"` and the window holds it: wider than 900px, with a mouse or a trackpad
 (`any-pointer: fine`, so a phone in landscape never qualifies), at a scale of 0.7 or more
-(`ROOM_FIT`; `room.js` keeps the box it needs in `localStorage` `room-box`, and before it has
-measured one the head assumes the room's usual box). Willy's peek shows on the same terms. Then
-it adds `html.iso`, takes `pro.css` away and writes `styles.css`, the room's fonts, `room.css`
-and the room's modules into the head; a script after the mat un-hides it and hides the professional
-page; the end of the body writes `crt.js`, `radio.js`, `photos.js`, `room.js` and `morph.js`.
-So a professional visitor downloads none of them. Otherwise it is the professional page,
-whatever was chosen: a phone never gets the room.
+(`ROOM_FIT`; the scene keeps the box it needs in `localStorage` `room-box`, and before it has
+measured one the head assumes a usual box). Willy's peek shows on the same terms. It also needs
+WebGL 2, and `sessionStorage` `room-gl-failed` not set (the scene's code did not load: `?room`
+clears it and tries again). Then the head sets `sessionStorage` `room` to `"1"` (About and the
+radio read it), adds `html.gl`, takes `pro.css` away and writes the import map, `photos.js`, the
+view-transition opt-in and `room-gl.js`. So a professional visitor downloads none of them.
+Otherwise it is the professional page, whatever was chosen: a phone never gets the room. A window
+that is resized to where it stops or starts holding the room reloads the page.
 
 - `?room` and `?room=0` set the key (and the visit's `sessionStorage` `room`, which About and the
   radio read), and the head then takes `room` out of the address with `replaceState`, so a
   reload or a copied link never chooses again.
 - **The tie** hangs over the back of the room's office chair: a link with its tag, "Plain
-  version". Picked up, it is put on (it lifts and swings once, `room.css`) and the plain home
-  opens: `room.js` sets `site:room` to `"0"`, removes `sessionStorage` `room` and goes to
-  `index.html`, with no query. Under reduced motion, and on Shift, Ctrl or Cmd-click, there is
+  version". Picked up, its knot runs out and it slips off the armrest to the floor (`moves.untieTie()`), then the plain home
+  opens: `plainHome()` there sets `site:room` to `"0"`, removes `sessionStorage` `room` and the link
+  goes to `index.html`, with no query. Under reduced motion, and on Shift, Ctrl or Cmd-click, there is
   no move. The room's first focusable thing, "Plain version of this site", shown only while it
   has the focus, does the same. Coming back to the room by Back (the back/forward cache), the room
   is chosen again.
 
 **The room is a three.js scene** (#160). A reader who chose the room, in a window that holds it, gets the scene, `room-gl.js`,
-whose head route loads nothing of the CSS room and needs WebGL 2 (without it, or if its code does not load, the
-professional home); there is no development key and no work-in-progress page any more. `?roomgl=0` takes the scene away in
-this browser (`room-gl` in `localStorage`), for the CSS room, which is deleted in the next change; `?roomgl` puts it back.
-Willy comes by default (`?willy=0`, or `room-willy` set to 0 in `localStorage`, which the checks set through `cdp.py`, leaves him out). Its world is the
-CSS room's pixels, the stage's middle as the origin, y north, z up; its camera and its framing are the CSS
-room's (`checks/room-gl.py` holds them within 1 px); `ROOMGL.project(x, y, z)` takes a CSS room's point to the
+which needs WebGL 2 (without it, or if its code does not load, the
+professional home). The CSS room it replaced is deleted (#175), and there is no development key or work-in-progress page.
+Willy comes by default (`?willy=0`, or `room-willy` set to 0 in `localStorage`, which the checks set through `cdp.py`, leaves him out). Its world is in the pixels the CSS room had, the stage's middle as the origin, y north, z up; its camera and its framing are that room's
+(`checks/room-gl.py` holds them within 1 px of `checks/room-gl-reference.json`, taken from it before it was deleted); `ROOMGL.project(x, y, z)` takes a point in those pixels to the
 screen. The tickets are #161 to #175. The room's objects are made in `gl/objects.js` (one entry each, standing on
 z = 0, its origin at the middle of its foot) from the helpers of `gl/kit.js` (the room's light and palette,
 turned, extruded, bevelled and swept shapes, materials, and words and pictures painted to textures in the site's
-fonts), and looked at alone on the workbench, `?roomgl&bench=<name>` (`gl/bench.js`: drag to turn the view, the wheel
+fonts), and looked at alone on the workbench, `?bench=<name>` (`gl/bench.js`: drag to turn the view, the wheel
 to come nearer), before they go in the room; it needs what the scene needs (a stored room choice
-and a window that holds the room), and the name in the address is only ever shown as text. In the scene so far: the
+and a window that holds the room), and the name in the address is only ever shown as text. The scene has: the
 old computer with its keyboard and mouse (`gl/computer.js`, `pc` on the bench; the case's middle at (-907.46,
 76.17), turned 12 degrees counterclockwise from above, as the CSS room's `rotateZ(-12deg)`).
 
-The scene's light (#170) is `gl/light.js`, the state, and `gl/lighting.js`, what draws it. The state is the CSS
-room's (`room.js`): whether the room's own light is on, kept in the visit (`room-light`); the first load of a visit
+The scene's light (#170) is `gl/light.js`, the state, and `gl/lighting.js`, what draws it. The state is what the CSS
+room kept: whether the room's own light is on, kept in the visit (`room-light`); the first load of a visit
 in the dark, the name striking, until the light comes on within about 4 s (once what holds it is ready, Willy
 through `holdLight`); the weather in Pesaro and the light it lets in (`gl/weather.js`, the CSS room's code taken
 over as it is: the same `weather` in the session, `?weather=<look>-day|night` and `&wind=1`); the sources that glow
@@ -100,23 +98,19 @@ navigation's words are fainter than the name, to be read. What only adds light (
 the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
 room in its shape. `gl/debug.js` is a panel of buttons for all of it (the light, the weather by look and by day or
 night, the sources, the strike, the flash, the first load's dark again), and of the other things done in the scene: it is for the owner's
-tests and opens only on request, `?debug` (kept in the browser as `room-debug` = 1; `?debug=0` puts it away), so a reader never sees it. Not yet in the scene: the screen's own picture, a click
-on the switch (the link layer, #171); the CSS room's copy of the weather goes with it (#175).
+tests and opens only on request, `?debug` (kept in the browser as `room-debug` = 1; `?debug=0` puts it away), so a reader never sees it.
 
-The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button as in the CSS room, with its name,
+The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button, with its name,
 role and place in the Tab order (skip link, the four words of the menu, the tie, the bin, the neon name, the cards, the
 radio's power, tuning and projector, the light's switch, the camera, the ledger, the jar, the agenda, the pager, the mug,
-the envelope), each placed over its object's projected bounds. Their names, addresses and tags are read from the bench's
-own markup (`.mat`, index.html), the one place they are written. What is under the pointer is picked in the scene (a
+the envelope), each placed over its object's projected bounds. Their names, addresses and tags are read from `.room-data` in
+index.html (hidden: the menu's words and each object's link, name and tag), the one place they are written. What is under the pointer is picked in the scene (a
 raycast, so what stands in front hides what is behind): the object rises 18 px, eased (at once under reduced motion), and
 its paper tag shows; the keyboard's focus does the same and adds a yellow outline along the object's shape (an
-`OutlinePass`, off while nothing has the focus). A click does what the CSS room's does without its move into the page
-(that is #172): a link goes to its page (the menu's words strike alone first, the tie swings a moment, unless motion is
+`OutlinePass`, off while nothing has the focus). A click goes to its page (after its move, `gl/moves.js`; the menu's words strike alone first, the tie swings a moment, unless motion is
 reduced), the switch toggles the light, the neon name strikes all the neon, the tuning knob turns and tunes (`radio.js`
-is loaded in the scene: its power drives the lamp and the projector, and its track is what the projector throws). Not
-yet in the scene: the toys, the computer's controls, the contact sheet, the weather link, Willy's own button
-(their tickets). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
-boxes; it goes with the other panels at #175.
+is loaded in the scene: its power drives the lamp and the projector, and its track is what the projector throws). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
+boxes.
 
 The broken machine (ticket 14, second part, `gl/broken.js`, `gl/crack.js`): a computer that was fried (the console sets `pc:fried`; terminal.html shows its red FATAL screen) has its glass cracked (the CSS room's own cracks,
 `.pc .crack`, drawn on a canvas laid over the glass), its top scorched (a dark smudge), its yellow note charred along the edge by the vents and at its foot (the note's picture drawn again, the original back when it is not broken), and smokes from the slots beside the note (three grey puffs, three times, each 0.7 s after the one before, growing as they rise and drift) when the room
@@ -130,7 +124,7 @@ The front of the old computer's case is laid out as the console's deck (terminal
 The old computer's console (ticket 14, the way in): once the computer waits at its prompt (on, not broken, not in error), its keyboard is a button (`pc-keyboard`: "Use the old computer", with a tag; not there while it is
 off or starting, or fried, or in error; the link layer asks again when its state changes). The screen is not a button. Pressed, `moves.enterConsole()` types "tty" at the prompt, a key every 60 ms with its click (`pc.type`, `CRT.key`), and after 300 ms lays over
 the room a picture of the screen, as it is (the canvas of `pc`, at the glass's rectangle on the window), carrying the view-transition name `crt`; the page, terminal.html, opens, and its screen morphs from it
-as it does from the CSS room's glass (morph.js `PAIRS`). The page asks for the session's `pc:on`, which `gl/pc.js` keeps (set when it is ready, taken away when it is off), and shows its red FATAL screen without it;
+(the pair table is in `docs/pages.md`). The page asks for the session's `pc:on`, which `gl/pc.js` keeps (set when it is ready, taken away when it is off), and shows its red FATAL screen without it;
 a visit of the same session that left the computer on finds it on. Coming back (the back/forward cache), nothing is typed, nothing inert and no picture over the room (`moves.restore()`). Under reduced motion,
 or without cross-document view transitions, the page just opens, with no keys. The debug panel's "Old computer" section has "Use it". The keyboard's keys that go down, the mouse and the broken machine are the next part.
 
@@ -143,7 +137,7 @@ projector's lamp more softly. Its power light is green, flickers as it starts, t
 at random when it is ready), red for an error (`pc.error`: the broken machine is #174's second part), and is out when it is off. Its speaker
 is a button that silences every sound of the site, `crt.js`'s and the radio's (`RADIO.mute`). The radio's power knob turns,
 its red lamp lights and its needle slides along the dial to the station; the projector comes out in one of three ways (the
-panel picks: `gl/shelf.js`, `projectorStyle`), and its wave swells with the music as the CSS room's does. The camera's click
+panel picks: `gl/shelf.js`, `projectorStyle`), and its wave swells with the music as the CSS room's did. The camera's click
 takes the next photo (see below), sets off its flash and goes to its page. The shadow maps are drawn
 again only when something that casts moves (`invalidate()` in room-gl.js; `soft()` is a frame for light alone), which is most
 of a frame's cost: with the computer and the radio on, the scene went from 1 frame a second to about 20.
@@ -151,13 +145,13 @@ of a frame's cost: with the computer and the radio on, the scene went from 1 fra
 The opening moves (#172, `gl/moves.js`) are, for the ledger, the agenda, the cards, the pager and the envelope: a click lifts the object clear of the desk, turns it to face the reader (its face
 to the camera, its up to the screen's), flies the camera in on it until it fills about two thirds of the window's height, and
 dims the rest of the room (0.7 s), then draws the object alone, on nothing, into a picture laid over where it is, which carries
-the pair's `view-transition-name` (morph.js's PAIRS), and goes to the page: the page's counterpart morphs from the object's own
-pixels as in the CSS room. This document opts in to cross-document view transitions (a `<style>` written by the head's script
+the pair's `view-transition-name` (`docs/pages.md`), and goes to the page: the page's counterpart morphs from the object's own
+pixels. This document opts in to cross-document view transitions (a `<style>` written by the head's script
 when the scene is chosen). Coming back it cannot be morphed into (the scene is built after the first render): that transition
 is skipped by the head's `pagereveal`, and the scene itself starts with the object raised and the camera in, and after half a
 second puts it down and the camera out (`room:from` in the session says which object). The back/forward cache brings the room
 back as it was left (`pageshow`: `restore()`). Under reduced motion, with a modified click or without cross-document view
-transitions, the link just opens, as in the CSS room. The camera is zoomed about a point in room-gl.js (`view`, `camera.set`).
+transitions, the link just opens. The camera is zoomed about a point in room-gl.js (`view`, `camera.set`).
 The debug panel's Opening moves plays a move without leaving and puts it back.
 The jar, the camera and the mug have a move of their own: the jar's idea is taken out above the glass, turned to the reader and
 unfolds (1.25 s, the longest: it is not to look hurried), a little crumpled as a slip folded small is (two halves, one hinged, creased); the camera sets off its flash and a print slides out of its front, and the print is what rises
@@ -175,7 +169,7 @@ The cards come off the wall, pulled out along its normal and not up, and their t
 What moves by physics (ticket 13, `gl/physics.js`, Rapier in `vendor/rapier`): the room is still colliders (the floor, the back and right walls, the desk, the mat that grips; a convex hull for
 each mesh of each object of the scene; the triangles of Willy's box and the wastebasket, so that things go into them), and the odds and ends on the desk are bodies by their shape (the
 pencil and the coin are cylinders and roll, the rest boxes), asleep until pushed, drawn where they are while anything moves (the scene is asked for a frame, shadows included), asleep
-again once still, and taken out of the room once they are out of the frame. The API is the CSS room's `fall` (room-fall.js) with the scene's objects and scene px: `push`, `flick`, `paw`,
+again once still, and taken out of the room once they are out of the frame. The API is the one the CSS room's `fall` had, with the scene's objects and scene px: `push`, `flick`, `paw`,
 `where`, `state`, `rebox`, and `on("knocked")`; `add(object, { shape })` makes any object a body, `world` and `RAPIER` are there for the toys' rope (slice B) and the plant's pot (slice D).
 Nothing falls under reduced motion. Willy uses it (slice C, below). The debug panel's Physics section drops and rolls balls.
 
@@ -226,7 +220,7 @@ paper bag is shaken, the treat bag tips over and throws up to three treats (smal
 Under reduced motion nothing moves: the yarn is laid out on its thread, still, and goes back with the next press; the treats are laid round the bag; the crinkle ball, the mouse and the paper bag have nothing to show that does not move, so a press says and tells nothing. Winding gives up, leaving the thread out, when something keeps the ball from the last bead for a second and a half; a thread that is all wound is taken away. Gravity here is 13000 px/s², so a hop
 of 20 px wants 700 px/s up. The debug panel's Physics section presses each toy.
 
-The photos the camera takes (#192, `gl/photos.js`, `photos.js`): seven prints, each with its place as the CSS room has them (`SPOTS`, from room.js's `SNAP_SPOTS`: on the back wall
+The photos the camera takes (#192, `gl/photos.js`, `photos.js`): seven prints, each with its place as the CSS room had them (`SPOTS`: on the back wall
 round the name and the poster, or stuck on the old computer's side round the note, laid out in the note's own frame, read from its geometry). A print is 84 by 102: the white border,
 the thumbnail cut to fit, what is written on its bottom edge in its hand (drawn letter by letter on a canvas, each leaning and off the line a little, shrunk to stay on the edge), and a
 strip of tape on the wall. Each click on the camera takes the next photo (`snaps.take()`, `PHOTOS.shoot()`: never the one just taken; one already out leaves its place); the print that
@@ -235,47 +229,40 @@ cache) it lands in its place, off the wall and larger, settling, unless it was p
 (`PHOTOS.choose`) it rises like the other objects and its picture morphs into About's photo, developed. What is out lasts for the visit (sessionStorage). A photo that is not out is
 not in the Tab order (`off` in the link layer: its element is not displayed).
 
-The room is built by `room.js` from the bench's markup in `<div class="mat" hidden>`, before the
-first frame (`#room-ready` holds it), and framed to the window: it scales until every link and
-button in it fits with a margin. A new link in the room must sit inside that box, or the room
-is drawn smaller at every size: check `checks/framing.py` and the scale at 1280×720, 1440×900
-and 1920×1080. `room-light.js` is the light pass (it follows what moves, `MOVERS`),
-`room-mouse.js` the computer's mouse, `radio.js` the radio
-on the shelf (it carries on from page to page in a visit to the room), `photos.js` the camera's
-photos.
+The scene is built by `room-gl.js` before the first frame, and framed to the window: it scales until
+every link and button in it fits with a margin (`ROOM_FIT`). A new link in the room must sit inside that
+box, or the room is drawn smaller at every size: check `checks/room-gl.py` and the scale at 1280×720,
+1440×900 and 1920×1080. The link layer (`gl/links.js`) takes each link's name, address and tag from
+`.room-data` in `index.html`, so a new link is added there and, for a project, in the data
+(`docs/data.md`). `radio.js` is the radio on the shelf (it carries on from page to page in a visit
+to the room), `photos.js` the camera's photos.
 
 ## The bench's objects, in the room
 
 Each project is one object on the bench, and picking it up plays a move before its page opens
-(`morph.js`): it rises straight up, turns to face the reader and morphs into its page's
+(`gl/moves.js`): it rises straight up, turns to face the reader and morphs into its page's
 counterpart. The mug tips over and its coffee floods the view (the way to Donate), the instant
 camera fires its flash and ejects a print (the way to About), the sticky note peels off into
 the Write to me sheet. Pointing at an object, or focusing it, brings out a
 paper tag with its name. Shift, Ctrl or Cmd-click and reduced motion skip the move and just
 navigate. Coming back through the back/forward cache puts every object down again.
 
-A room object is `<a class="thing">` with `data-open="<move>"` and `data-open-ms`.
+A room object's link is an `<a class="thing">` in `.room-data`; its move is in `gl/moves.js`.
 The wastebasket on the floor by the right wall (`.thing.bin`, "Archive") is the way to
-`archive.html`, the public projects I no longer maintain. Its body is drawn by `room.js` like the
-chair's, and its link is one plane in front of it, as the tie's is, so it must stay inside the
-room's frame (`checks/framing.py`). It is a black wire-mesh basket, a round shell of lit strips
-like the mug's, with crumpled sheets inside. Its strips are plain rectangles that overlap towards
-the foot, not cut to taper with `clip-path`: each clipped plane in the 3D room is a layer of its
-own, and with the radio on, a few dozen of them drop frames. Pointed at or focused it rocks on
-its foot and the sheets jostle (`bin-rock`), and under reduced motion it stays still. It stands
-in front of the desk's front-right leg, clear of it. It has no move and no morph: it is a plain
-link. The professional pages reach the same list through `pro/archive.html`
-(`data/pages/archive.json`), and `archive.html` lists by hand the repositories the data lists,
-which `checks/data.py` holds to it.
+`archive.html`, the public projects I no longer maintain. Its body is a model in `gl/furniture.js`
+like the chair's: a black wire-mesh basket with crumpled sheets inside. Its link is placed over it
+by the link layer, so it must stay inside the room's frame (`checks/room-gl.py`). Pointed at or
+focused it rises like the other objects, and under reduced motion it stays still. It stands in
+front of the desk's front-right leg, clear of it. Its click makes the papers jump and goes to
+`archive.html`: it has no morph, it is a plain link. The professional pages reach the same list
+through `pro/archive.html` (`data/pages/archive.json`), and `archive.html` lists by hand the
+repositories the data lists, which `checks/data.py` holds to it.
 
 The loose desk items, the odds and ends, are a pool of seven (pencil, eraser, clip, coin, bottle
-cap, USB stick, rubber band) in `index.html`; `room.js` keeps three to five of them on each visit,
-at random (all seven with `?odds`). They can fall (`room-fall.js`, with cannon-es in
-`vendor/cannon-es/`): the desk, the walls, the floor and every solid or low thing but the chair
-are fixed boxes in a physics world, and a pushed thing becomes a body that follows it through a
-`matrix3d` on its element, sleeps once still and is taken out of the room once out of the frame.
-The world steps only while something moves, and under reduced motion a push is refused. Nothing
-pushes them yet: Willy will (#72).
+cap, USB stick, rubber band) in `gl/loose.js`; the scene keeps three to five of them on each
+visit, at random (all seven with `?odds`). They are bodies of the physics (above): asleep until
+pushed, awake while they move, and taken out of the room once out of the frame. Under reduced
+motion a push is refused. Willy pushes them (below).
 
 ## Willy
 
@@ -298,9 +285,9 @@ cuts into whatever he is doing, from the pose he is in, which fades into the rea
 (`.willy-live`) says what he did, at most once in 1.5 s, and is for what concerns the reader:
 wandering and grooming are not announced. Under reduced motion he is still until petted, then
 changes pose at once. Peekaboo (#71) adds its reaction as a solo one in the same list.
-`checks/willy-pet.py` covers it.
+(The check that covered it went with the CSS room.)
 
-He is never in the way (`bothered()` in `willy-life.js`, wired in `willy-room.js`). A project
+He is never in the way (`bothered()` in `willy-life.js`, wired in `willy-gl.js`). A project
 object he walks over (`ROOM.lows()`) that the pointer is on or that has focus is never where he
 goes, with 40 px to spare round it. If he sits or lies on one, focus gets him up and off it at
 once, to the nearest free spot that is on no project object; the pointer resting 1.5 s on it does
@@ -312,15 +299,15 @@ leap from, clear of the chair, leaps down to the floor (`ROOM.floor`), trots out
 and 25 to 35 s later comes back the same way, landing where he left ("Willy is back."). Leaving is
 also one of his everyday actions, rarely and at most once in 2 minutes. Sitting or lying down on a
 project object is said on the live line ("Willy sits on the CloudBank ledger."); what he does
-because the reader pestered him is said even within the line's 1.5 s. `checks/willy-way.py`
-covers it.
+because the reader pestered him is said even within the line's 1.5 s. (The check that covered
+it went with the CSS room.)
 
 He has props (#71, `everyday()` in `willy-life.js`, each at most once in 2 minutes). He sits on
 the computer's keyboard (`ROOM.lows()`, "the keyboard"); with the computer waiting at its prompt
 his paws knead the keys first, and `index.html` shows what they press after the prompt:
 punctuation and spaces only, 24 at most, never Enter, each key's sound softer than the reader's.
 It is never said nor kept, and goes before the reader's own keys when the computer is used. He
-sleeps curled on the computer's top, Cupid's letter on it (the surface `top` in `room.js`), while
+sleeps curled on the computer's top, Cupid's letter on it (the surface `top`, `gl/room-api.js`), while
 its monitor is warm: on, or off for less than 3 minutes (`warm()`); the letter there is a project
 object like the others. He slips behind the monitor, half hidden, where his focus ring goes round
 only what shows of him (`area(true)`) and a click on the computer stays the computer's. He sits
@@ -328,20 +315,19 @@ at the desk's front edge along it, his head turned to the reader and his tail ov
 hanging and swinging a little: its bones are laid along a line by code (`drape()` in
 `willy.js`), not by a clip, and not under reduced motion. The planner jumping down from a
 surface first looks for a landing he can turn round in, so he never lands in a pocket by the
-computer's case. `checks/willy-props.py` covers it.
+computer's case. (The check that covered it went with the CSS room.)
 
 In the scene (#169) he is the same cat in the same three.js scene as the room
 (`willy-gl.js`, and `willy.js` with a `host`, room-gl.js `api.host`): no canvas of his own, no flat copy
 and no shadow canvas. He is worked out standing at the origin and moved to where he is only while a frame is
 drawn (`host.hooks`), so the scene's depth hides him behind the computer and the scene's light and shadow fall
 on him and from him; the pet button and the bubble are placed from the scene's camera. His world is the
-scene's, made into the CSS room's `ROOM` for him (`gl/room-api.js`): the surfaces (desk, cushion, shelf, the
-computer's top) and the jumps between them as the CSS room names them, and what he keeps out of or walks over,
+scene's, made into the `ROOM` the CSS room had, for him (`gl/room-api.js`): the surfaces (desk, cushion, shelf, the
+computer's top) and the jumps between them as the CSS room named them, and what he keeps out of or walks over,
 each the outline of the thing itself as seen from above (the hull of its vertices, so a round jar is round).
-What of his world is not in the scene yet is left out, and the everyday actions that need it do not come up:
-the toys and what he knocks off (#173), the old computer's keyboard and mouse (#174), the objects that are
-links (#171). Without `?willy` he is not there; the scene brings him by default when it replaces the CSS room
-(#175).
+The toys, what he knocks off, the plant and the fly are in the scene (above). The checks of the CSS
+room's Willy for his box, keeping out of the objects that are links, the keyboard's props, his
+sounds, his pet and "never flips" went with that room, and have no check of the scene's own.
 
 The floor is his too (`floor`, with the desk, cushion, shelf and the computer's top): the whole of it from the
 desk's left to the right wall, which goes on past what the frame shows, so he is mostly somewhere it does not

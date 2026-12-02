@@ -3,7 +3,7 @@
 // a convex hull in world space; the open ones, Willy's box and the wastebasket, as their own triangles, so that things go into them). The small things: the odds and ends on the
 // desk, which are bodies from the start, asleep until something pushes them (a push, Willy's paw), and which roll, tip, slide and fall by their shapes, meet what is in their way,
 // wake what they meet and sleep once still. A body is drawn where it is: its object is moved, and the scene is asked for a frame (shadows too) while anything moves.
-// The API is the CSS room's `fall` (room-fall.js), with the scene's objects for its elements and scene px (x east, y north, z up from the desk's top) for its room px, so that Willy's
+// The API is the former CSS room's `fall`, with the scene's objects for its elements and scene px (x east, y north, z up from the desk's top) for its room px, so that Willy's
 // actions find the same words here: push, flick, paw, tip, where, state, rebox. Under reduced motion nothing moves.
 // The toys (slice B, gl/toys.js) are bodies of it, and the yarn's thread (gl/rope.js) is built on `world`, `body`, `onStep` and `onFrame`; the plant's pot (slice D, gl/pot.js) builds on `add` too.
 

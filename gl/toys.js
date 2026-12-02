@@ -1,4 +1,4 @@
-// Willy's toys in the scene (issue #160, ticket 13, slice B), as the CSS room has them (room.js TOYS, willy-toys.js): the yarn, the crinkle ball, the catnip mouse, the treat bag and,
+// Willy's toys in the scene (issue #160, ticket 13, slice B), as the former CSS room had them: the yarn, the crinkle ball, the catnip mouse, the treat bag and,
 // now and then, the paper bag. Two to four of them lie on the desk on each visit (all of them with `?toys`, those named with `?toys=yarn,bag`), put where they go into nothing like the
 // odds and ends (room-gl.js), each a body of the physics (gl/physics.js): a ball rolls, the mouse is a capsule, the bags are boxes that tip. Pressed (a click, Enter; the link layer has a
 // button on each) a toy shows what it does: the yarn is sent off at random and pays out a real thread (gl/rope.js) as far as it goes, of a length of its own each time, and a second press

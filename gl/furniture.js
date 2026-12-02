@@ -1,4 +1,4 @@
-// The office chair, the tie that hangs on it, and the wire wastebasket (issue #160, ticket 05), as the CSS room has them in size and place,
+// The office chair, the tie that hangs on it, and the wire wastebasket (issue #160, ticket 05), as the former CSS room had them in size and place,
 // built as real things. Each has its origin at the middle of its foot on the floor (the floor is z = -560 in the room), x east, y
 // north, z up; the room puts the chair down turned 300 degrees clockwise from above (the CSS room's `rotateZ(28deg)`, turned to show the seat).
 // The chair is 340 by 320 on its casters and 1020 high with its headrest; the basket stands in a square 110 across, 200 high, its

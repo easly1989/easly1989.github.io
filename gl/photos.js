@@ -1,5 +1,5 @@
 // The photos the camera takes, in the scene (issue #192): seven instant prints (photos.js), each with its place, on the back wall round the name and the poster or stuck on the old
-// computer's side round the note, as the CSS room has them (room.js, SNAP_SPOTS). The camera takes the next one each time it is used, About shows it, and back in the room it lands in
+// computer's side round the note, as the former CSS room had them (SNAP_SPOTS). The camera takes the next one each time it is used, About shows it, and back in the room it lands in
 // its place; taken again it leaves its place; picked up, it opens About on itself, developed. What is out lasts for the visit (photos.js keeps it in sessionStorage).
 // A print is 84 by 102: its white border, the picture 72 by 74 (a thumbnail, cut to fit), and what is written on its bottom edge in a hand; on the wall a strip of tape holds it.
 

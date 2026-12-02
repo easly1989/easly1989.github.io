@@ -1,8 +1,8 @@
-"""The link layer of the scene (#160, ticket 11): every link and control of the CSS room that the scene has is a real element with its name, role and place in
-the Tab order (the same as the CSS room's), Tab walks them in that order with the keyboard's focus shown (the object's tag, and its outline in the scene), what is
-under the pointer is what is highlighted (the object lifts and its tag shows, and goes when the pointer leaves), and a click does what the CSS room's does: a link goes
+"""The link layer of the scene (#160, ticket 11): every link and control of the former CSS room that the scene has is a real element with its name, role and place in
+the Tab order (the same as the former CSS room's), Tab walks them in that order with the keyboard's focus shown (the object's tag, and its outline in the scene), what is
+under the pointer is what is highlighted (the object lifts and its tag shows, and goes when the pointer leaves), and a click does what the former CSS room's did: a link goes
 to its page, the switch puts the light on and off, the neon name strikes, the radio's knob tunes. Under reduced motion the lift is at once. The look is judged on a
-real GPU beside the CSS room (checks/README.md)."""
+real GPU (checks/README.md)."""
 import sys
 import time
 
@@ -18,7 +18,7 @@ def check(ok, what):
         failures.append(what)
 
 
-# the elements of the CSS room that the scene has, in the CSS room's Tab order: role (a or button) and accessible name, exactly as the room writes them
+# the elements of the former CSS room that the scene has, in its Tab order: role (a or button) and accessible name, exactly as the room writes them
 EXPECTED = [
     ("A", "Plain version of this site"), ("A", "Projects"), ("A", "About"), ("A", "Donate"), ("A", "GitHub"),
     ("A", "Plain version of this site: the professional home"), ("A", "Archive: projects I no longer maintain"),
