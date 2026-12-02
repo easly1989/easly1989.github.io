@@ -45,9 +45,18 @@ export function createPc(light) {
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace;
   const crt = () => window.CRT;
+  // (someone reached the console without the computer on, and it was fried: it does not start again, as the CSS room's does not; its broken look is the second part of ticket 14)
+  const fried = () => {
+    try {
+      return !!localStorage.getItem("pc:fried");
+    } catch (e) {
+      return false;
+    }
+  };
   const stored = () => {
     try {
-      return !!sessionStorage.getItem(ON);
+      // (an address that says on or off, ?pc=, is the visit's own word: the session's does not beat it)
+      return !fried() && !new URLSearchParams(location.search).has("pc") && !!sessionStorage.getItem(ON);
     } catch (e) {
       return false;
     }
@@ -55,7 +64,7 @@ export function createPc(light) {
   const pc = {
     canvas: cv, // (what is on the screen: the console's picture is taken of it)
     typed: "", // (what has been typed at the prompt: the keys that go down before the console opens)
-    state: light.sources.screen || stored() ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1; a visit that left it on finds it on)
+    state: !fried() && (light.sources.screen || stored()) ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1; a visit that left it on finds it on)
     at: 0,
     error: false,
     texture,
@@ -67,7 +76,7 @@ export function createPc(light) {
       return pc.state !== "off";
     },
     power(on) {
-      if (on === pc.on) return;
+      if (on === pc.on || (on && fried())) return;
       const now = performance.now();
       crt()?.clack?.();
       pc.state = on ? (reduced() ? "ready" : "booting") : "off";
@@ -138,6 +147,21 @@ export function createPc(light) {
       texture.needsUpdate = true;
       return true;
     },
+    // the room back from the console (the back/forward cache): what the console did is what the room is: a fried machine is off, the flag is as the state is, and the sound is as the console left it
+    resync() {
+      pc.typed = "";
+      pc.key = "";
+      if (fried() && pc.on) {
+        pc.state = "off";
+        light.source("screen", false);
+      }
+      flag(pc.state === "ready");
+      try {
+        window.CRT?.mute?.(localStorage.getItem("pc:mute") === "1");
+        window.ROOMGL?.hifi?.sync?.(localStorage.getItem("pc:mute") === "1");
+        window.RADIO?.mute?.(localStorage.getItem("pc:mute") === "1");
+      } catch (e) {}
+    },
     // a key at the prompt (a character): it shows after it
     type(c) {
       if (pc.state === "ready") pc.typed += c;
@@ -192,6 +216,7 @@ export function createPc(light) {
       flag(on);
     }
   });
+  if (fried() && light.sources.screen) light.source("screen", false);
   if (pc.state === "ready" && !light.sources.screen) light.source("screen", true); // (left on by the visit: its light is on too)
   flag(pc.state === "ready");
   document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's mono once it is there)

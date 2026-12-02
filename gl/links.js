@@ -397,7 +397,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
 
   // ---- placing: each element over its object's box, the tags above them
   let dirty = true,
-    pcState = pc.state;
+    pcState = pc.state,
+    goingSeen = false;
   function place() {
     for (const s of specs) {
       if (s.id === "skip") continue; // (it shows itself where it likes, while it has the focus)
@@ -484,7 +485,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
         }
       }
     }
-    if (pc.state !== pcState) (pcState = pc.state), (dirty = true); // (the screen and the keyboard are there to press only when the computer waits at its prompt)
+    const going = !!(api.moves && api.moves.entering);
+    if (pc.state !== pcState || going !== goingSeen) (pcState = pc.state), (goingSeen = going), (dirty = true); // (the screen and the keyboard are there to press only when the computer waits at its prompt, and not on the way into the console)
     if (busy || dirty) dirty = true;
     return busy;
   }

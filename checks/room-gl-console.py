@@ -75,12 +75,14 @@ try:
 
     # ---- the screen: keys go down at the prompt, the picture of the glass is named, the console opens
     # (kept in the session: the page is gone by the time it is read)
-    b.js("sessionStorage.setItem('__seen', '[]'); setInterval(() => { const t = ROOMGL.pc.typed, a = JSON.parse(sessionStorage.getItem('__seen')); if (t && a[a.length - 1] !== t) sessionStorage.setItem('__seen', JSON.stringify([...a, t])); if ([...document.querySelectorAll('canvas')].some((c) => c.style.cssText.includes('view-transition-name: crt'))) sessionStorage.setItem('__named', '1'); }, 15)")
+    b.js("sessionStorage.setItem('__seen', '[]'); setInterval(() => { const t = ROOMGL.pc.typed, a = JSON.parse(sessionStorage.getItem('__seen')); if (t && a[a.length - 1] !== t) sessionStorage.setItem('__seen', JSON.stringify([...a, t])); if ([...document.querySelectorAll('canvas')].some((c) => c.style.cssText.includes('view-transition-name: crt'))) { sessionStorage.setItem('__named', '1'); const r = [...document.querySelectorAll('canvas')].find((c) => c.style.cssText.includes('view-transition-name: crt')).getBoundingClientRect(); sessionStorage.setItem('__rect', JSON.stringify([r.left, r.top, r.width, r.height])); } }, 15)")
     b.js("%s.click()" % SCREEN)
     until(b, "sessionStorage.getItem('__named') === '1'", 3)
     seen = b.js("JSON.parse(sessionStorage.getItem('__seen'))")
     check(seen and seen[-1] == "tty" and seen[0] == "t", f"the keys go down at the prompt, one after another ({seen})")
     check(b.js("sessionStorage.getItem('__named')") == "1", "a picture of the glass, named crt, is laid over the room before the page goes")
+    rect = b.js("JSON.parse(sessionStorage.getItem('__rect') || 'null')")
+    check(rect is not None and 60 < rect[2] < 300 and 60 < rect[3] < 300 and rect[0] >= 0 and rect[1] >= 0 and rect[0] + rect[2] <= 1440 and rect[1] + rect[3] <= 900, f"the picture is where the glass is, inside the window ({rect and [round(v) for v in rect]})")
     check(bool(until(b, "location.pathname.endsWith('terminal.html')", 6)), "the console opens")
     time.sleep(1.5)
     check(not b.js("/FATAL/.test(document.body.innerText)") and b.js("!!document.querySelector('.crt')"), "and finds the computer on: its screen, not the red FATAL one")
@@ -102,6 +104,19 @@ try:
     # ---- a visit that left it on finds it on
     load(b, base, "", keys=False)
     check(b.js("ROOMGL.pc.state") == "ready" and b.js("sessionStorage.getItem('pc:on')") == "1", "a new visit of the same session finds it on, at its prompt")
+
+    # ---- an address that says the computer is off beats the session's word that it is on
+    load(b, base, "&pc=0", keys=False)
+    check(b.js("ROOMGL.pc.state") == "off", "?pc=0 is off, whatever the session says")
+
+    # ---- a fried computer does not start again, and is not there to use
+    b.js("localStorage.setItem('pc:fried', '1')")
+    load(b, base, "&pc=1", keys=False)
+    b.js("ROOMGL.pc.power(true)")
+    time.sleep(0.8)
+    check(b.js("ROOMGL.pc.state") == "off" and b.js("sessionStorage.getItem('pc:on')") is None, "a fried computer stays off, and the session does not say it is on")
+    check(not visible(b, SCREEN) and not visible(b, KEYBOARD), "and its screen and keyboard are not there to press")
+    b.js("localStorage.removeItem('pc:fried')")
 
     # ---- reduced motion: the page just opens, with no keys
     load(b, base, "&pc=1", reduced=True)
