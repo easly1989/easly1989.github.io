@@ -61,6 +61,56 @@ export function broken({ objects, pc, invalidate, wake, reduced, scene }) {
   scorch.position.set(-15, 0, H + 0.2);
   scorch.userData.noAO = true;
   body.add(scorch);
+  // ---- the note, scorched along the edge by the vents: its picture drawn again with a charred, ragged edge and a brown halo inside it (the sheet itself stays whole); the original comes back when it is not broken
+  const noteMesh = objects.pc.getObjectByName("note"),
+    noteMat = noteMesh.material,
+    noteOrig = noteMat.map;
+  let noteBurned = null;
+  function burnedNote() {
+    if (noteBurned) return noteBurned;
+    const src = noteOrig.image,
+      w = src.width,
+      h = src.height,
+      c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const x = c.getContext("2d");
+    x.drawImage(src, 0, 0);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    // (the burn spreads in from the edge by the vents, the one towards the back, and the foot, where the note curls: a brown halo, then char, in blotches along a ragged line)
+    const burn = (reach, col, a) => {
+      for (let i = 0; i < 90; i++) {
+        const along = rnd() * h,
+          depth = reach * (0.5 + rnd() * 0.7) * (0.5 + 0.9 * Math.pow(along / h, 1.2)),
+          r = 6 + rnd() * 14,
+          px = depth * 0.55 - rnd() * 6,
+          g2 = x.createRadialGradient(px, along, 0, px, along, r);
+        g2.addColorStop(0, col.replace("A", a));
+        g2.addColorStop(1, col.replace("A", "0"));
+        x.fillStyle = g2;
+        x.fillRect(px - r, along - r, r * 2, r * 2);
+      }
+    };
+    burn(95, "rgba(120,70,20,A)", "0.6"); // (scorched brown)
+    burn(62, "rgba(60,32,12,A)", "0.85");
+    burn(36, "rgba(22,14,8,A)", "1"); // (char)
+    // (and the foot, which curls off the case: charred too)
+    for (let i = 0; i < 60; i++) {
+      const px = rnd() * w,
+        py = h - rnd() * 26 * (0.4 + px / w),
+        r = 5 + rnd() * 11,
+        g2 = x.createRadialGradient(px, py, 0, px, py, r);
+      g2.addColorStop(0, "rgba(30,20,10,0.9)");
+      g2.addColorStop(1, "rgba(30,20,10,0)");
+      x.fillStyle = g2;
+      x.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    noteBurned = new THREE.CanvasTexture(c);
+    noteBurned.colorSpace = noteOrig.colorSpace;
+    noteBurned.anisotropy = noteOrig.anisotropy;
+    return noteBurned;
+  }
   // ---- the smoke: three puffs of grey that grow as they rise out of the vents on the case's west side (eight slots along it, 96 up, round the middle of the side) and thin out
   const pc2 = document.createElement("canvas");
   pc2.width = pc2.height = 64;
@@ -75,14 +125,14 @@ export function broken({ objects, pc, invalidate, wake, reduced, scene }) {
   puffTex.colorSpace = THREE.SRGBColorSpace;
   const puffs = DELAYS.map((delay, i) => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0 }));
-    s.userData = { delay, y: (i - 1) * 56 };
+    s.userData = { delay, y: [52, 72, 90][i] }; // (the slots beside the note, towards the back: the note covers the rest)
     s.visible = false;
     s.userData.noAO = true;
     scene.add(s); // (in the scene, not in the case: what measures the case, Willy's top and the solids, would take them in)
     return s;
   });
   const west = glass.parent.userData.west ?? -184,
-    vents = { x: west - 18, z: 240 }; // (the upper end of the slots)
+    vents = { x: west - 10, z: 236 }; // (the upper end of the slots)
   let until = 0,
     raf = 0,
     t0 = 0;
@@ -102,7 +152,7 @@ export function broken({ objects, pc, invalidate, wake, reduced, scene }) {
       s.material.opacity = k < 0.2 ? (0.95 * k) / 0.2 : 0.95 * (1 - (k - 0.2) / 0.8);
       const size = 34 + 100 * k; // (grows from 0.4 to 2.4 of its size)
       s.scale.set(size, size, 1);
-      s.position.copy(body.localToWorld(new THREE.Vector3(vents.x - 90 * k, s.userData.y + 16 * k, vents.z + 150 * k)));
+      s.position.copy(body.localToWorld(new THREE.Vector3(vents.x - 60 * k, s.userData.y + 40 * k, vents.z + 140 * k)));
     }
     wake(); // (a frame of the smoke: no shadow moves)
     if (live || t < DELAYS[DELAYS.length - 1] + 0.01) raf = requestAnimationFrame(frame);
@@ -113,6 +163,8 @@ export function broken({ objects, pc, invalidate, wake, reduced, scene }) {
     refresh() {
       const on = pc.fried();
       cracks.visible = scorch.visible = on;
+      noteMat.map = on ? burnedNote() : noteOrig;
+      noteMat.needsUpdate = true;
       if (!on) api.stop();
       invalidate();
     },
@@ -134,6 +186,7 @@ export function broken({ objects, pc, invalidate, wake, reduced, scene }) {
       }
       until = 0;
     },
+    noteOriginal: noteOrig.image, // (for checks)
     // for checks: whether the glass is cracked, and how many puffs are showing
     state: () => ({ cracked: cracks.visible, scorched: scorch.visible, puffs: puffs.filter((s) => s.visible && s.material.opacity > 0.01).length, smoking: performance.now() < until }),
   };

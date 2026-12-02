@@ -118,7 +118,7 @@ yet in the scene: the toys, the computer's controls, the contact sheet, the weat
 boxes; it goes with the other panels at #175.
 
 The broken machine (ticket 14, second part, `gl/broken.js`, `gl/crack.js`): a computer that was fried (the console sets `pc:fried`; terminal.html shows its red FATAL screen) has its glass cracked (the CSS room's own cracks,
-`.pc .crack`, drawn on a canvas laid over the glass), its top scorched (a dark smudge), and smokes from its vents (three grey puffs, three times, each 0.7 s after the one before, growing as they rise and drift) when the room
+`.pc .crack`, drawn on a canvas laid over the glass), its top scorched (a dark smudge), its yellow note charred along the edge by the vents and at its foot (the note's picture drawn again, the original back when it is not broken), and smokes from the slots beside the note (three grey puffs, three times, each 0.7 s after the one before, growing as they rise and drift) when the room
 comes up and each time its switch is pressed or the room comes back from the console. It does not start: switched on, `pc.halt()` lights the tube red for 2.4 s with the console's FATAL ERROR 0x0000DEAD / SYSTEM HALTED. (five
 flickers, then steady), the light blinks red, the crackle plays (`CRT.fizz`) and it smokes; then it is dead again, the tube dark. Off, the cracked glass is dark and gives no light. The keyboard is not there to use. Under reduced
 motion there is no flicker and no smoke. The debug panel's "Old computer" section has "Fried".

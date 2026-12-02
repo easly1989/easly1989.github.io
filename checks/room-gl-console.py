@@ -114,6 +114,7 @@ try:
     st = b.js("ROOMGL.broken.state()")
     check(st["cracked"] and st["scorched"], f"a fried computer has its glass cracked and its top scorched ({st})")
     check(bool(until(b, "ROOMGL.broken.state().puffs > 0", 4)), "and it smokes from its vents as the room comes up")
+    check(b.js("(() => { const m = ROOMGL.objects.pc.getObjectByName('note').material; return !!m.map && m.map.image !== ROOMGL.broken.noteOriginal; })()"), "and its note is scorched (another picture on it)")
     check(b.js("ROOMGL.pc.state") == "off" and b.js("sessionStorage.getItem('pc:on')") is None, "it is off, and the session does not say it is on")
     check(not visible(b, KEYBOARD), "and its keyboard is not there to press")
     time.sleep(7)
@@ -130,6 +131,7 @@ try:
     load(b, base, "&pc=0", keys=False)
     st = b.js("ROOMGL.broken.state()")
     check(not st["cracked"] and not st["scorched"], "a computer that is not fried has its glass whole")
+    check(b.js("ROOMGL.objects.pc.getObjectByName('note').material.map.image === ROOMGL.broken.noteOriginal"), "and its note whole")
 
     # ---- a fried computer under reduced motion: it burns a moment too, and is dead again (no motion, no smoke)
     b.js("localStorage.setItem('pc:fried', '1')")
