@@ -1,7 +1,7 @@
 """The old computer's console in the scene (#160, ticket 14, the way in: gl/pc.js, gl/links.js, gl/moves.js `enterConsole`): the keyboard is a button, and the screen is not, only once the computer waits at its prompt (on, not broken, not in error);
 pressed, a few keys go down at the prompt ("tty": each shows after it) and the page of the console, terminal.html, opens with a picture of the glass named `crt` laid over the room for its screen to morph
 from; the console finds the computer on (the session's `pc:on`), not its red FATAL screen; coming back, the room is as it was, nothing typed and nothing inert; a visit that left the computer on finds it
-on. Under reduced motion the page just opens, with no keys. Needs a real GPU and a window that paints, a few minutes (checks/README.md)."""
+on; a fried one is cracked, scorched and smoking, will not start, and burns red a moment when its switch is pressed. Under reduced motion the page just opens, with no keys. Needs a real GPU and a window that paints, a few minutes (checks/README.md)."""
 import sys
 import time
 
@@ -108,13 +108,39 @@ try:
     load(b, base, "&pc=0", keys=False)
     check(b.js("ROOMGL.pc.state") == "off", "?pc=0 is off, whatever the session says")
 
-    # ---- a fried computer does not start again, and is not there to use
+    # ---- a fried computer: the glass cracked, the top scorched, smoke when it comes up; it does not start: pressed, its screen burns red a moment and dies; no keyboard button
     b.js("localStorage.setItem('pc:fried', '1')")
     load(b, base, "&pc=1", keys=False)
+    st = b.js("ROOMGL.broken.state()")
+    check(st["cracked"] and st["scorched"], f"a fried computer has its glass cracked and its top scorched ({st})")
+    check(bool(until(b, "ROOMGL.broken.state().puffs > 0", 4)), "and it smokes from its vents as the room comes up")
+    check(b.js("(() => { const m = ROOMGL.objects.pc.getObjectByName('note').material; return !!m.map && m.map.image !== ROOMGL.broken.noteOriginal; })()"), "and its note is scorched (another picture on it)")
+    check(b.js("ROOMGL.pc.state") == "off" and b.js("sessionStorage.getItem('pc:on')") is None, "it is off, and the session does not say it is on")
+    check(not visible(b, KEYBOARD), "and its keyboard is not there to press")
+    time.sleep(7)
     b.js("ROOMGL.pc.power(true)")
-    time.sleep(0.8)
-    check(b.js("ROOMGL.pc.state") == "off" and b.js("sessionStorage.getItem('pc:on')") is None, "a fried computer stays off, and the session does not say it is on")
-    check(not visible(b, SCREEN) and not visible(b, KEYBOARD), "and its screen and keyboard are not there to press")
+    time.sleep(0.4)
+    check(b.js("ROOMGL.pc.halted") and b.js("ROOMGL.light.sources.screen") is True, "switched on, its screen burns (the tube is lit, red)")
+    check(bool(until(b, "ROOMGL.broken.state().puffs > 0", 3)), "and it smokes")
+    check(b.js("ROOMGL.pc.state") == "off" and b.js("sessionStorage.getItem('pc:on')") is None, "it does not start: not on, and the session does not say so")
+    check(bool(until(b, "!ROOMGL.pc.halted && ROOMGL.light.sources.screen === false", 5)), "after a moment it is dead again, the tube dark")
+    check(not visible(b, KEYBOARD), "and still no keyboard button")
+    # (the glass dark and not lit when it is off: the tube's light is out)
+    check(b.js("ROOMGL.light.sources.screen") is False, "off, the cracked glass gives no light")
+    b.js("localStorage.removeItem('pc:fried')")
+    load(b, base, "&pc=0", keys=False)
+    st = b.js("ROOMGL.broken.state()")
+    check(not st["cracked"] and not st["scorched"], "a computer that is not fried has its glass whole")
+    check(b.js("ROOMGL.objects.pc.getObjectByName('note').material.map.image === ROOMGL.broken.noteOriginal"), "and its note whole")
+
+    # ---- a fried computer under reduced motion: it burns a moment too, and is dead again (no motion, no smoke)
+    b.js("localStorage.setItem('pc:fried', '1')")
+    load(b, base, "&pc=0", reduced=True, keys=False)
+    b.js("ROOMGL.pc.power(true)")
+    time.sleep(0.4)
+    check(b.js("ROOMGL.pc.halted"), "under reduced motion a fried computer burns when switched on")
+    check(bool(until(b, "!ROOMGL.pc.halted && ROOMGL.light.sources.screen === false", 5)), "and is dead again after a moment, though nothing ticks the screen")
+    check(b.js("ROOMGL.broken.state().puffs") == 0, "with no smoke")
     b.js("localStorage.removeItem('pc:fried')")
 
     # ---- reduced motion: the page just opens, with no keys

@@ -100,7 +100,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
 - `room-gl-console.py` — the old computer's console in the scene (#160, ticket 14, the way in): its keyboard (not its screen) is a button only once it waits at its prompt, on, not broken and not in error; pressed,
   "tty" goes down at the prompt a key at a time, a picture of the glass named `crt` is laid over the room, and terminal.html opens and finds the computer on (not its red FATAL
   screen); coming back, nothing is typed, nothing inert and no picture; in error it is not there; a new visit of the session finds the computer on; under reduced motion the page just
-  opens, with no keys. A few minutes, on a real GPU.
+  opens, with no keys; a fried computer is cracked, scorched and smoking, will not start, burns red a moment when its switch is pressed and has no keyboard button. A few minutes, on a real GPU.
 - `willy-gl-fly.py` — the fly in the scene (#160, ticket 13, the fly): by day, asked for, a fly comes in at the window and flies about the room, drawn all
   the while, on the screen and moving, with its two wings, while he follows it and swats at it and misses, said on the live line; it goes out and none is
   left in the scene; a new visit has none; none by night; under reduced motion nothing of it happens. A few minutes, on a real GPU.

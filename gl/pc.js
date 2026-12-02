@@ -2,12 +2,12 @@
 // at the start the power-on self test of an old DOS or early Unix machine, memory counting up, the floppy read, the system's name, then the prompt, as the CSS room's boot
 // has it, room.js); its power light (green, flickering while it starts, yellow while the disk is read, at random now and then when it is ready, red for an error, out when it
 // is off); and its speaker, which silences every sound of the site, the room's (crt.js) and the radio's. gl/lighting.js draws what it says; what it
-// types at its prompt on the way into the console (`type`, gl/moves.js `enterConsole`, ticket 14), and the session's `pc:on`, which the console asks for. The machine that breaks (a broken screen, an error's
-// text) is ticket 14's second part: `error` is there for it.
+// types at its prompt on the way into the console (`type`, gl/moves.js `enterConsole`, ticket 14), and the session's `pc:on`, which the console asks for. The machine that breaks is gl/broken.js's: `halt` is what its switch does when it is fried, and `error` is the light's red.
 
 import { THREE } from "./kit.js";
 
 const READY = 3300; // ms from the switch to the prompt
+const HALT = 2400; // ms a fried machine burns red
 // what the console shows, at its foot, when it opens (terminal.html): the end of its list of commands, the way to complete a word, the uptime
 const CONSOLE = ["sound [on|off]     the computer's noises", "clear              wipe the screen", "exit               back to the bench", "Tab completes a word; Tab again", "offers the next; Enter takes it.", "", "Uptime: 37 days. The cat's: 41."];
 const HEX = ["7C00 EA 05 7C 00 00", "7C05 31 C0 8E D8 8E", "7C0A D0 BC 00 7C FB"];
@@ -63,6 +63,41 @@ export function createPc(light) {
       return false;
     }
   };
+  // the console's red FATAL screen (terminal.html), on the same tube: five flickers, then steady
+  function paintFatal(now) {
+    const t = now - pc.haltAt,
+      dim = !reduced() && t < 600 && Math.floor(t / 60) % 2 === 1,
+      key = "fatal" + dim;
+    if (key === pc.key) return false;
+    pc.key = key;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const bg = g.createRadialGradient(W / 2, H * 0.48, 0, W / 2, H * 0.48, W * 0.7);
+    bg.addColorStop(0, "#2a0604");
+    bg.addColorStop(0.62, "#100201");
+    bg.addColorStop(1, "#000");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    g.globalAlpha = dim ? 0.35 : 1;
+    g.font = '26px "VT323", monospace';
+    g.fillStyle = "#ff5a4e";
+    g.shadowColor = "rgba(255,90,78,0.8)";
+    g.shadowBlur = 8;
+    g.fillText("FATAL ERROR 0x0000DEAD", 22, 70);
+    g.fillText("SYSTEM HALTED.", 22, 99);
+    g.shadowBlur = 0;
+    g.globalAlpha = 1;
+    g.fillStyle = "rgba(0,0,0,0.32)";
+    for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+    g.fillStyle = "rgba(0,0,0,0.18)";
+    for (let x = 0; x < W; x += 3) g.fillRect(x, 0, 1, H);
+    const vig = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.62);
+    vig.addColorStop(0.58, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(0,0,0,0.55)");
+    g.fillStyle = vig;
+    g.fillRect(0, 0, W, H);
+    texture.needsUpdate = true;
+    return true;
+  }
   const pc = {
     canvas: cv, // (what is on the screen: the console's picture is taken of it)
     typed: "", // (what has been typed at the prompt: the keys that go down before the console opens)
@@ -74,11 +109,13 @@ export function createPc(light) {
     diskUntil: 0,
     key: "",
     flick: { at: 0, v: 1 },
+    halted: false, // (the fried machine, switched on: its screen burns red a moment and dies)
     get on() {
-      return pc.state !== "off";
+      return pc.state !== "off" || pc.halted;
     },
     power(on) {
-      if (on === pc.on || (on && fried())) return;
+      if (on && fried()) return pc.halt(); // (each press starts it again, as the CSS room's does)
+      if (on === pc.on || pc.halted) return;
       const now = performance.now();
       crt()?.clack?.();
       pc.state = on ? (reduced() ? "ready" : "booting") : "off";
@@ -90,8 +127,28 @@ export function createPc(light) {
       if (on && !reduced()) setTimeout(() => pc.state === "booting" && now === pc.at && crt()?.floppy?.(1.1), 1750); // (it boots from drive A:)
       light.source("screen", on);
     },
+    // a fried machine, switched on: the glass is dark, the tube burns red behind the cracks with the console's FATAL, five flickers and then steady, the light blinks red, a crackle, a few puffs of smoke; after
+    // 2.4 s it is dead again. Under reduced motion it is the same, with no flicker, no crackle of motion and no smoke.
+    halt() {
+      const now = performance.now();
+      pc.halted = true;
+      pc.haltAt = now;
+      clearTimeout(pc.haltTimer);
+      pc.haltTimer = setTimeout(() => pc.step(performance.now() + 1), HALT + 20); // (its own clock: under reduced motion the screen is not ticked)
+      pc.key = "";
+      light.source("screen", true);
+      crt()?.fizz?.();
+      window.ROOMGL?.broken?.puff?.();
+      window.dispatchEvent(new Event("gl-redraw"));
+    },
     // the state's own changes, at `now`
     step(now) {
+      if (pc.halted && now - pc.haltAt >= HALT) {
+        pc.halted = false;
+        pc.key = "";
+        light.source("screen", false);
+        window.dispatchEvent(new Event("gl-redraw"));
+      }
       if (pc.state === "booting" && now - pc.at >= READY) (pc.state = "ready"), flag(true);
       if (pc.state === "ready" && now >= pc.nextDisk) {
         pc.diskUntil = now + 60 + Math.random() * 240; // (the disk is read, now and then)
@@ -101,6 +158,7 @@ export function createPc(light) {
     // the power light now: its colour and how lit it is, 0 to 1
     led(now) {
       if (!pc.on) return { color: "#3dff6a", k: 0 };
+      if (pc.halted) return now - pc.haltAt < 1000 || reduced() ? { color: "#ff3b2a", k: 1 } : { color: "#3dff6a", k: 0.15 }; // (red for a second: the CSS room's two blinks)
       if (pc.error) return { color: "#ff3b2a", k: 1 };
       const t = now - pc.at;
       if (pc.state === "booting" && !reduced()) {
@@ -112,6 +170,7 @@ export function createPc(light) {
     },
     // the picture, drawn again when it has changed: the lines so far, the cursor blinking at the prompt
     paint(now) {
+      if (pc.halted) return paintFatal(now);
       const t = pc.state === "ready" ? READY + 1 : now - pc.at,
         lines = bootLines(t);
       const ready = t >= READY,
@@ -157,9 +216,13 @@ export function createPc(light) {
     resync() {
       pc.typed = "";
       pc.key = "";
-      if (fried() && pc.on) {
+      if (fried() && pc.on && !pc.halted) {
         pc.state = "off";
         light.source("screen", false);
+      }
+      if (fried()) {
+        window.ROOMGL?.broken?.refresh?.();
+        window.ROOMGL?.broken?.puff?.(); // (it smokes, coming back from the console where it was fried)
       }
       flag(pc.state === "ready");
       try {
