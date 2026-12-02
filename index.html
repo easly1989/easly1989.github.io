@@ -1794,16 +1794,19 @@
           <a class="peek" href="?room">
             <svg viewBox="0 0 96 58" aria-hidden="true">
               <defs>
+                <clipPath id="peek-head">
+                  <path d="M14 58 C14 30 30 18 48 18 C66 18 82 30 82 58 Z" />
+                </clipPath>
                 <clipPath id="peek-eyes">
                   <path d="M33 39 q5 -5 10 0 q-5 4 -10 0 Z M53 39 q5 -5 10 0 q-5 4 -10 0 Z" />
                 </clipPath>
               </defs>
               <g class="w-head">
-                <path d="M18 40 L22 8 L36 22 Z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5" stroke-linejoin="round" />
-                <path d="M78 40 L74 8 L60 22 Z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5" stroke-linejoin="round" />
+                <path class="w-edge" d="M18 40 L22 8 L36 22 Z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5" stroke-linejoin="round" />
+                <path class="w-edge" d="M78 40 L74 8 L60 22 Z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5" stroke-linejoin="round" />
                 <path d="M74 33 L73 15 L65 23 Z" fill="#e9b8c0" />
-                <path d="M14 58 C14 30 30 18 48 18 C66 18 82 30 82 58 Z" fill="#f4f4f2" stroke="#1b1b1b" stroke-width="1.5" />
-                <path d="M15.6 43 C14.8 30 30 18 48 18 C60 18 70 22 76 29 C80 34 82 40 82 45 C78 46 74 45 70 42 C67 38.5 63 35.2 58 34.6 C54 34.8 52.5 36 51.5 36 C50 33 49.5 29 47 25 C46 29 44 31.5 41 32 C34 31 24 33 15.6 39.5 Z" fill="#1b1b1b" />
+                <path class="w-edge" d="M14 58 C14 30 30 18 48 18 C66 18 82 30 82 58 Z" fill="#f4f4f2" stroke="#1b1b1b" stroke-width="1.5" />
+                <path clip-path="url(#peek-head)" d="M15.6 43 C15.6 30 30 18 48 18 C60 18 70 22 76 29 C80 34 82 40 82 45 C78 46 74 45 70 42 C67 38.5 63 35.2 58 34.6 C54 34.8 52.5 36 51.5 36 C50 33 49.5 29 47 25 C46 29 44 31.5 41 32 C34 31 24 33 15.6 39.5 Z" fill="#1b1b1b" />
                 <path d="M33 39 q5 -5 10 0 q-5 4 -10 0 Z" fill="#7cbf4a" stroke="#1b1b1b" stroke-width="1" />
                 <path d="M53 39 q5 -5 10 0 q-5 4 -10 0 Z" fill="#7cbf4a" stroke="#1b1b1b" stroke-width="1" />
                 <g clip-path="url(#peek-eyes)">

@@ -3,6 +3,7 @@
 The glb keeps everything else as it is, the packed meshes and the clips: only the bytes of the texture's buffer view change, and what comes after it in the file's buffer moves. The texture has to
 be the size it was (the model's UVs are for it). See `retouch-coat.py`, which makes it."""
 import json
+import os
 import struct
 import sys
 
@@ -22,6 +23,21 @@ assert new[:2] == b"\xff\xd8", "not a JPEG"
 img = next(i for i in meta["images"] if i["name"] == "coat")
 views = meta["bufferViews"]
 target = img["bufferView"]
+
+
+def size(jpeg):
+    """The width and height of a JPEG, from its frame header."""
+    i = 2
+    while i < len(jpeg):
+        marker, n = jpeg[i + 1], struct.unpack(">H", jpeg[i + 2 : i + 4])[0]
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            return struct.unpack(">HH", jpeg[i + 5 : i + 9])[::-1]
+        i += 2 + n
+    raise ValueError("no frame header in the JPEG")
+
+
+old = blob[views[target].get("byteOffset", 0) : views[target].get("byteOffset", 0) + views[target]["byteLength"]]
+assert size(new) == size(old), f"the coat is {size(old)} and the new one {size(new)}: the model's UVs are for the first"
 # Every piece of the file's buffer is cut out, the texture's replaced, and all laid down again one after another, each on a 4-byte boundary. A piece is a buffer view, or what a view of the
 # packed meshes says of its compressed data in the same buffer (`EXT_meshopt_compression`: the view itself is then the uncompressed fallback, in another buffer that has no data in the file).
 pieces = []
@@ -45,5 +61,6 @@ js = json.dumps(meta, separators=(",", ":")).encode()
 js += b" " * (-len(js) % 4)
 chunks[0][1], chunks[1][1] = js, bytes(out)
 body = b"".join(struct.pack("<II", len(c), t) + c for t, c in chunks)
-open(path, "wb").write(struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body)
+open(path + ".tmp", "wb").write(struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body)
+os.replace(path + ".tmp", path)  # (whole or not at all)
 print("swapped:", path, len(data), "->", 12 + len(body), "bytes; the coat is", len(new), "bytes")

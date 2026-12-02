@@ -165,6 +165,12 @@ code {
 .peek .w-paw {
   pointer-events: none;
 }
+/* his ears are as black as the dark page: a light edge to his head and ears there */
+@media (prefers-color-scheme: dark) {
+  .peek .w-edge {
+    stroke: #8d9c95;
+  }
+}
 
 h2.sec {
   margin: 1.2rem 0 0.4rem;

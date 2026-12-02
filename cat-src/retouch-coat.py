@@ -91,11 +91,18 @@ for tol in (-0.02, -0.45):  # (the second time reaching a little past each trian
         tex[to_white] = (WHITE + grain * 2)[to_white]
         changed[y0 : y1 + 1, x0 : x1 + 1] |= to_black | to_white
 
+assert changed.any() and (changed.sum() < 20000), "the retouch changed too much or nothing"
 img.pixels = px.ravel().tolist()
 img.update()
 scene = bpy.context.scene
 scene.render.image_settings.file_format = "JPEG"
 scene.render.image_settings.color_mode = "RGB"
 scene.render.image_settings.quality = 92
+# (as it is, with no view transform on it: the factory settings' AgX would darken the whole texture)
+scene.view_settings.view_transform = "Standard"
+scene.view_settings.look = "None"
+scene.view_settings.exposure = 0.0
+scene.view_settings.gamma = 1.0
+scene.display_settings.display_device = "sRGB"
 img.save_render(out, scene=scene)
 print("RETOUCHED", int(changed.sum()), "texels, written to", out)
