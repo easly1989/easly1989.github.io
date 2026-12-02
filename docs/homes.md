@@ -125,8 +125,9 @@ a visit of the same session that left the computer on finds it on. Coming back (
 or without cross-document view transitions, the page just opens, with no keys. The debug panel's "Old computer" section has "Use it". The keyboard's keys that go down, the mouse and the broken machine are the next part.
 
 The old computer (`gl/pc.js`) is off, starting up or ready: its power switch (the rocker at the foot of the case) starts it; the
-screen is a CRT's, green letters under scan lines, and at the start shows the self test of an old DOS or early Unix machine
-(the BIOS line, the memory counting up, the floppy read, the system's name) and then the prompt, with its cursor blinking; the
+screen is the console's own tube (terminal.html): one green phosphor on black in its pixel font, VT323, under scan lines and the grille of the phosphor, the picture curving away at its edges. At the start it shows the self test of an
+old DOS or early Unix machine (the BIOS line, the memory counting up, the floppy read, the system's name), and waiting it shows the end of what the console shows when it opens (the last of its commands, the uptime) and the
+prompt, with its cursor blinking, so that going into the console is the same screen going on; the
 screen and the light it throws flicker as a CRT's does (a slow curve, a quick unsteadiness, a dip now and then), and the
 projector's lamp more softly. Its power light is green, flickers as it starts, turns yellow for the disk (while it boots, and
 at random when it is ready), red for an error (`pc.error`: the broken machine is #174's second part), and is out when it is off. Its speaker

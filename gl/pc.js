@@ -8,6 +8,8 @@
 import { THREE } from "./kit.js";
 
 const READY = 3300; // ms from the switch to the prompt
+// what the console shows, at its foot, when it opens (terminal.html): the end of its list of commands, the way to complete a word, the uptime
+const CONSOLE = ["sound [on|off]     the computer's noises", "clear              wipe the screen", "exit               back to the bench", "Tab completes a word; Tab again", "offers the next; Enter takes it.", "", "Uptime: 37 days. The cat's: 41."];
 const HEX = ["7C00 EA 05 7C 00 00", "7C05 31 C0 8E D8 8E", "7C0A D0 BC 00 7C FB"];
 const PROMPT = "carlo@bench:~$ ";
 const ON = "pc:on"; // sessionStorage: the computer is on and waits at its prompt (the console, terminal.html, shows its red FATAL screen without it)
@@ -118,31 +120,34 @@ export function createPc(light) {
       if (key === pc.key) return false;
       pc.key = key;
       g.setTransform(1, 0, 0, 1, 0, 0);
-      const tube = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, W * 0.62);
-      tube.addColorStop(0, "#18401f");
-      tube.addColorStop(0.7, "#0c2a14");
-      tube.addColorStop(1, "#071a0c");
-      g.fillStyle = tube;
+      // the console's own tube (terminal.html): one green phosphor on black, in its pixel font, under scan lines and the grille of the phosphor, the picture curving away at its edges
+      const bg = g.createRadialGradient(W / 2, H * 0.48, 0, W / 2, H * 0.48, W * 0.7);
+      bg.addColorStop(0, "#062a12");
+      bg.addColorStop(0.62, "#021007");
+      bg.addColorStop(1, "#000");
+      g.fillStyle = bg;
       g.fillRect(0, 0, W, H);
-      g.font = '500 ' + 11 * K + 'px "IBM Plex Mono", monospace';
-      g.fillStyle = "#9dffb0";
-      g.shadowColor = "rgba(120,255,150,0.7)";
-      g.shadowBlur = 5;
-      const shown = ready ? [...lines, PROMPT + pc.typed] : lines;
-      shown.forEach((l, i) => g.fillText(l, 12 * K, (13 + i * 14) * K));
+      g.font = '26px "VT323", monospace';
+      g.fillStyle = "#52ff7d";
+      g.shadowColor = "rgba(82,255,125,0.5)";
+      g.shadowBlur = 8;
+      // (starting up, the self test; waiting, the end of what the console shows when it opens, so that the screen goes on into it: the last of its commands, the uptime, the prompt)
+      const shown = ready ? [...CONSOLE, PROMPT + pc.typed] : lines;
+      shown.slice(-12).forEach((l, i) => g.fillText(l, 22, 40 + i * 29));
       if (cursor) {
-        const x = 12 * K + g.measureText(shown[shown.length - 1] || "").width,
-          y = (13 + (shown.length - 1) * 14) * K;
-        g.fillRect(x + 2, y - 10 * K, 6 * K, 11 * K);
+        const n = Math.min(12, shown.length),
+          x = 22 + g.measureText(shown[shown.length - 1] || "").width;
+        g.fillRect(x + 2, 40 + (n - 1) * 29 - 20, 12, 22);
       }
       g.shadowBlur = 0;
-      // the scan lines, and the glare on the glass
-      g.fillStyle = "rgba(0,0,0,0.4)";
-      for (let y = 0; y < H; y += 3 * K) g.fillRect(0, y + 1.5 * K, W, 1.5 * K);
-      const glare = g.createRadialGradient(70 * K, 33 * K, 0, 70 * K, 33 * K, 90 * K);
-      glare.addColorStop(0, "rgba(255,255,255,0.1)");
-      glare.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = glare;
+      g.fillStyle = "rgba(0,0,0,0.32)";
+      for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+      g.fillStyle = "rgba(0,0,0,0.18)";
+      for (let x = 0; x < W; x += 3) g.fillRect(x, 0, 1, H);
+      const vig = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.62);
+      vig.addColorStop(0.58, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(0,0,0,0.55)");
+      g.fillStyle = vig;
       g.fillRect(0, 0, W, H);
       texture.needsUpdate = true;
       return true;
@@ -220,6 +225,14 @@ export function createPc(light) {
   if (fried() && light.sources.screen) light.source("screen", false);
   if (pc.state === "ready" && !light.sources.screen) light.source("screen", true); // (left on by the visit: its light is on too)
   flag(pc.state === "ready");
-  document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's mono once it is there)
+  // the console's pixel font, the same one it takes (terminal.html), asked for and the screen drawn again once it is there
+  if (!document.querySelector('link[href*="VT323"]')) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=VT323&display=swap";
+    document.head.append(l);
+  }
+  document.fonts.load('26px "VT323"').then(() => (pc.key = ""), () => {});
+  document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's fonts once they are there)
   return pc;
 }
