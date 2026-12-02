@@ -490,7 +490,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     return cv;
   }
   async function enterConsole() {
-    if (busy || entering || pc.state !== "ready") return;
+    if (busy || entering || pc.state !== "ready" || pc.error || pc.fried()) return;
     if (reduced() || !("onpagereveal" in window)) {
       location.href = "terminal.html";
       return;

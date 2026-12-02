@@ -147,6 +147,7 @@ export function createPc(light) {
       texture.needsUpdate = true;
       return true;
     },
+    fried, // (whether the console was reached without the computer on: it is broken, and does not start)
     // the room back from the console (the back/forward cache): what the console did is what the room is: a fried machine is off, the flag is as the state is, and the sound is as the console left it
     resync() {
       pc.typed = "";

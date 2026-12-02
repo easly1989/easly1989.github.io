@@ -117,8 +117,8 @@ yet in the scene: the toys, the computer's controls, the contact sheet, the weat
 (their tickets). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
 boxes; it goes with the other panels at #175.
 
-The old computer's console (ticket 14, the way in): once the computer waits at its prompt, its screen and its keyboard are buttons (`pc-screen`, `pc-keyboard`: "Use the old computer", with a tag; none while it is
-off or starting, the link layer asks again when its state changes). Pressed, `moves.enterConsole()` types "tty" at the prompt, a key every 60 ms with its click (`pc.type`, `CRT.key`), and after 300 ms lays over
+The old computer's console (ticket 14, the way in): once the computer waits at its prompt (on, not broken, not in error), its keyboard is a button (`pc-keyboard`: "Use the old computer", with a tag; not there while it is
+off or starting, or fried, or in error; the link layer asks again when its state changes). The screen is not a button. Pressed, `moves.enterConsole()` types "tty" at the prompt, a key every 60 ms with its click (`pc.type`, `CRT.key`), and after 300 ms lays over
 the room a picture of the screen, as it is (the canvas of `pc`, at the glass's rectangle on the window), carrying the view-transition name `crt`; the page, terminal.html, opens, and its screen morphs from it
 as it does from the CSS room's glass (morph.js `PAIRS`). The page asks for the session's `pc:on`, which `gl/pc.js` keeps (set when it is ready, taken away when it is off), and shows its red FATAL screen without it;
 a visit of the same session that left the computer on finds it on. Coming back (the back/forward cache), nothing is typed, nothing inert and no picture over the room (`moves.restore()`). Under reduced motion,

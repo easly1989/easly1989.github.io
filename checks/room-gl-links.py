@@ -141,21 +141,10 @@ try:
     check(b.js("ROOMGL.light.sources.screen") is True and b.js(power_label) == "true", "a click on the old computer's power switch turns it on, and it says so")
     # the computer's screen and the speaker are not the switch: a click on the glass leaves it on, and the speaker has a target of its own
     sx, sy = b.js("(() => { const T = ROOMGL.THREE, pc = ROOMGL.objects.pc, q = pc.localToWorld(pc.userData.glass.clone()), p = ROOMGL.project(q.x + 640, 440 - q.y, q.z); return p; })()")
-    click(b, sx, sy)
-    time.sleep(1.2)
-    # (it waits at its prompt: the screen takes you into the console, and does not work the switch; coming back, the computer is still on: room-gl-console.py checks the rest)
-    check(b.js("location.pathname.endsWith('terminal.html')"), "a click on the computer's screen, once it waits at its prompt, takes you into its console")
-    b.js("history.back()")
-    for _ in range(40):
-        time.sleep(0.5)
-        try:
-            if b.js("!!(window.ROOMGL && ROOMGL.ready && !location.pathname.endsWith('terminal.html'))"):
-                break
-        except RuntimeError:
-            pass
-    time.sleep(1.0)
-    check(b.js("ROOMGL.light.sources.screen") is True, "and it is on still when you are back: the screen did not work its power switch")
     was = b.js("ROOMGL.light.sources.screen")
+    click(b, sx, sy)
+    time.sleep(0.8)
+    check(b.js("ROOMGL.light.sources.screen") == was and not b.js("location.pathname.endsWith('terminal.html')"), "a click on the computer's screen does not work its power switch, nor open the console (only its keyboard does)")
     # (the speaker hangs high in the corner and its cable runs down from it: its element is tall, so the point to click is the middle of the speaker itself)
     x, y = b.js("(() => { const T = ROOMGL.THREE, c = new T.Box3().setFromObject(ROOMGL.objects.hifi.userData.box).getCenter(new T.Vector3()); return ROOMGL.links.project(c); })()")
     sound = b.js("document.querySelector('.room-link[aria-label=\"Sound effects\"]').getAttribute('aria-pressed')")

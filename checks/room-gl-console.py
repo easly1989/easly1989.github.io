@@ -1,4 +1,4 @@
-"""The old computer's console in the scene (#160, ticket 14, the way in: gl/pc.js, gl/links.js, gl/moves.js `enterConsole`): the screen and the keyboard are buttons only once the computer waits at its prompt;
+"""The old computer's console in the scene (#160, ticket 14, the way in: gl/pc.js, gl/links.js, gl/moves.js `enterConsole`): the keyboard is a button, and the screen is not, only once the computer waits at its prompt (on, not broken, not in error);
 pressed, a few keys go down at the prompt ("tty": each shows after it) and the page of the console, terminal.html, opens with a picture of the glass named `crt` laid over the room for its screen to morph
 from; the console finds the computer on (the session's `pc:on`), not its red FATAL screen; coming back, the room is as it was, nothing typed and nothing inert; a visit that left the computer on finds it
 on. Under reduced motion the page just opens, with no keys. Needs a real GPU and a window that paints, a few minutes (checks/README.md)."""
@@ -19,7 +19,7 @@ def check(ok, what):
 
 KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');localStorage.setItem('room-dev','1');sessionStorage.setItem('room-light','on')"
 READY = "!!(window.ROOMGL && ROOMGL.ready && ROOMGL.pc && ROOMGL.moves && ROOMGL.links)"
-SCREEN = "document.querySelector('.room-link[aria-label=\"Use the old computer, at its screen\"]')"
+SCREEN = "document.querySelector('.room-link[aria-label=\"Use the old computer, at its screen\"]')"  # (there is none: only the keyboard takes you in)
 KEYBOARD = "document.querySelector('.room-link[aria-label=\"Use the old computer, at its keyboard\"]')"
 SHOWN = "(el) => !!el && el.style.display !== 'none'"
 
@@ -70,13 +70,13 @@ try:
     check(not visible(b, SCREEN), "not while it starts")
     check(bool(until(b, "ROOMGL.pc.state === 'ready'", 12)), "it waits at its prompt")
     time.sleep(0.5)
-    check(visible(b, SCREEN) and visible(b, KEYBOARD), "its screen and its keyboard are there to press now")
+    check(visible(b, KEYBOARD) and not visible(b, SCREEN), "its keyboard is there to press now, and its screen is not a button")
     check(b.js("sessionStorage.getItem('pc:on')") == "1", "the session says it is on (the console asks)")
 
     # ---- the screen: keys go down at the prompt, the picture of the glass is named, the console opens
     # (kept in the session: the page is gone by the time it is read)
     b.js("sessionStorage.setItem('__seen', '[]'); setInterval(() => { const t = ROOMGL.pc.typed, a = JSON.parse(sessionStorage.getItem('__seen')); if (t && a[a.length - 1] !== t) sessionStorage.setItem('__seen', JSON.stringify([...a, t])); if ([...document.querySelectorAll('canvas')].some((c) => c.style.cssText.includes('view-transition-name: crt'))) { sessionStorage.setItem('__named', '1'); const r = [...document.querySelectorAll('canvas')].find((c) => c.style.cssText.includes('view-transition-name: crt')).getBoundingClientRect(); sessionStorage.setItem('__rect', JSON.stringify([r.left, r.top, r.width, r.height])); } }, 15)")
-    b.js("%s.click()" % SCREEN)
+    b.js("%s.click()" % KEYBOARD)
     until(b, "sessionStorage.getItem('__named') === '1'", 3)
     seen = b.js("JSON.parse(sessionStorage.getItem('__seen'))")
     check(seen and seen[-1] == "tty" and seen[0] == "t", f"the keys go down at the prompt, one after another ({seen})")
@@ -94,12 +94,11 @@ try:
     st = b.js("({ typed: ROOMGL.pc.typed, state: ROOMGL.pc.state, inert: document.body.inert, entering: ROOMGL.moves.entering, picture: [...document.querySelectorAll('canvas')].some((c) => /view-transition-name:\\s*crt/.test(c.style.cssText)) })")
     check(st["typed"] == "" and st["state"] == "ready" and not st["inert"] and not st["entering"] and not st["picture"], f"the room is as it was: nothing typed, nothing inert, no picture over it ({st})")
 
-    # ---- the keyboard does the same
-    check(visible(b, KEYBOARD), "its keyboard is there to press")
-    b.js("%s.click()" % KEYBOARD)
-    check(bool(until(b, "location.pathname.endsWith('terminal.html')", 6)), "the keyboard opens the console too")
-    b.js("history.back()")
-    until(b, "window.ROOMGL && ROOMGL.ready && !location.pathname.endsWith('terminal.html')", 20)
+    # ---- in error, it is not there to use
+    b.js("ROOMGL.pc.error = true")
+    time.sleep(0.5)
+    check(not visible(b, KEYBOARD), "in error, its keyboard is not there to press")
+    b.js("ROOMGL.pc.error = false")
 
     # ---- a visit that left it on finds it on
     load(b, base, "", keys=False)
@@ -120,7 +119,7 @@ try:
 
     # ---- reduced motion: the page just opens, with no keys
     load(b, base, "&pc=1", reduced=True)
-    b.js("%s.click()" % SCREEN)
+    b.js("%s.click()" % KEYBOARD)
     check(bool(until(b, "location.pathname.endsWith('terminal.html')", 6)), "under reduced motion the console just opens")
 finally:
     b.close()

@@ -97,9 +97,9 @@ of motion that forgets it measures a room in which Willy only sleeps.
   a treat the bag spilled; pushes one of the odds and ends near the desk's front edge off it, and it falls; taps the mug or the jar, which rocks;
   a toy the reader presses he comes to. What the CSS room's
   willy-toys.py, willy-fall.py, willy-push.py and willy-prop-actions.py check stays checked there. A few minutes, on a real GPU.
-- `room-gl-console.py` — the old computer's console in the scene (#160, ticket 14, the way in): its screen and keyboard are buttons only once it waits at its prompt; pressed,
+- `room-gl-console.py` — the old computer's console in the scene (#160, ticket 14, the way in): its keyboard (not its screen) is a button only once it waits at its prompt, on, not broken and not in error; pressed,
   "tty" goes down at the prompt a key at a time, a picture of the glass named `crt` is laid over the room, and terminal.html opens and finds the computer on (not its red FATAL
-  screen); coming back, nothing is typed, nothing inert and no picture; the keyboard does the same; a new visit of the session finds the computer on; under reduced motion the page just
+  screen); coming back, nothing is typed, nothing inert and no picture; in error it is not there; a new visit of the session finds the computer on; under reduced motion the page just
   opens, with no keys. A few minutes, on a real GPU.
 - `willy-gl-fly.py` — the fly in the scene (#160, ticket 13, the fly): by day, asked for, a fly comes in at the window and flies about the room, drawn all
   the while, on the screen and moving, with its two wings, while he follows it and swats at it and misses, said on the live line; it goes out and none is

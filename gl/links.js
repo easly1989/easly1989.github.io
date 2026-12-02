@@ -262,19 +262,19 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     rect: () => rectOf(objects.pc.userData.rocker),
     run: () => pc.power(!pc.on),
   });
-  // the old computer's screen and keyboard: once it waits at its prompt they take you in (a few keys go down, then the screen takes the whole window: gl/moves.js `enterConsole`, terminal.html)
-  const useIt = () => (api.moves ? api.moves.enterConsole() : (location.href = "terminal.html"));
-  for (const [id, name, part] of [["pc-screen", "Use the old computer, at its screen", "screen-glass"], ["pc-keyboard", "Use the old computer, at its keyboard", "keyboard"]]) {
-    const o = objects.pc.getObjectByName(part);
+  // the old computer's keyboard: once it waits at its prompt (on, and not broken or in error) it takes you in (a few keys go down, then the screen takes the whole window: gl/moves.js `enterConsole`,
+  // terminal.html). The screen does not: only the keyboard does
+  {
+    const o = objects.pc.getObjectByName("keyboard");
     add({
-      id,
+      id: "pc-keyboard",
       kind: "button",
-      name,
+      name: "Use the old computer, at its keyboard",
       object: o,
-      tag: { name: "The old computer", small: "Use it: it opens its console" },
-      off: () => pc.state !== "ready" || !!(api.moves && api.moves.entering), // (not there to use until it waits at its prompt)
+      tag: { name: "The old computer's keyboard", small: "Type at it: it opens its console" },
+      off: () => pc.state !== "ready" || pc.error || pc.fried() || !!(api.moves && api.moves.entering), // (not there to use until it waits at its prompt)
       rect: () => rectOf(o),
-      run: useIt,
+      run: () => (api.moves ? api.moves.enterConsole() : (location.href = "terminal.html")),
     });
   }
 
@@ -398,7 +398,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   // ---- placing: each element over its object's box, the tags above them
   let dirty = true,
     pcState = pc.state,
-    goingSeen = false;
+    goingSeen = false,
+    errorSeen = pc.error;
   function place() {
     for (const s of specs) {
       if (s.id === "skip") continue; // (it shows itself where it likes, while it has the focus)
@@ -486,7 +487,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
       }
     }
     const going = !!(api.moves && api.moves.entering);
-    if (pc.state !== pcState || going !== goingSeen) (pcState = pc.state), (goingSeen = going), (dirty = true); // (the screen and the keyboard are there to press only when the computer waits at its prompt, and not on the way into the console)
+    if (pc.state !== pcState || going !== goingSeen || pc.error !== errorSeen) (pcState = pc.state), (goingSeen = going), (errorSeen = pc.error), (dirty = true); // (the screen and the keyboard are there to press only when the computer waits at its prompt, and not on the way into the console)
     if (busy || dirty) dirty = true;
     return busy;
   }
