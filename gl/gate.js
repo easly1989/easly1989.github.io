@@ -24,9 +24,13 @@ const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart
 
 async function right(pass) {
   if (!KEY.hash || !crypto.subtle) return false;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: bytes(KEY.salt), iterations: KEY.iterations, hash: "SHA-256" }, key, 256);
-  return hex(bits) === KEY.hash;
+  try {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: bytes(KEY.salt), iterations: KEY.iterations, hash: "SHA-256" }, key, 256);
+    return hex(bits) === KEY.hash;
+  } catch (e) {
+    return false; // (an engine that refuses a blank passphrase)
+  }
 }
 
 // asks for the passphrase in a small dialog; true once it is right (and kept), false if the owner gives up
@@ -46,7 +50,7 @@ export function ask() {
         } catch (err) {}
         d.close("ok");
       } else {
-        out.textContent = KEY.hash ? "No." : "No key is set.";
+        out.textContent = !KEY.hash ? "No key is set." : !crypto.subtle ? "Needs a secure address (https or localhost)." : "No.";
         input.value = "";
       }
     });

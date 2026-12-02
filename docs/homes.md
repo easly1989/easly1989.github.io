@@ -59,7 +59,7 @@ that is resized to where it stops or starts holding the room reloads the page.
 **The room is a three.js scene** (#160). A reader who chose the room, in a window that holds it, gets the scene, `room-gl.js`,
 which needs WebGL 2 (without it, or if its code does not load, the
 professional home). The CSS room it replaced is deleted (#175), and there is no development key or work-in-progress page.
-Willy comes by default (`?willy=0`, or `room-willy` set to 0 in `localStorage`, which the checks set through `cdp.py`, leaves him out). Its world is in the pixels the CSS room had, the stage's middle as the origin, y north, z up; its camera and its framing are that room's
+Willy comes by default (for the owner, `?willy=0` or `room-willy` set to 0 in `localStorage`, which the checks set through `cdp.py`, leaves him out: see "The owner's way in"). Its world is in the pixels the CSS room had, the stage's middle as the origin, y north, z up; its camera and its framing are that room's
 (`checks/room-gl.py` holds them within 1 px of `checks/room-gl-reference.json`, taken from it before it was deleted); `ROOMGL.project(x, y, z)` takes a point in those pixels to the
 screen. The tickets are #161 to #175. The room's objects are made in `gl/objects.js` (one entry each, standing on
 z = 0, its origin at the middle of its foot) from the helpers of `gl/kit.js` (the room's light and palette,
