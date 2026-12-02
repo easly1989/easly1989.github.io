@@ -361,7 +361,12 @@ async function start() {
     document.head.append(s);
   }
   // (buttons for the light's states, while the room is rebuilt: not in the checks' browsers, which set room-debug to 0, cdp.py)
-  if (localStorage.getItem("room-debug") !== "0") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, () => phys));
+  // the panel of buttons for the owner's tests (gl/debug.js) opens only on request: ?debug asks for it in this browser (room-debug = 1), ?debug=0 puts it away; a reader never sees it
+  try {
+    const d = new URLSearchParams(location.search).get("debug");
+    if (d !== null) localStorage.setItem("room-debug", d === "0" ? "0" : "1");
+  } catch (e) {}
+  if (localStorage.getItem("room-debug") === "1") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, () => phys));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)

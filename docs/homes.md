@@ -99,8 +99,8 @@ changes colour and all the neon strikes, a word of the navigation strikes alone 
 navigation's words are fainter than the name, to be read. What only adds light (the halos, the beam,
 the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
 room in its shape. `gl/debug.js` is a panel of buttons for all of it (the light, the weather by look and by day or
-night, the sources, the strike, the flash, the first load's dark again), in the scene while it is rebuilt: the checks'
-browsers set `room-debug` to 0 (cdp.py), which keeps it away. Not yet in the scene: the screen's own picture, a click
+night, the sources, the strike, the flash, the first load's dark again), and of the other things done in the scene: it is for the owner's
+tests and opens only on request, `?debug` (kept in the browser as `room-debug` = 1; `?debug=0` puts it away), so a reader never sees it. Not yet in the scene: the screen's own picture, a click
 on the switch (the link layer, #171); the CSS room's copy of the weather goes with it (#175).
 
 The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button as in the CSS room, with its name,

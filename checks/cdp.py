@@ -4,6 +4,7 @@ import atexit
 import base64
 import json
 import os
+import sys
 import pathlib
 import shutil
 import subprocess
@@ -16,18 +17,23 @@ import websocket
 CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 
 
+# the checks of the CSS room (room.js), which the next change deletes with it
+CSS_ROOM = {"contrast.py", "dark.py", "fps.py", "framing.py", "moves.py", "photos.py", "radio.py", "willy-box.py", "willy-fall.py", "willy-flips.py", "willy-fly.py", "willy-pet.py", "willy-plant.py",
+            "willy-prop-actions.py", "willy-props.py", "willy-push.py", "willy-sound.py", "willy-toys.py", "willy-way.py"}
+
+
 class Browser:
-    def __init__(self, width=1300, height=900, headless=True, flags=(), room_dev=True):
+    def __init__(self, width=1300, height=900, headless=True, flags=()):
         self.profile = tempfile.mkdtemp(prefix="cdp-")
         self.proc = None
         atexit.register(self.close)  # (a check that crashes still takes its profile away)
         try:
-            self._start(width, height, headless, flags, room_dev)
+            self._start(width, height, headless, flags)
         except BaseException:
             self.close()
             raise
 
-    def _start(self, width, height, headless, flags, room_dev):
+    def _start(self, width, height, headless, flags):
         args = [CHROME, "--remote-debugging-port=0", f"--user-data-dir={self.profile}",
                 "--no-first-run", "--no-default-browser-check", f"--window-size={width},{height}",
                 # keep painting when the window opens behind another one
@@ -51,11 +57,12 @@ class Browser:
         self.n = 0
         self.call("Page.enable")
         self.call("Runtime.enable")
-        if room_dev:
-            # the checks that look at the room alone: without the scene's panel of buttons for the light, which would be a Tab stop and a thing on the page (gl/debug.js), and without Willy, who comes
-            # by default (room-gl.js; an address with ?willy comes first, as the checks of his do)
-            self.call("Page.addScriptToEvaluateOnNewDocument",
-                      source="try { localStorage.setItem('room-debug', '0'); localStorage.setItem('room-willy', '0'); } catch (e) {}")
+        # the scene is the room (room-gl.js), and Willy comes with it, and the panel of buttons for the owner's tests does not: the checks that look at the room alone leave him out (room-willy = 0; an address with
+        # ?willy comes first, as in the checks of his). The checks of the CSS room, which is deleted in the next change, ask for it (room-gl = 0)
+        keys = "localStorage.setItem('room-willy', '0');"
+        if os.path.basename(sys.argv[0]) in CSS_ROOM:
+            keys += " localStorage.setItem('room-gl', '0');"
+        self.call("Page.addScriptToEvaluateOnNewDocument", source="try { " + keys + " } catch (e) {}")
 
     def call(self, method, **params):
         self.n += 1
