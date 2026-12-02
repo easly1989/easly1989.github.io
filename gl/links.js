@@ -262,6 +262,21 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
     rect: () => rectOf(objects.pc.userData.rocker),
     run: () => pc.power(!pc.on),
   });
+  // the old computer's screen and keyboard: once it waits at its prompt they take you in (a few keys go down, then the screen takes the whole window: gl/moves.js `enterConsole`, terminal.html)
+  const useIt = () => (api.moves ? api.moves.enterConsole() : (location.href = "terminal.html"));
+  for (const [id, name, part] of [["pc-screen", "Use the old computer, at its screen", "screen-glass"], ["pc-keyboard", "Use the old computer, at its keyboard", "keyboard"]]) {
+    const o = objects.pc.getObjectByName(part);
+    add({
+      id,
+      kind: "button",
+      name,
+      object: o,
+      tag: { name: "The old computer", small: "Use it: it opens its console" },
+      off: () => pc.state !== "ready" || !!(api.moves && api.moves.entering), // (not there to use until it waits at its prompt)
+      rect: () => rectOf(o),
+      run: useIt,
+    });
+  }
 
   // Willy's toys, a button on each, last in the order as in the CSS room: pressed, a toy shows what it does (gl/toys.js). They lie and roll by physics, so none rises when pointed at
   for (const n of Object.keys(objects))
@@ -381,7 +396,8 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   }
 
   // ---- placing: each element over its object's box, the tags above them
-  let dirty = true;
+  let dirty = true,
+    pcState = pc.state;
   function place() {
     for (const s of specs) {
       if (s.id === "skip") continue; // (it shows itself where it likes, while it has the focus)
@@ -468,6 +484,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
         }
       }
     }
+    if (pc.state !== pcState) (pcState = pc.state), (dirty = true); // (the screen and the keyboard are there to press only when the computer waits at its prompt)
     if (busy || dirty) dirty = true;
     return busy;
   }

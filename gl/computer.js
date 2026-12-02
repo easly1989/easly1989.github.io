@@ -66,7 +66,9 @@ export async function computer(renderer) {
   // (the tube glows as its own light, from the first, so that nothing is built again when the screen goes on: gl/lighting.js sets emissiveIntensity)
   const tube = await offScreen(renderer);
   const glass = new THREE.MeshPhysicalMaterial({ map: tube, emissiveMap: tube, emissive: "#b4ffc4", emissiveIntensity: 0, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
-  group.add(mesh(onFace(dish(256, 192, 9), "front", [GX, FY - 4, GZ]), glass, { cast: false }));
+  const glassMesh = mesh(onFace(dish(256, 192, 9), "front", [GX, FY - 4, GZ]), glass, { cast: false });
+  glassMesh.name = "screen-glass"; // (what the link layer's button for the screen is drawn round, and what the console's picture is taken of: gl/moves.js)
+  group.add(glassMesh);
   // the floppy drive: a raised panel 176 by 48 with its slot, and the light that says it is reading
   const DX = -W / 2 + 32 + 88,
     DZ = H - 240 - 24;
@@ -311,6 +313,7 @@ export async function pc(renderer) {
   set.userData.rocker = c.group.getObjectByName("power-rocker");
   const k = await keyboard(renderer);
   k.group.position.set(0, -240, 0);
+  k.group.name = "keyboard";
   set.add(k.group);
   const mo = await mouse();
   mo.group.position.set(298, -264, 0);

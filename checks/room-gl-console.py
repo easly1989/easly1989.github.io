@@ -1,0 +1,114 @@
+"""The old computer's console in the scene (#160, ticket 14, the way in: gl/pc.js, gl/links.js, gl/moves.js `enterConsole`): the screen and the keyboard are buttons only once the computer waits at its prompt;
+pressed, a few keys go down at the prompt ("tty": each shows after it) and the page of the console, terminal.html, opens with a picture of the glass named `crt` laid over the room for its screen to morph
+from; the console finds the computer on (the session's `pc:on`), not its red FATAL screen; coming back, the room is as it was, nothing typed and nothing inert; a visit that left the computer on finds it
+on. Under reduced motion the page just opens, with no keys. Needs a real GPU and a window that paints, a few minutes (checks/README.md)."""
+import sys
+import time
+
+from cdp import Browser
+from serve import serve
+
+failures = []
+
+
+def check(ok, what):
+    print(("ok    " if ok else "FAIL  ") + what)
+    if not ok:
+        failures.append(what)
+
+
+KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');localStorage.setItem('room-dev','1');sessionStorage.setItem('room-light','on')"
+READY = "!!(window.ROOMGL && ROOMGL.ready && ROOMGL.pc && ROOMGL.moves && ROOMGL.links)"
+SCREEN = "document.querySelector('.room-link[aria-label=\"Use the old computer, at its screen\"]')"
+KEYBOARD = "document.querySelector('.room-link[aria-label=\"Use the old computer, at its keyboard\"]')"
+SHOWN = "(el) => !!el && el.style.display !== 'none'"
+
+
+def load(b, base, query, reduced=False, keys=True):
+    b.media(prefers_color_scheme="light", prefers_reduced_motion="reduce" if reduced else "no-preference")
+    b.size(1440, 900)
+    b.nav(base + "/index.html", 0.5)
+    b.js(KEYS if keys else "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');localStorage.setItem('room-dev','1')")
+    b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0" + query)
+    t = time.time()
+    while time.time() - t < 120:
+        try:
+            if b.js(READY):
+                break
+        except RuntimeError:
+            pass
+        time.sleep(0.4)
+    time.sleep(1.5)
+
+
+def until(b, expr, s, step=0.2):
+    end = time.time() + s
+    while time.time() < end:
+        try:
+            v = b.js(expr)
+        except RuntimeError:
+            v = None
+        if v:
+            return v
+        time.sleep(step)
+    return None
+
+
+def visible(b, sel):
+    return b.js(f"(() => {{ const el = {sel}; if (!el || el.style.display === 'none') return false; const r = el.getBoundingClientRect(); return r.width > 20 && r.height > 20; }})()")
+
+
+base = serve()
+b = Browser(1440, 900, headless=False)
+try:
+    # ---- off: neither is there to press
+    load(b, base, "&pc=0")
+    check(b.js("ROOMGL.pc.state") == "off", "the computer is off")
+    check(not visible(b, SCREEN) and not visible(b, KEYBOARD), "its screen and its keyboard are not there to press")
+    # ---- switched on: they are, once it waits at its prompt
+    b.js("ROOMGL.pc.power(true)")
+    check(not visible(b, SCREEN), "not while it starts")
+    check(bool(until(b, "ROOMGL.pc.state === 'ready'", 12)), "it waits at its prompt")
+    time.sleep(0.5)
+    check(visible(b, SCREEN) and visible(b, KEYBOARD), "its screen and its keyboard are there to press now")
+    check(b.js("sessionStorage.getItem('pc:on')") == "1", "the session says it is on (the console asks)")
+
+    # ---- the screen: keys go down at the prompt, the picture of the glass is named, the console opens
+    # (kept in the session: the page is gone by the time it is read)
+    b.js("sessionStorage.setItem('__seen', '[]'); setInterval(() => { const t = ROOMGL.pc.typed, a = JSON.parse(sessionStorage.getItem('__seen')); if (t && a[a.length - 1] !== t) sessionStorage.setItem('__seen', JSON.stringify([...a, t])); if ([...document.querySelectorAll('canvas')].some((c) => c.style.cssText.includes('view-transition-name: crt'))) sessionStorage.setItem('__named', '1'); }, 15)")
+    b.js("%s.click()" % SCREEN)
+    until(b, "sessionStorage.getItem('__named') === '1'", 3)
+    seen = b.js("JSON.parse(sessionStorage.getItem('__seen'))")
+    check(seen and seen[-1] == "tty" and seen[0] == "t", f"the keys go down at the prompt, one after another ({seen})")
+    check(b.js("sessionStorage.getItem('__named')") == "1", "a picture of the glass, named crt, is laid over the room before the page goes")
+    check(bool(until(b, "location.pathname.endsWith('terminal.html')", 6)), "the console opens")
+    time.sleep(1.5)
+    check(not b.js("/FATAL/.test(document.body.innerText)") and b.js("!!document.querySelector('.crt')"), "and finds the computer on: its screen, not the red FATAL one")
+
+    # ---- back: the room as it was
+    b.js("history.back()")
+    check(bool(until(b, "window.ROOMGL && ROOMGL.ready && !location.pathname.endsWith('terminal.html')", 20)), "back to the room")
+    time.sleep(1.5)
+    st = b.js("({ typed: ROOMGL.pc.typed, state: ROOMGL.pc.state, inert: document.body.inert, entering: ROOMGL.moves.entering, picture: [...document.querySelectorAll('canvas')].some((c) => /view-transition-name:\\s*crt/.test(c.style.cssText)) })")
+    check(st["typed"] == "" and st["state"] == "ready" and not st["inert"] and not st["entering"] and not st["picture"], f"the room is as it was: nothing typed, nothing inert, no picture over it ({st})")
+
+    # ---- the keyboard does the same
+    check(visible(b, KEYBOARD), "its keyboard is there to press")
+    b.js("%s.click()" % KEYBOARD)
+    check(bool(until(b, "location.pathname.endsWith('terminal.html')", 6)), "the keyboard opens the console too")
+    b.js("history.back()")
+    until(b, "window.ROOMGL && ROOMGL.ready && !location.pathname.endsWith('terminal.html')", 20)
+
+    # ---- a visit that left it on finds it on
+    load(b, base, "", keys=False)
+    check(b.js("ROOMGL.pc.state") == "ready" and b.js("sessionStorage.getItem('pc:on')") == "1", "a new visit of the same session finds it on, at its prompt")
+
+    # ---- reduced motion: the page just opens, with no keys
+    load(b, base, "&pc=1", reduced=True)
+    b.js("%s.click()" % SCREEN)
+    check(bool(until(b, "location.pathname.endsWith('terminal.html')", 6)), "under reduced motion the console just opens")
+finally:
+    b.close()
+
+print("\nfinished" if not failures else f"\n{len(failures)} failed")
+sys.exit(1 if failures else 0)

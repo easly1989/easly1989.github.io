@@ -1,14 +1,22 @@
 // The old computer's state in the scene (issue #160, ticket 11): off, starting up, ready at its prompt; the picture on its screen (a CRT's: green letters, scan lines;
 // at the start the power-on self test of an old DOS or early Unix machine, memory counting up, the floppy read, the system's name, then the prompt, as the CSS room's boot
 // has it, room.js); its power light (green, flickering while it starts, yellow while the disk is read, at random now and then when it is ready, red for an error, out when it
-// is off); and its speaker, which silences every sound of the site, the room's (crt.js) and the radio's. gl/lighting.js draws what it says; the console and the machine that
-// breaks (a broken screen, an error's text) are ticket 14's: `error` is there for them.
+// is off); and its speaker, which silences every sound of the site, the room's (crt.js) and the radio's. gl/lighting.js draws what it says; what it
+// types at its prompt on the way into the console (`type`, gl/moves.js `enterConsole`, ticket 14), and the session's `pc:on`, which the console asks for. The machine that breaks (a broken screen, an error's
+// text) is ticket 14's second part: `error` is there for it.
 
 import { THREE } from "./kit.js";
 
 const READY = 3300; // ms from the switch to the prompt
 const HEX = ["7C00 EA 05 7C 00 00", "7C05 31 C0 8E D8 8E", "7C0A D0 BC 00 7C FB"];
 const PROMPT = "carlo@bench:~$ ";
+const ON = "pc:on"; // sessionStorage: the computer is on and waits at its prompt (the console, terminal.html, shows its red FATAL screen without it)
+const flag = (on) => {
+  try {
+    if (on) sessionStorage.setItem(ON, "1");
+    else sessionStorage.removeItem(ON);
+  } catch (e) {}
+};
 const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 // what is on the screen t ms after the switch
@@ -37,8 +45,17 @@ export function createPc(light) {
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace;
   const crt = () => window.CRT;
+  const stored = () => {
+    try {
+      return !!sessionStorage.getItem(ON);
+    } catch (e) {
+      return false;
+    }
+  };
   const pc = {
-    state: light.sources.screen ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1)
+    canvas: cv, // (what is on the screen: the console's picture is taken of it)
+    typed: "", // (what has been typed at the prompt: the keys that go down before the console opens)
+    state: light.sources.screen || stored() ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1; a visit that left it on finds it on)
     at: 0,
     error: false,
     texture,
@@ -56,13 +73,15 @@ export function createPc(light) {
       pc.state = on ? (reduced() ? "ready" : "booting") : "off";
       pc.at = now;
       pc.key = "";
+      pc.typed = "";
+      flag(pc.state === "ready");
       pc.nextDisk = now + 4000 + Math.random() * 6000;
       if (on && !reduced()) setTimeout(() => pc.state === "booting" && now === pc.at && crt()?.floppy?.(1.1), 1750); // (it boots from drive A:)
       light.source("screen", on);
     },
     // the state's own changes, at `now`
     step(now) {
-      if (pc.state === "booting" && now - pc.at >= READY) pc.state = "ready";
+      if (pc.state === "booting" && now - pc.at >= READY) (pc.state = "ready"), flag(true);
       if (pc.state === "ready" && now >= pc.nextDisk) {
         pc.diskUntil = now + 60 + Math.random() * 240; // (the disk is read, now and then)
         pc.nextDisk = now + 3000 + Math.random() * 11000;
@@ -86,7 +105,7 @@ export function createPc(light) {
         lines = bootLines(t);
       const ready = t >= READY,
         cursor = reduced() || Math.floor(now / 500) % 2 === 0;
-      const key = lines.join("|") + ready + (ready || t > 0 ? cursor : "");
+      const key = lines.join("|") + ready + (ready || t > 0 ? cursor : "") + pc.typed;
       if (key === pc.key) return false;
       pc.key = key;
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -100,7 +119,7 @@ export function createPc(light) {
       g.fillStyle = "#9dffb0";
       g.shadowColor = "rgba(120,255,150,0.7)";
       g.shadowBlur = 5;
-      const shown = ready ? [...lines, PROMPT] : lines;
+      const shown = ready ? [...lines, PROMPT + pc.typed] : lines;
       shown.forEach((l, i) => g.fillText(l, 12 * K, (13 + i * 14) * K));
       if (cursor) {
         const x = 12 * K + g.measureText(shown[shown.length - 1] || "").width,
@@ -118,6 +137,10 @@ export function createPc(light) {
       g.fillRect(0, 0, W, H);
       texture.needsUpdate = true;
       return true;
+    },
+    // a key at the prompt (a character): it shows after it
+    type(c) {
+      if (pc.state === "ready") pc.typed += c;
     },
     // the speaker: every sound of the site, the room's and the radio's, on or off
     soundOn: () => !(window.CRT && window.CRT.muted()),
@@ -165,8 +188,12 @@ export function createPc(light) {
     if (on !== pc.on) {
       pc.state = on ? "ready" : "off";
       pc.key = "";
+      pc.typed = "";
+      flag(on);
     }
   });
+  if (pc.state === "ready" && !light.sources.screen) light.source("screen", true); // (left on by the visit: its light is on too)
+  flag(pc.state === "ready");
   document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's mono once it is there)
   return pc;
 }

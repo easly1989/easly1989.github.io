@@ -136,6 +136,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     button(rc, "Power", () => pc.power(!pc.on), () => pc.on);
     button(rc, "Red light (error)", () => (pc.error = !pc.error), () => pc.error);
     button(rc, "Disk read", () => (pc.diskUntil = performance.now() + 600));
+    button(rc, "Use it (type tty, open the console)", () => window.ROOMGL.moves?.enterConsole()); // (once it waits at its prompt)
     button(rc, "Speaker: cut or mend the cable (all sound)", () => pc.toggleSound(), () => pc.soundOn());
     // (the speaker's cones and box, played at a level of their own, or back to what is heard)
     for (const [label, v] of [["Cones: loud", 0.95], ["Cones: quiet", 0.25], ["Cones: what is heard", null]]) button(rc, label, () => window.ROOMGL.speaker?.setLevel(v));

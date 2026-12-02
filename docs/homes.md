@@ -117,12 +117,19 @@ yet in the scene: the toys, the computer's controls, the contact sheet, the weat
 (their tickets). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
 boxes; it goes with the other panels at #175.
 
+The old computer's console (ticket 14, the way in): once the computer waits at its prompt, its screen and its keyboard are buttons (`pc-screen`, `pc-keyboard`: "Use the old computer", with a tag; none while it is
+off or starting, the link layer asks again when its state changes). Pressed, `moves.enterConsole()` types "tty" at the prompt, a key every 60 ms with its click (`pc.type`, `CRT.key`), and after 300 ms lays over
+the room a picture of the screen, as it is (the canvas of `pc`, at the glass's rectangle on the window), carrying the view-transition name `crt`; the page, terminal.html, opens, and its screen morphs from it
+as it does from the CSS room's glass (morph.js `PAIRS`). The page asks for the session's `pc:on`, which `gl/pc.js` keeps (set when it is ready, taken away when it is off), and shows its red FATAL screen without it;
+a visit of the same session that left the computer on finds it on. Coming back (the back/forward cache), nothing is typed, nothing inert and no picture over the room (`moves.restore()`). Under reduced motion,
+or without cross-document view transitions, the page just opens, with no keys. The debug panel's "Old computer" section has "Use it". The keyboard's keys that go down, the mouse and the broken machine are the next part.
+
 The old computer (`gl/pc.js`) is off, starting up or ready: its power switch (the rocker at the foot of the case) starts it; the
 screen is a CRT's, green letters under scan lines, and at the start shows the self test of an old DOS or early Unix machine
 (the BIOS line, the memory counting up, the floppy read, the system's name) and then the prompt, with its cursor blinking; the
 screen and the light it throws flicker as a CRT's does (a slow curve, a quick unsteadiness, a dip now and then), and the
 projector's lamp more softly. Its power light is green, flickers as it starts, turns yellow for the disk (while it boots, and
-at random when it is ready), red for an error (`pc.error`: the broken machine is #174's), and is out when it is off. Its speaker
+at random when it is ready), red for an error (`pc.error`: the broken machine is #174's second part), and is out when it is off. Its speaker
 is a button that silences every sound of the site, `crt.js`'s and the radio's (`RADIO.mute`). The radio's power knob turns,
 its red lamp lights and its needle slides along the dial to the station; the projector comes out in one of three ways (the
 panel picks: `gl/shelf.js`, `projectorStyle`), and its wave swells with the music as the CSS room's does. The camera's click

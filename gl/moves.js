@@ -31,7 +31,7 @@ const smooth = (k) => k * k * (3 - 2 * k);
 const clamp = (k) => Math.max(0, Math.min(1, k));
 const file = (url) => new URL(url, location.href).pathname.split("/").pop() || "index.html";
 
-export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps }) {
+export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps, pc }) {
   // the photos pinned in the room: picked up, each rises and goes to About on itself (its picture morphs into About's photo)
   for (const g of snaps ? snaps.list : [])
     MOVES["photo-" + g.userData.photo] = { page: "about.html", name: "photo", object: "photo-" + g.userData.photo, obj: g, normal: [0, 0, 1], up: [0, 1, 0], out: true, before: () => window.PHOTOS.choose(g.userData.photo) };
@@ -443,6 +443,42 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     return mm;
   }
 
+  // ---- the old computer's console: while it waits at its prompt, a few keys go down ("tty", each with its click), then the screen takes the whole window: a picture of the glass, as it is, is laid over
+  // it carrying the pair's name (`crt`), and terminal.html's screen morphs from it, as the CSS room's. Under reduced motion, or without cross-document view transitions, the page just opens.
+  let entering = false;
+  async function enterConsole() {
+    if (busy || entering || pc.state !== "ready") return;
+    if (reduced() || !("onpagereveal" in window)) {
+      location.href = "terminal.html";
+      return;
+    }
+    entering = true;
+    busy = true;
+    focused = document.activeElement;
+    document.body.inert = true;
+    "tty".split("").forEach((c, i) =>
+      setTimeout(() => {
+        pc.type(c);
+        window.CRT?.key?.();
+        invalidate();
+      }, 60 * i),
+    );
+    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // (the last key drawn)
+    const rect = linkLayer.rectOf(objects.pc.getObjectByName("screen-glass")),
+      k = ratio(),
+      w = Math.max(1, Math.round((rect[2] - rect[0]) * k)),
+      h = Math.max(1, Math.round((rect[3] - rect[1]) * k));
+    removePicture();
+    proxy = document.createElement("canvas");
+    proxy.width = w;
+    proxy.height = h;
+    proxy.getContext("2d").drawImage(pc.canvas, 0, 0, w, h);
+    proxy.style.cssText = `position:fixed;left:${rect[0]}px;top:${rect[1]}px;width:${rect[2] - rect[0]}px;height:${rect[3] - rect[1]}px;pointer-events:none;z-index:11;view-transition-name:crt`;
+    document.body.append(proxy);
+    location.href = "terminal.html";
+  }
+
   // ---- the way out
   let focused = null; // (what had the focus, for when the room comes back from the cache)
   async function leave(spec, href) {
@@ -604,6 +640,9 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   function restore() {
     document.body.inert = false;
     busy = false;
+    entering = false;
+    pc.typed = ""; // (what went down at the prompt on the way into the console is not there when the room comes back)
+    pc.key = "";
     refill();
     removePicture();
     camera.reset();
@@ -748,6 +787,10 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       return arrivedAt;
     },
     leave,
+    enterConsole,
+    get entering() {
+      return entering;
+    },
     arrive,
     restore,
     // for the debug panel: a move without leaving, and the way back
