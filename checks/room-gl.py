@@ -5,6 +5,7 @@ five window sizes the room is framed for); the desk, the mat and the walls are w
 colour schemes; the box it keeps for the head's decision is the CSS room's. Headless (software
 drawing): the look, and the seams, are judged on a real GPU in the owner's Chrome."""
 import json
+import os
 import sys
 import time
 
@@ -22,7 +23,6 @@ POINTS = {
     "wall corner top": (1350, -200, 2440), "back wall at the desk": (640, -200, 600),
     "floor": (1000, 2000, -560), "chair": (560, 1080, -260),
 }
-OLD = "(() => { const o = {}; for (const [k, p] of Object.entries(%s)) o[k] = ROOM.toScreen(...p); return o; })()"
 NEW = "(() => { const o = {}; for (const [k, p] of Object.entries(%s)) o[k] = ROOMGL.project(...p); return o; })()"
 # (the old computer and the post on it are brought 170 px forward in the scene, ROOMGL.shifts: the checks take that off, to compare with the CSS room)
 # points of the old computer's own frame (its units: 92 wide, 70 deep, 80 tall, four px of the room to a unit), at the CSS room and
@@ -32,7 +32,6 @@ PCPTS = {
     "case top nw": (0, 0, 80), "case top se": (92, 70, 80),
     "keyboard front left": (-4, 112, 0), "keyboard front right": (96, 112, 0), "mouse": (120.5, 101, 0),
 }
-OLDPC = "(() => { const pc = document.querySelector('.pc'), m = ROOM.toStage(pc), o = {}; for (const [k, p] of Object.entries(%s)) { const q = m.transformPoint(new DOMPoint(...p)); o[k] = ROOM.toScreen(q.x, q.y, q.z); } return o; })()"
 NEWPC = "(() => { const g = ROOMGL.objects.pc, o = {}; for (const [k, p] of Object.entries(%s)) { const S = ROOMGL.shifts.pc, q = g.localToWorld(new ROOMGL.THREE.Vector3(4 * p[0] - 184, 140 - 4 * p[1], 4 * p[2])); o[k] = ROOMGL.project(q.x - S[0] + 640, 440 - (q.y - S[1]), q.z); } return o; })()"
 # the other things of the room (#165, #164): a point of each in the CSS room's own element (selector, a point of its frame) and the same
 # point in the scene (the object, its point in the object's frame: x east, y north, z up, from the origin the object's file says)
@@ -74,7 +73,6 @@ ITEMS = {
     "socket nw": (".socket", (0, 0, 0), "cable", (-40.5, 47, -430)),
     "socket se": (".socket", (70, 70, 0), "cable", (29.5, 47, -500)),
 }
-OLDITEMS = ("(() => { const o = {}; for (const [k, [sel, p]] of Object.entries(%s)) { const e = document.querySelector(sel), q = ROOM.toStage(e).transformPoint(new DOMPoint(...p)); o[k] = ROOM.toScreen(q.x, q.y, q.z); } return o; })()") % json.dumps({k: [v[0], v[1]] for k, v in ITEMS.items()})
 NEWITEMS = ("(() => { const o = {}; for (const [k, [name, p]] of Object.entries(%s)) { const S = ROOMGL.shifts[name] || [0, 0], q = ROOMGL.objects[name].localToWorld(new ROOMGL.THREE.Vector3(...p)); o[k] = ROOMGL.project(q.x - S[0] + 640, 440 - (q.y - S[1]), q.z); } return o; })()") % json.dumps({k: [v[2], v[3]] for k, v in ITEMS.items()})
 READY = "!!(window.ROOMGL && window.ROOMGL.ready)"
 
@@ -103,33 +101,26 @@ def start(b, w, h, query, keys):
 
 
 base = serve()
+# where the same points were in the CSS room, which is gone: its numbers, taken from it at each of the sizes before it was deleted (room-gl-reference.json), are what the scene is held to
 old = {}
-b = Browser(1460, 1000, headless=True)
-try:
-    b.media(prefers_reduced_motion="reduce", prefers_color_scheme="light")
-    # the CSS room's points, at each size
-    for w, h in SIZES:
-        start(b, w, h, "?room", "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','0')")
-        wait(b, "!!window.ROOM && !!document.querySelector('.stage')")
-        time.sleep(1)
-        old[(w, h)] = b.js(OLD % json.dumps(POINTS))
-        old[(w, h, "box")] = json.loads(b.js("localStorage.getItem('room-box')"))
-        old[(w, h, "pc")] = b.js(OLDPC % json.dumps(PCPTS))
-        old[(w, h, "items")] = b.js(OLDITEMS)
-finally:
-    b.close()
+for key, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "room-gl-reference.json"), encoding="utf-8")).items():
+    w, h = (int(n) for n in key.split("x"))
+    old[(w, h)] = v["points"]
+    old[(w, h, "box")] = v["box"]
+    old[(w, h, "pc")] = v["pc"]
+    old[(w, h, "items")] = v["items"]
 
 b = Browser(1460, 1000, headless=True)
 try:
     b.media(prefers_reduced_motion="reduce", prefers_color_scheme="light")
     for w, h in SIZES:
-        start(b, w, h, "?room", "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1')")
+        start(b, w, h, "?room", "localStorage.setItem('site:room','1');")
         if not wait(b, READY):
             check(False, f"{w} x {h}: the scene starts and draws")
             continue
         time.sleep(0.5)
-        check(b.js("document.documentElement.classList.contains('gl') && !document.documentElement.classList.contains('iso')") and b.js("ROOMGL.drawn >= 1"),
-              f"{w} x {h}: the scene starts and draws, and the CSS room does not")
+        check(b.js("document.documentElement.classList.contains('gl')") and b.js("ROOMGL.drawn >= 1"),
+              f"{w} x {h}: the scene starts and draws")
         new = b.js(NEW % json.dumps(POINTS))
         worst = max(((abs(new[k][0] - old[(w, h)][k][0]) ** 2 + abs(new[k][1] - old[(w, h)][k][1]) ** 2) ** 0.5, k) for k in POINTS)
         check(worst[0] <= 1.0, f"{w} x {h}: the same points of the room on the same pixels as the CSS room's (the worst, {worst[1]}, {worst[0]:.2f} px off)")
@@ -154,7 +145,7 @@ try:
         check(all(abs(box[k] - ob[k]) <= 1 for k in ("w", "h", "dw", "dh")), f"{w} x {h}: the box it keeps for the head is the CSS room's ({box} against {ob})")
 
     # what is drawn: not blank, and the mat, the desk and the walls are different colours
-    start(b, 1440, 900, "?room", "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1')")
+    start(b, 1440, 900, "?room", "localStorage.setItem('site:room','1');")
     wait(b, READY)
     time.sleep(0.5)
     # (each of the walls and the floor at the first of a few places that is inside the window)
@@ -184,7 +175,7 @@ try:
         check(all(-1200 <= p["x0"] and p["x1"] <= 690 and -590 <= p["y0"] and p["y1"] <= 590 for p in mine), f"{what}: they all lie on the desk")
     odds_check(b.js("ROOMGL.loose"), lambda n: 3 <= n <= 5, "on a visit")
     b.media(prefers_color_scheme="light")
-    start(b, 1440, 900, "?room&odds", "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1')")
+    start(b, 1440, 900, "?room&odds", "localStorage.setItem('site:room','1');")
     wait(b, READY)
     time.sleep(0.5)
     odds_check(b.js("ROOMGL.loose"), lambda n: n == 7, "with ?odds")
@@ -205,23 +196,17 @@ try:
 
     b.media(prefers_color_scheme="light")
     b.size(1440, 900)
-    b.nav(base + "/index.html?roomgl=0", 2)
-    check(b.js("localStorage.getItem('room-gl') === '0'") and not b.js("document.documentElement.classList.contains('gl')"), "?roomgl=0 takes the scene away")
-    # with no key at all, the scene is the room of a reader who chose it
-    b.js("localStorage.removeItem('room-gl'); localStorage.setItem('site:room','1')")
-    b.nav(base + "/index.html", 3)
-    check(b.js("document.documentElement.classList.contains('gl')") and wait(b, READY, 20), "with no key the scene is the room a reader who chose it gets")
 
     # the scene's code failing to load: the professional page, and no loop of reloads
-    b.js("localStorage.setItem('room-gl','1'); sessionStorage.removeItem('room-gl-failed')")
+    b.js("sessionStorage.removeItem('room-gl-failed')")
     b.call("Network.enable")
     b.call("Network.setBlockedURLs", urls=["*room-gl.js"])
     b.nav(base + "/index.html", 4)
     check(b.js("sessionStorage.getItem('room-gl-failed') === '1'") and not b.js("document.documentElement.classList.contains('gl')") and b.js("getComputedStyle(document.querySelector('.pro')).display !== 'none'"),
           "if the scene's code does not load, the home is the professional page")
     b.call("Network.setBlockedURLs", urls=[])
-    b.nav(base + "/index.html?roomgl", 3)
-    check(b.js("sessionStorage.getItem('room-gl-failed') === null") and wait(b, READY, 20), "?roomgl tries again after a failure")
+    b.nav(base + "/index.html?room", 3)
+    check(b.js("sessionStorage.getItem('room-gl-failed') === null") and wait(b, READY, 20), "choosing the room again (?room) tries again after a failure")
 finally:
     b.close()
 
@@ -230,7 +215,7 @@ b = Browser(1460, 1000, headless=True, flags=["--disable-3d-apis"])
 try:
     b.size(1440, 900)
     b.nav(base + "/index.html", 0.5)
-    b.js("localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.removeItem('room-gl-failed')")
+    b.js("localStorage.setItem('site:room','1');sessionStorage.removeItem('room-gl-failed')")
     b.nav(base + "/index.html", 3)
     check(not b.js("document.documentElement.classList.contains('gl')") and not b.js("!!document.querySelector('canvas.room-gl')")
           and b.js("getComputedStyle(document.querySelector('.pro')).display !== 'none'"), "without WebGL 2 the home is the professional page")

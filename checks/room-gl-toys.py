@@ -19,7 +19,7 @@ def check(ok, what):
 
 
 READY = "!!(window.ROOMGL && window.ROOMGL.ready && window.ROOMGL.toys)"
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on')"
 ALL = "yarn,ball,mouse,bag,paper"
 NAMES = ["yarn", "crinkle ball", "catnip mouse", "treat bag", "paper bag"]
 

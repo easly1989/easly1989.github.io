@@ -1,6 +1,5 @@
-"""The room's frame rate: the room, with one thing moving across it so that every frame is drawn
-again, and Willy walking, keeps pace with a 60 Hz display, in both schemes, with the room's light
-on and off, and with the radio playing, its projector throwing a wave that moves on every frame.
+"""The scene's frame rate: the room, drawn again on every frame (shadows too) and with Willy walking, keeps pace with a 60 Hz display, in both schemes, with the room's light
+on and off, with the radio playing and with the computer on.
 A sample counts only once he has walked through enough of it; he rests between his walks, so it
 is taken again until he has. Needs a window that is actually painting, so it opens one: a
 headless or hidden Chrome throttles its frames and measures nothing."""
@@ -17,13 +16,8 @@ TRIES = 16  # he may nap where he is for up to 50 s (willy-life.js)
 # a frame at 60 Hz, plus a millisecond of the timer's own jitter
 FRAME_MS = 1000 / 60 + 1
 
-# something moving over the room, so the room is composited every frame, whatever Willy does
-MOVER = """(() => {
-  const m = document.createElement('span');
-  m.style.cssText = 'position:absolute;left:0;top:0;width:40px;height:40px;background:#fff;z-index:9';
-  document.querySelector('.stage').append(m);
-  (function go(t) { m.style.transform = 'translate(' + (t / 4 % 900) + 'px, 300px)'; requestAnimationFrame(go); })(0);
-})()"""
+# the scene drawn again on every frame, whatever Willy does: the worst a frame costs (the shadows too)
+MOVER = """(() => { (function go() { ROOMGL.redraw(); requestAnimationFrame(go); })(); })()"""
 # every frame's time, and how many of them Willy moved in
 REC = """(() => {
   const f = (window.__f = []), run = (window.__run = {});
@@ -32,7 +26,7 @@ REC = """(() => {
   (function t(n) {
     if (window.__run !== run) return; // a later sample's loop takes over
     f.push(n);
-    const c = document.querySelector('canvas.willy'), at = c && c.style.transform;
+    const p = window.ROOMGL && ROOMGL.willy && ROOMGL.willy.now(), at = p && [p.x, p.y, p.z, p.clip].join();
     if (at && was && at !== was) __w++;
     was = at;
     requestAnimationFrame(t);
@@ -62,15 +56,16 @@ try:
             # (and the computer off: it stays on from one load to the next, and the case that
             # switches it on would leave it on for the next size's cases, and switch it off there)
             b.js(f"sessionStorage.setItem('room-light', '{light}'); sessionStorage.removeItem('radio'); sessionStorage.removeItem('radio-projector'); sessionStorage.removeItem('pc:on')")
-            b.nav(base + "/index.html", SETTLE)
-            if not b.js("document.documentElement.classList.contains('iso')"):
+            b.nav(base + "/index.html?willy", SETTLE)
+            time.sleep(6)  # (the scene and Willy come up)
+            if not b.js("!!(window.ROOMGL && ROOMGL.ready && ROOMGL.willy)"):
                 failures.append(f"{w} x {h} {scheme}, light {light}: the room shows")
                 print("FAIL  " + failures[-1])
                 continue
             if radio:
-                b.js("document.querySelector('.radio-face .power').click()")
+                b.js("RADIO.power(true)")
             if pc:
-                b.js("document.querySelector('.pc .power').click()")
+                b.js("ROOMGL.pc.power(true)")
             b.js(MOVER)
             time.sleep(1)
             for _ in range(TRIES):

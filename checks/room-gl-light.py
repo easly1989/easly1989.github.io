@@ -42,7 +42,7 @@ KEYBOARD = """(() => { const q = ROOMGL.objects.pc.localToWorld(new ROOMGL.THREE
 def go(b, base, query="", light=None, scheme="light", motion="reduce", settle=1.2):
     """A visit to the room, its light as left (or none left: a fresh visit)."""
     b.media(prefers_color_scheme=scheme, prefers_reduced_motion=motion)
-    b.nav(base + "/index.html?room&roomgl", 1)
+    b.nav(base + "/index.html?room", 1)
     b.js("sessionStorage.removeItem('room-light')" if light is None else f"sessionStorage.setItem('room-light', '{light}')")
     b.js("sessionStorage.removeItem('pc:on')")  # (the computer a visit of the session left on is not this visit's: the address says whether its screen is on)
     b.call("Page.navigate", url=base + "/index.html?room" + query)

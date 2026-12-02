@@ -243,7 +243,7 @@
   try {
     visit = sessionStorage.getItem("room") === "1";
   } catch (e) {}
-  if (bar && (visit || state.on) && !document.documentElement.classList.contains("iso")) {
+  if (bar && (visit || state.on) && !document.documentElement.classList.contains("gl")) {
     var set = document.createElement("div");
     set.className = "page-radio";
     set.setAttribute("role", "group");

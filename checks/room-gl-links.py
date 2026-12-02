@@ -30,7 +30,7 @@ EXPECTED = [
     ("B", "Write to me: a project, a licence, or just to talk shop"), ("B", "Sound effects"), ("B", "Volume"), ("B", "Old computer's power switch"),
 ]
 READY = "!!(window.ROOMGL && window.ROOMGL.ready && window.ROOMGL.links)"
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on')"
 
 
 def wait(b, limit=40):

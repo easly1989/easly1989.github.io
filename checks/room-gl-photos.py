@@ -18,7 +18,7 @@ def check(ok, what):
 
 
 READY = "!!(window.ROOMGL && window.ROOMGL.ready && window.ROOMGL.moves)"
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on')"
 
 
 def wait(b, expr, limit=40):

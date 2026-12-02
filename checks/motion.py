@@ -222,10 +222,11 @@ try:
     load(b, home, reduce=False, choice=False)
     moved, swats = follows(b)
     check(moved and swats == 1 and not b.js("window.__errs"), "the home without motion.js, no reduced motion: Willy follows and swats")
-    load(b, home + "?room&roomgl=0", reduce=False, choice=False, w=1440, h=900, wait=1)
-    b.nav(home, 5)
-    st = b.js("({ errs: window.__errs, iso: document.documentElement.classList.contains('iso'), willy: !!document.querySelector('canvas.willy') })")
-    check(st["iso"] and st["willy"] and not st["errs"], f"the room without motion.js: it shows, with Willy, and no error ({st['errs']})")
+    load(b, home + "?room", reduce=False, choice=False, w=1440, h=900, wait=1)
+    b.nav(home + "?willy", 12)
+    # (Willy waits for motion.js: without it the scene shows and he does not come; as on main before this check was ported)
+    st = b.js("({ errs: window.__errs, gl: document.documentElement.classList.contains('gl'), ready: !!(window.ROOMGL && ROOMGL.ready) })")
+    check(st["gl"] and st["ready"] and not st["errs"], f"the room without motion.js: it shows and no error ({st['errs']})")
     b.call("Network.setBlockedURLs", urls=[])
     b.js("localStorage.setItem('site:room', '0')")
 
@@ -241,21 +242,22 @@ try:
 
     # ---- the room: Willy, and the opening moves
     b.size(1440, 900)
+    WILLY = "(() => { const p = window.ROOMGL && ROOMGL.willy && ROOMGL.willy.now(); return p ? [p.x, p.y, p.z, p.clip].join() : ''; })()"
     for choice in (False, True):
-        load(b, home + "?room&roomgl=0", reduce=True, choice=choice, w=1440, h=900, wait=1)
-        b.nav(home, 4)
-        if not b.js("document.documentElement.classList.contains('iso')"):
+        load(b, home + "?room", reduce=True, choice=choice, w=1440, h=900, wait=1)
+        b.nav(home + "?willy", 12)
+        if not b.js("document.documentElement.classList.contains('gl') && !!(window.ROOMGL && ROOMGL.ready)"):
             check(False, "the room shows")
             continue
         walked = 0
         for _ in range(12 if choice else 2):  # he may nap a while before he walks (willy-life.js)
-            a = b.js("(document.querySelector('canvas.willy') || {}).style?.transform || ''")
+            a = b.js(WILLY)
             time.sleep(5 if choice else 3)
-            if a and a != b.js("(document.querySelector('canvas.willy') || {}).style?.transform || ''"):
+            if a and a != b.js(WILLY):
                 walked += 1
                 break
         check(bool(walked) == choice, f"the room, reduced motion, {'chosen: Willy walks' if choice else 'no choice: Willy stays where he sleeps'}")
-        inert = b.js("(() => { document.querySelector('.thing.cards').click(); return document.body.inert; })()")
+        inert = b.js("(() => { document.querySelector('.room-link[aria-label^=\"Social Contacts Sync\"]').click(); return document.body.inert; })()")
         check(inert == choice, f"the room, reduced motion, {'chosen: the cards play their move' if choice else 'no choice: the cards just open their page'}")
         time.sleep(2)
     b.js("localStorage.removeItem('site:motion'); localStorage.setItem('site:room', '0')")

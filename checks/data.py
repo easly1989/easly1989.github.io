@@ -374,7 +374,7 @@ check(set(pro) == every, f"a professional page per project, About and Donate, pr
 titles = Counter(re.search(r"<title>(.*?)</title>", t).group(1) for t in pro.values())
 check(all(n == 1 for n in titles.values()), "every professional page has a title of its own")
 home = pages["index.html"]
-home_pro = home[home.index('<div class="pro">') : home.index('<div class="mat"')]
+home_pro = home[home.index('<div class="pro">') : home.index('<div class="room-data"')]
 LINK = r'<a[^>]*?href="(?!https?:|mailto:|#)([^"]*)"'  # a link to a page of this site
 leads = {f"pro/{i}": sorted(set(re.findall(LINK, t)) - {"../index.html"} - {f"{n}.html" for n in pro}) for i, t in pro.items()}
 leads["index.html (the professional home)"] = sorted(set(re.findall(LINK, home_pro))
@@ -413,8 +413,8 @@ site_js = (ROOT / "site.js").read_text(encoding="utf-8")
 check(all(f'"{w}, "' in site_js for w in sync.STAGE.values()) and sync.VERSION.pattern in site_js,
       "site.js writes a release's stage in sync.py's words and takes a version as sync.py does")
 
-room = (ROOT / "room.js").read_text(encoding="utf-8")
-check('tag.querySelector(".label")' in room and "Planora" not in re.sub(r"//.*", "", room),
-      "room.js takes Planora's jar label from the bench's label, not from a copy of its own")
+links = re.sub(r"//.*", "", (ROOT / "gl" / "links.js").read_text(encoding="utf-8"))
+check('querySelector(".room-data")' in links and "Planora" not in links,
+      "the scene's link layer takes each object's name and tag from the home's room-data, not from a copy of its own")
 
 sys.exit(1 if failures else 0)

@@ -30,7 +30,7 @@ def open(b, query, motion="reduce"):
     b.media(prefers_reduced_motion=motion, prefers_color_scheme="light")
     b.size(1440, 900)
     b.nav(base + "/index.html", 0.5)
-    b.js("localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.removeItem('room-gl-failed')")
+    b.js("localStorage.setItem('site:room','1');sessionStorage.removeItem('room-gl-failed')")
     b.nav(base + "/index.html" + query, 1)
 
 
@@ -47,7 +47,7 @@ try:
     check(True, "the workbench starts with the mug, and draws")
     check(b.js("BENCH.names.includes('mug') && BENCH.name === 'mug'") and b.js("!!document.querySelector('nav[aria-label=Workbench] a[href=\"?bench=mug\"]')"),
           "it lists the objects there are, each a link, and says which it shows")
-    check(b.js("document.documentElement.classList.contains('gl') && !document.documentElement.classList.contains('iso')"), "the CSS room is not there")
+    check(b.js("document.documentElement.classList.contains('gl')"), "the scene is the room")
     time.sleep(0.5)
 
     # the shape: it stands on z = 0, 124 px high and about 131 across, as the CSS room's mug

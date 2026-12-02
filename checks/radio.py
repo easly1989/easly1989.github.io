@@ -1,10 +1,9 @@
 """The radio, as a reader hears it: off at first, with nothing fetched; switched on by its knob
-in the room it plays the tuned station at 0.4, and its projector shows the track on the wall; the next station
+in the scene it plays the tuned station at 0.4; the next station
 is fetched only once tuned in. It carries on from page to page where it would be by now; in
 the console it is quiet, and back out it carries on from where it stopped. In a visit to the
 room every page's bar carries the radio, whose knobs stop it and change station. About credits every
-track. With the radio on, every station's words on the wall are inside the window at every size,
-and clicking the projector shuts it for the visit. Out of the room while it plays, every page
+track. Out of the room while it plays, every page
 still carries the radio that stops it. Needs a window that is actually painting, so it opens one, with autoplay allowed."""
 import json
 import sys
@@ -33,6 +32,10 @@ TOGGLE = """(() => { const t = document.querySelector('header.bar .page-radio .p
 
 failures = []
 
+POWER = '.room-link[aria-label="Radio"]'
+TUNE = '.room-link[aria-label="Next station"]'
+KNOB = """document.querySelector('.room-link[aria-label="Radio"]').getAttribute('aria-pressed')"""
+
 
 def check(ok, what):
     print(("ok    " if ok else "FAIL  ") + what)
@@ -41,6 +44,10 @@ def check(ok, what):
 
 
 def press(b, sel):
+    if sel.startswith(".room-link"):
+        # (the scene's buttons are laid over what is drawn, round its shape: the element's own click, which is what a press does)
+        b.js(f"document.querySelector('{sel}').click()")
+        return
     pt = b.js(POINT + f"('{sel}')")
     if not pt:
         check(False, f"{sel} can be pointed at")
@@ -77,23 +84,21 @@ try:
 
     # off at first, and nothing fetched
     check(b.js(HEAR) is None and not b.js(FETCHED), "the radio is off at first, and no track has been fetched")
-    check(b.js("document.querySelector('.radio-face .power').getAttribute('aria-pressed')") == "false", "its power knob is a labelled button, not pressed")
+    check(b.js(KNOB) == "false", "its power knob is a labelled button, not pressed")
     # on: the tuned station, at 0.4, named on its tag
-    press(b, ".radio-face .power")
+    press(b, POWER)
     time.sleep(3)
     h = b.js(HEAR)
     check(bool(h) and h["playing"] and h["src"].endswith("lofi_1.mp3") and abs(h["volume"] - 0.4) < 1e-6 and h["t"] > 1, f"switched on, it plays the tuned station at 0.4 ({h})")
-    check(b.js("document.querySelector('.radio-face .power').getAttribute('aria-pressed')") == "true", "and its knob is pressed")
-    tag = b.js("(() => { const t = document.querySelector('.radio-face .vh'), p = document.querySelector('.projection'); return { text: t.textContent, live: t.getAttribute('aria-live'), wall: p.textContent, lit: p.classList.contains('lit') }; })()")
-    check(tag["live"] == "polite" and tag["text"].startswith("On the radio:") and tag["lit"] and len(tag["wall"]) > 4, f"the projector shows the track on air on the wall, and a screen reader hears it ({tag})")
+    check(b.js(KNOB) == "true", "and its knob is pressed")
+    check(b.js("RADIO.state().on") is True, "and the radio says it is on")
     # the next station: fetched only now
-    press(b, ".radio-face .tune")
+    press(b, TUNE)
     time.sleep(2)
     h = b.js(HEAR)
     fetched = b.js(FETCHED)
     check(bool(h) and h["playing"] and h["src"].endswith("lofi_2.mp3"), f"the tuning knob goes to the next station ({h and h['src']})")
     check(sorted(set(fetched)) == ["lofi_1.mp3", "lofi_2.mp3"], f"each track is fetched only once its station is tuned in ({sorted(set(fetched))})")
-    check(b.js("document.querySelector('.projection').textContent") != tag["wall"], "and the projection names the new track")
 
     # across pages: where it would be by now
     t0 = b.js(HEAR)["t"]
@@ -137,33 +142,7 @@ try:
     check(bool(h) and h["playing"] and h["src"].endswith("ambient.mp3"), f"and its tuning knob changes station ({h and h['src']})")
 
 
-    # what the projector throws on the wall, every station's, is inside the window at every
-    # size the room shows at, and goes when the projector is shut
-    INSIDE = """(() => { const out = []; for (const e of document.querySelectorAll('.projection b, .projection small')) {
-      const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect();
-      if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) out.push(e.textContent + ' ' + [b.left, b.top, b.right, b.bottom].map(Math.round)); }
-      return out; })()"""
     b.nav(base + "/index.html", 3)
-    if not b.js("RADIO.state().on"):
-        press(b, ".radio-face .power")
-    for w, hh in [(1280, 720), (1366, 768), (1440, 900), (1920, 1080), (2560, 1080)]:
-        b.size(w, hh)
-        b.nav(base + "/index.html", 3)
-        cut = []
-        for _ in range(5):
-            cut += b.js(INSIDE)
-            b.js("RADIO.next()")
-            time.sleep(0.3)
-        check(not cut and b.js("document.querySelector('.projection').classList.contains('lit')"), f"{w}x{hh}: the projection is on the wall and every station's words are inside the window" + (f" ({cut})" if cut else ""))
-    b.size(1440, 900)
-    time.sleep(2)  # the room reloads itself on a resize: let it, before loading it again
-    b.nav(base + "/index.html", 3)
-    press(b, ".projector .proj-hit")
-    time.sleep(0.6)
-    shut = b.js("[document.querySelector('.projection').classList.contains('lit'), document.querySelector('.proj-hit').getAttribute('aria-pressed'), getComputedStyle(document.querySelector('.projection')).visibility, document.querySelector('.radio-face .vh').textContent]")
-    check(not shut[0] and shut[1] == "false" and shut[2] == "hidden" and shut[3].startswith("On the radio:"), f"clicking the projector shuts it, and a screen reader still hears what is on air ({shut})")
-    b.nav(base + "/index.html", 3)
-    check(b.js("document.querySelector('.proj-hit').getAttribute('aria-pressed')") == "false", "and it stays shut for the visit")
 
     # out of the room while it plays, the pages still carry the radio, since it is how it stops
     b.js("sessionStorage.setItem('room', '0')")

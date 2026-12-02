@@ -1,14 +1,11 @@
-"""Willy in the scene (#160, ticket 09): the cat is drawn into the same three.js scene as the room (`?roomgl&willy`; the CSS room's own Willy, with the
-canvases over it, is what `willy-*.py` check until the scene replaces it): no canvas of his own; he is hidden by what stands in front of him (the
-computer) and hides what is behind him, judged by the scene's depth and not by outlines; his shadow is the scene's light's (castShadow); he walks the
+"""Willy in the scene (#160, ticket 09): the cat is drawn into the same three.js scene as the room (`?willy`): no canvas of his own; he is hidden by what stands in
+front of him (the computer) and hides what is behind him, judged by the scene's depth and not by outlines; his shadow is the scene's light's (castShadow); he walks the
 scene's surfaces (the desk, the cushion, the shelf, the computer's top) and keeps out of its solids (`ROOM`, made from the scene: gl/room-api.js); his
 button is the room's last Tab stop and answers Enter; under reduced motion he sleeps on the cushion. Headless Chrome, software drawing, a minute or two.
 
-What of his world is not in the scene yet is not checked here: the plant (willy-gl-plant.py) and the fly (willy-gl-fly.py); the toys, what he knocks off the
-desk and the mug and the jar he taps are in the scene and checked by willy-gl-play.py; that he keeps out of the way of the objects that are links (willy-way.py:
-ticket 11); the old computer's keyboard and sounds (willy-props.py, willy-sound.py: ticket 14); his box (willy-box.py), that he never flips
-(willy-flips.py: a clock that moves 1/60 s a frame, for the scene) and that he can be petted by the pointer (willy-pet.py) until the scene is the room: all
-of those stay as they are and keep passing on the CSS room."""
+The plant (willy-gl-plant.py), the fly (willy-gl-fly.py), the toys, what he knocks off the desk and the mug and the jar he taps (willy-gl-play.py) have their own checks.
+The checks of the CSS room's Willy went with that room and have no equivalent here: that he keeps out of the way of the objects that are links, the old computer's
+keyboard and sounds, his box, that he never flips, and that he can be petted by the pointer."""
 import json
 import sys
 import time
@@ -20,7 +17,7 @@ failures = []
 ENTER = chr(13)
 LABEL = "Willy. You can pet him!"
 # (and the room's light on, as left: a first load of a visit is dark for a few seconds, and the pictures he is compared in would change with it)
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on')"
 
 
 def check(ok, what):
