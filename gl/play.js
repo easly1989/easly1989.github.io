@@ -12,6 +12,9 @@ const cx = (x) => x + X0,
 // a flick that takes v px/s to slide a thing d px in the CSS room is sent harder here: the mat grips (friction .8 against .45), and a thing slides about 0.43 of the way (gl/physics.js)
 const GRIP = 1.55;
 
+const UP = new THREE.Vector3(0, 0, 1),
+  YAW = new THREE.Quaternion(),
+  LAID = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2 - 0.35, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2)); // (a leaf grows up from its base: laid along the way he faces, a little drooping, then rolled a quarter)
 let carried = null, leafN = 0; // (the leaf in his mouth, and how many he has brought)
 const cx_ = (x) => x - X0,
   cy_ = (y) => Y0 - y;
@@ -60,6 +63,7 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
   });
   let aimed = null; // the thing he is pawing at, and what the line says once it falls
   phys.on("knocked", (e) => {
+    if (e.name === "soil") return; // (a clump of soil that rolls off is not a thud of its own)
     setTimeout(() => effect((crt) => crt.thud()), 350); // (out of sight, on the floor)
     if (aimed && e.object === aimed.el) announce(aimed.line, true), (aimed = null);
   });
@@ -169,9 +173,10 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
       if (!pc) return true;
       const r = css(pc),
         [px, py] = GL.project(x, y, 0),
-        [x0, y0] = GL.project(r.x0, r.y1, 0),
-        [x1, y1] = GL.project(r.x1, r.y0, 0);
-      return px < Math.min(x0, x1) - 20 || px > Math.max(x0, x1) + 20 || py < Math.min(y0, y1) - 20 || py > Math.max(y0, y1) + 20; // (not behind the computer's case, as the reader sees it)
+        c = [r.x0, r.x1].flatMap((a) => [r.y0, r.y1].flatMap((b) => [r.z0, r.z1].map((z) => GL.project(a, b, z)))), // (the case's eight corners, as the reader sees them)
+        xs = c.map((p) => p[0]),
+        ys = c.map((p) => p[1]);
+      return px < Math.min(...xs) - 20 || px > Math.max(...xs) + 20 || py < Math.min(...ys) - 20 || py > Math.max(...ys) + 20; // (not behind the computer's case)
     },
     // the plant on the shelf (its pot, gl/pot.js): where it is while it stands there with a leaf on it, else none; and butted off
     plant: () => {
@@ -205,7 +210,8 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
       carry(at, heading) {
         if (!carried) return;
         carried.position.set(cx_(at[0]), cy_(at[1]), at[2]);
-        carried.rotation.set(0.5, 0, (-heading * Math.PI) / 180);
+        // (a leaf grows up from its base: laid along the way he faces, a little drooping, its base in his mouth)
+        carried.quaternion.copy(YAW.setFromAxisAngle(UP, (heading * Math.PI) / 180)).multiply(LAID); // (turned as he is; its flat side up)
         GL.redraw();
       },
     },

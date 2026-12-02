@@ -525,6 +525,7 @@ async function live() {
     paw("", 0, true);
     const r = await bother(kind, p).catch((e) => (console.warn("Willy stays:", e), null));
     if (r) {
+      desk?.leaf.lose(); // (a leaf he carried, the show cut short: back on the plant)
       says.classList.remove("on");
       saying = 0;
       fleeing = r.fleeing || false;

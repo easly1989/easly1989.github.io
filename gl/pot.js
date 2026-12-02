@@ -107,13 +107,16 @@ export function pot({ phys, scene, objects, reduced, between = ([a, b]) => a + M
       phys.push(g, [v.x * U + away.x, v.y * U + away.y, Math.max(v.z * U * -0.25, 120) + away.z], [av.x / (2 * Math.PI), av.y / (2 * Math.PI), av.z / (2 * Math.PI) + Math.sign(cx) * 0.4]);
     }
     // the soil, out of its mouth
-    const mouth = new THREE.Vector3(0, 0, 50).applyQuaternion(turn).add(at);
+    const up = new THREE.Vector3(0, 0, 1).applyQuaternion(turn),
+      mouth = new THREE.Vector3(0, 0, 50).applyQuaternion(turn).add(at);
     const dirt = new THREE.MeshStandardMaterial({ color: "#4b3626", roughness: 1 });
     for (let k = 0; k < CLUMPS; k++) {
       const rad = 2.4 + Math.random() * 2.6,
         c = mesh(new THREE.IcosahedronGeometry(rad, 1), dirt);
       c.scale.set(1, 1, 0.7);
-      c.position.set(mouth.x + (Math.random() - 0.5) * 30, mouth.y + (Math.random() - 0.5) * 30, mouth.z + 6 + Math.random() * 12);
+      // (out of the mouth, along the way it points, whichever way it lies, and above the desk)
+      c.position.copy(mouth).addScaledVector(up, 6 + Math.random() * 12).add(new THREE.Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0).applyQuaternion(turn));
+      c.position.z = Math.max(c.position.z, 6);
       scene.add(c);
       objects["pot-soil-" + k] = c;
       phys.add(c, { shape: { ball: rad * 0.8 }, name: "soil", density: 1, friction: 0.9, restitution: 0.08 });

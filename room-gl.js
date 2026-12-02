@@ -657,13 +657,17 @@ async function start() {
     .then((m) => m.physics({ scene, objects, invalidate, reduced, project: (p) => linkLayer.project(p), zoomed: () => view.z !== 1 }))
     .then(async (p) => {
       api.physics = phys = p;
+      // the plant's pot on the shelf: a body, butted off by Willy, broken where it lands (gl/pot.js); first, since Willy waits for the toys and wants the pot there (an extra: the room comes up without it)
+      try {
+        const { pot } = await import("./gl/pot.js");
+        api.pot = pot({ phys: p, scene, objects, reduced });
+      } catch (e) {
+        console.warn("[room-gl] no pot:", e);
+      }
       // Willy's toys: bodies of the physics, which the link layer's buttons press (gl/toys.js); the buttons follow them while anything moves
       const { toys } = await import("./gl/toys.js");
       api.toys = linkLayer.toys = toys({ phys: p, objects, scene, invalidate });
       linkLayer.mark(); // (the buttons are there to press now)
-      // the plant's pot on the shelf: a body, butted off by Willy, broken where it lands (gl/pot.js)
-      const { pot } = await import("./gl/pot.js");
-      api.pot = pot({ phys: p, scene, objects, reduced });
       // the speaker's cable, whole or cut as the site's sound is (the mute is the reader's, kept by crt.js)
       const { wire } = await import("./gl/hifi.js");
       let muted = false;
