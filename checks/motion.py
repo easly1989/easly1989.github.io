@@ -222,7 +222,7 @@ try:
     load(b, home, reduce=False, choice=False)
     moved, swats = follows(b)
     check(moved and swats == 1 and not b.js("window.__errs"), "the home without motion.js, no reduced motion: Willy follows and swats")
-    load(b, home + "?room", reduce=False, choice=False, w=1440, h=900, wait=1)
+    load(b, home + "?room&roomgl=0", reduce=False, choice=False, w=1440, h=900, wait=1)
     b.nav(home, 5)
     st = b.js("({ errs: window.__errs, iso: document.documentElement.classList.contains('iso'), willy: !!document.querySelector('canvas.willy') })")
     check(st["iso"] and st["willy"] and not st["errs"], f"the room without motion.js: it shows, with Willy, and no error ({st['errs']})")
@@ -242,7 +242,7 @@ try:
     # ---- the room: Willy, and the opening moves
     b.size(1440, 900)
     for choice in (False, True):
-        load(b, home + "?room", reduce=True, choice=choice, w=1440, h=900, wait=1)
+        load(b, home + "?room&roomgl=0", reduce=True, choice=choice, w=1440, h=900, wait=1)
         b.nav(home, 4)
         if not b.js("document.documentElement.classList.contains('iso')"):
             check(False, "the room shows")

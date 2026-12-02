@@ -91,7 +91,7 @@ try:
     mouse(b, w["tx"], w["ty"], "mousePressed", "left")
     mouse(b, w["tx"], w["ty"], "mouseReleased", "left")
     time.sleep(3)
-    check(b.js("document.documentElement.classList.contains('iso')"), "a click on the link through the swat opens the room")
+    check(b.js("document.documentElement.classList.contains('gl')"), "a click on the link through the swat opens the room")
 
     # the keyboard: the focus on the link gets the swat
     b.js("localStorage.setItem('site:room', '0')")
