@@ -1,6 +1,6 @@
 // The old computer, its keyboard and its mouse (issue #160, ticket 04), as the CSS room has them in size and
 // place and drawn as real things: a beige case with a dished glass in a dark bezel, a floppy drive, a speaker, a power
-// switch, vents along its side and a yellow note stuck on it; a keyboard on its feet with sixty-four keys and their legends;
+// button, vents along its side and a yellow note stuck on it; a keyboard on its feet with sixty-four keys and their legends;
 // a ball mouse on its cord. Measured from the CSS room (px):
 // the case 368 wide (x), 280 deep (y) and 320 high; the keyboard 400 by 136 in front of it; the mouse 68 by 88 to its right.
 // Each is built with its origin at the middle of its foot, x east, y north (the case's back), z up; the room puts the set
@@ -49,6 +49,17 @@ function dish(w, h, bulge) {
   return g;
 }
 
+// the console's pixel font (VT323, as terminal.html takes it): asked for, and waited for a moment (the name on the front is drawn in it; without it, in a mono)
+async function pixelFont() {
+  if (!document.querySelector('link[href*="VT323"]')) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=VT323&display=swap";
+    document.head.append(l);
+  }
+  await Promise.race([document.fonts.load('30px "VT323"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+}
+
 export async function computer(renderer) {
   const group = new THREE.Group();
   const beige = plastic(BEIGE);
@@ -69,47 +80,77 @@ export async function computer(renderer) {
   const glassMesh = mesh(onFace(dish(256, 192, 9), "front", [GX, FY - 4, GZ]), glass, { cast: false });
   glassMesh.name = "screen-glass"; // (what the link layer's button for the screen is drawn round, and what the console's picture is taken of: gl/moves.js)
   group.add(glassMesh);
-  // the floppy drive: a raised panel 176 by 48 with its slot, and the light that says it is reading
-  const DX = -W / 2 + 32 + 88,
-    DZ = H - 240 - 24;
-  const drive = mesh(roundedBox(176, 5, 48, 1.8, 2), plastic("#d0c7af", 0.5));
-  drive.position.set(DX, FY - 2.5, DZ - 24);
+  // The front below the glass, laid out as the console's deck (terminal.html): the floppy bay on the left, and on the right, on one line, the name (bench 1.07), the speaker's round grille, the power
+  // light and the power button. The bay is a raised panel 160 by 48 with its slit and its lever; the grille a disc 24 across of dots; the light 7; the button 30 square.
+  const LINE = 32, // (the line they stand on, up from the foot)
+    DX = -90; // (the bay's middle)
+  const drive = mesh(roundedBox(160, 5, 48, 1.8, 2), plastic("#d0c7af", 0.5));
+  drive.position.set(DX, FY - 2.5, LINE);
   group.add(drive);
-  const slot = mesh(roundedBox(144, 3, 12, 1, 1), plastic("#2b2823", 0.7));
-  slot.position.set(DX, FY - 6, DZ - 24 + 16); // (its middle 26 px under the drive's top, as the CSS room's)
+  // (a slit, as the console's: thin, and flush with the panel)
+  const slot = mesh(roundedBox(128, 1.6, 4.5, 0.6, 1), plastic("#1d1b17", 0.8));
+  slot.position.set(DX, FY - 5.4, LINE + 16);
   group.add(slot);
-  const busy = mesh(roundedBox(20, 3, 12, 1, 1), plastic("#6a4a35", 0.5));
-  busy.position.set(-W / 2 + 208 + 10, FY - 1.5, H - 256 - 12); // (its top at 64 px under the case's top)
-  group.add(busy);
+  const lever = mesh(roundedBox(14, 2, 20, 1.2, 1), plastic("#8d846f", 0.5));
+  lever.position.set(DX, FY - 6, LINE + 16);
+  group.add(lever);
 
-  // the speaker: three slits 4 px wide, 12 apart; the power switch, a rocker with its light, at the bottom right
   const proxy = (w, h, d) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
     m.userData.proxy = true;
     return m;
   };
-  const speaker = new THREE.Group(); // (a grille: the switch of the site's sound is the speaker in the corner, gl/hifi.js)
+  // the speaker: a round grille of dots (a grille: the switch of the site's sound is the speaker in the corner, gl/hifi.js)
+  const speaker = new THREE.Group();
   speaker.name = "grille";
-  for (let i = 0; i < 3; i++) {
-    const slit = mesh(roundedBox(4, 3, 40, 1, 1), plastic("#47423a", 0.7));
-    slit.position.set(-W / 2 + 232 + i * 12 + 2, FY - 1, 28);
-    speaker.add(slit);
-  }
+  const dots = await paint(renderer, 128, 128, (g) => {
+    g.fillStyle = "#cdc3a9";
+    g.fillRect(0, 0, 128, 128);
+    g.fillStyle = "#6f6655";
+    for (let y = 6; y < 128; y += 12)
+      for (let x = 6; x < 128; x += 12) {
+        g.beginPath();
+        g.arc(x, y, 2.4, 0, Math.PI * 2);
+        g.fill();
+      }
+  });
+  const disc = mesh(new THREE.CircleGeometry(12, 32), new THREE.MeshStandardMaterial({ map: dots, roughness: 0.8 }), { cast: false });
+  const ring = mesh(new THREE.TorusGeometry(12, 1, 8, 32), plastic("#b9af95", 0.6));
+  disc.position.y = -0.4;
+  ring.position.y = -0.8;
+  for (const m of [disc, ring]) m.rotation.x = Math.PI / 2;
+  speaker.add(disc, ring);
+  speaker.position.set(100, FY, LINE);
   group.add(speaker);
-  const rocker = mesh(roundedBox(36, 6, 36, 3, 2), plastic("#5a5248", 0.45));
+  // the name, in the console's pixel font, on the same line as the grille, its right edge a little before it
+  await pixelFont();
+  const name = await paint(renderer, 160, 40, (g) => {
+    g.font = '30px "VT323", monospace';
+    g.textBaseline = "middle";
+    g.textAlign = "right";
+    g.fillStyle = "rgba(255,255,255,0.55)";
+    g.fillText("bench 1.07", 154, 21);
+    g.fillStyle = "#8d846f";
+    g.fillText("bench 1.07", 154, 20);
+  });
+  const badge = mesh(new THREE.PlaneGeometry(80, 20), new THREE.MeshStandardMaterial({ map: name, transparent: true, roughness: 0.9, depthWrite: false }), { cast: false });
+  badge.rotation.x = Math.PI / 2;
+  badge.position.set(75 - 40, FY - 0.3, LINE);
+  group.add(badge);
+  // the power button, a square of dark plastic (the switch and a hit area round it, which draws nothing: what the pointer finds, gl/links.js), and its light, small, on its left
+  const rocker = mesh(roundedBox(30, 6, 30, 7, 4), plastic("#5a5248", 0.45));
   rocker.name = "power-rocker";
-  // (the switch and a hit area round it, which draws nothing: what the pointer finds, gl/links.js)
   const power = new THREE.Group();
   power.name = "power-switch";
-  power.position.set(-W / 2 + 318, FY - 3, 32);
-  power.add(rocker, proxy(48, 12, 48));
+  power.position.set(152, FY - 3, LINE);
+  power.add(rocker, proxy(42, 12, 42));
   group.add(power);
   const ledMat = plastic("#4d5a4f", 0.4);
   ledMat.emissive = new THREE.Color("#3dff6a"); // (its power light: lit while the screen is on, gl/lighting.js)
   ledMat.emissiveIntensity = 0;
-  const led = mesh(new THREE.CylinderGeometry(6, 6, 3, 20), ledMat);
+  const led = mesh(new THREE.CylinderGeometry(3.6, 3.6, 3, 20), ledMat);
   led.rotation.x = Math.PI / 2;
-  led.position.set(-W / 2 + 350, FY - 1.5, 78);
+  led.position.set(126, FY - 1.5, LINE);
   group.add(led);
 
   // the side the camera sees: vents, eight upright slots 8 px wide and 96 long, 24 apart

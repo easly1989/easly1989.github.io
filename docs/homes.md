@@ -117,6 +117,9 @@ yet in the scene: the toys, the computer's controls, the contact sheet, the weat
 (their tickets). The debug panel has a Links section to point at an object, give it the keyboard's ring or show the
 boxes; it goes with the other panels at #175.
 
+The front of the old computer's case is laid out as the console's deck (terminal.html): the floppy bay on the left (a raised panel with a thin slit and its lever), and on one line on the right the name
+("bench 1.07", in the console's pixel font), the speaker's round grille of dots, the power light, small, and the power button, a square of dark plastic, which is the switch (it was a rocker at the foot).
+
 The old computer's console (ticket 14, the way in): once the computer waits at its prompt (on, not broken, not in error), its keyboard is a button (`pc-keyboard`: "Use the old computer", with a tag; not there while it is
 off or starting, or fried, or in error; the link layer asks again when its state changes). The screen is not a button. Pressed, `moves.enterConsole()` types "tty" at the prompt, a key every 60 ms with its click (`pc.type`, `CRT.key`), and after 300 ms lays over
 the room a picture of the screen, as it is (the canvas of `pc`, at the glass's rectangle on the window), carrying the view-transition name `crt`; the page, terminal.html, opens, and its screen morphs from it
