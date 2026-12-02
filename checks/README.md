@@ -95,8 +95,12 @@ of motion that forgets it measures a room in which Willy only sleeps.
 - `willy-gl-play.py` — Willy plays in the scene (#160, ticket 13, slice C): he has a desk to play on; his toys are solid to him and each has a place
   beside it where he can stand; he goes up to a toy, notices it and bats it, and it shows its effect; he rolls onto his back by the yarn; eats
   a treat the bag spilled; pushes one of the odds and ends near the desk's front edge off it, and it falls; taps the mug or the jar, which rocks;
-  a toy the reader presses he comes to. The actions of the plant and the fly are left out until they are in the scene. What the CSS room's
+  a toy the reader presses he comes to. The action of the fly is left out until it is in the scene. What the CSS room's
   willy-toys.py, willy-fall.py, willy-push.py and willy-prop-actions.py check stays checked there. A few minutes, on a real GPU.
+- `willy-gl-plant.py` — the plant's pot in the scene (#160, ticket 13, slice D): it stands on the shelf as a body of its own and is solid to him;
+  he takes a leaf off the plant and brings it down to the desk, where it lies among the odds and ends; he butts the pot off the shelf, and it
+  lands, breaks in two pieces, spills its soil in clumps, and the pieces lie still on the desk, the leaves on the big one, known to the room's
+  boxes; he is back on the desk; nothing throws; under reduced motion it stays whole on the shelf. A few minutes, on a real GPU.
 - `room-gl-speaker.py` — the hanging speaker of the scene (#195): it hangs high in the corner, inside the walls and cut by the frame's top; the old
   computer's speaker is a grille with no button and no slash; pressed, the cable is cut at once with sparks, a second press while it is at it is
   not answered, the sound is gone after the crackle, the ends come apart and settle; pressed again, tape goes on and the cable is whole and the

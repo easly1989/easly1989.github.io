@@ -576,6 +576,7 @@ async function start() {
     snaps,
     physics: null, // (once it is made)
     toys: null, // (Willy's toys, once the physics is up)
+    pot: null, // (the plant's pot, with it)
     speaker: null, // (the hanging speaker's cones, gl/hifi.js `react`)
     volume: null, // (its volume wheel's controls, `volume`)
     ready: false,
@@ -660,6 +661,9 @@ async function start() {
       const { toys } = await import("./gl/toys.js");
       api.toys = linkLayer.toys = toys({ phys: p, objects, scene, invalidate });
       linkLayer.mark(); // (the buttons are there to press now)
+      // the plant's pot on the shelf: a body, butted off by Willy, broken where it lands (gl/pot.js)
+      const { pot } = await import("./gl/pot.js");
+      api.pot = pot({ phys: p, scene, objects, reduced });
       // the speaker's cable, whole or cut as the site's sound is (the mute is the reader's, kept by crt.js)
       const { wire } = await import("./gl/hifi.js");
       let muted = false;

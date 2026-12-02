@@ -57,7 +57,9 @@ try:
     check(load(b, base, "no-preference"), "the scene is up with its physics")
     check(b.js("ROOMGL.physics.solids") > 100, f"the room is built as colliders ({b.js('ROOMGL.physics.solids')})")
     st = b.js("ROOMGL.physics.state()")
-    check(len(st["bodies"]) == 7 and all(x["asleep"] for x in st["bodies"]) and st["running"] is False, "the seven odds and ends are bodies, asleep, and nothing is running")
+    odds = [x for x in st["bodies"] if x["name"] != "plant"]
+    check(len(odds) == 7 and all(x["asleep"] for x in st["bodies"]) and st["running"] is False, "the seven odds and ends are bodies, asleep, and nothing is running")
+    check(len(st["bodies"]) - len(odds) == 1, "and the plant's pot is one too, on the shelf (slice D)")
     # (the odds and ends are put where they cannot be in the way: a row along the desk's back edge, on the bare wood)
     b.js("Object.entries(ROOMGL.objects).filter(([n]) => n.startsWith('loose-')).forEach(([n, o], k) => ROOMGL.physics.place(o, [-900 + k * 130, 560, -4]))")
     time.sleep(1.5)

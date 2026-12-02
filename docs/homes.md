@@ -182,8 +182,15 @@ physics' `where`, `state`), a flick (the CSS room's speed times 1.55: the mat gr
 tapped), his toys (`toys.list()`, `touch`, `treats`, `eat`) and the toys' places: after his actions are made each toy is put, if no place beside it is one he can stand at, where there is one and it shows
 (`settle`). His toys are solid to him (the room's boxes name them, `room-api.js`, and are measured again once any has moved). What he does: goes up to a toy, notices it and bats it, and it shows its effect;
 rolls onto his back by the yarn; eats a treat; pushes one of the odds and ends off the desk's edge (the live line says so when it falls, and a thud is heard); taps the mug or the jar, which rocks. A toy the
-reader presses (`toytouch`, from the window) he may come to, by chance. The plant's leaf and pot and the fly are not in the scene yet: their actions ("knock the plant off", "bring a leaf", "watch a fly")
-are left out, and their parts of the desk answer "none". The debug panel's "Willy plays" section starts each action.
+reader presses (`toytouch`, from the window) he may come to, by chance. The fly is not in the scene yet: its action ("watch a fly") is left out, and its part of the desk answers "none". The debug
+panel's "Willy plays" section starts each action.
+
+The plant's pot (ticket 13 slice D, `gl/pot.js`): the plant on the shelf is a body of the physics (`ROOMGL.pot`; the shelf's colliders are not made of it, `userData.apart`), asleep until Willy butts it off
+the shelf's north end (`tipPlant`: a push along the shelf, hard enough for its middle to pass the edge). Where it lands, the speed it had gone in one step, it breaks along a crack in two pieces, each a
+body (`pot-big`, with the soil and the leaves; `pot-small`), thrown a little apart, and its soil spills out of its mouth in clumps (`pot-soil-*`) that roll and lie. The crack, a thud and the live line are
+heard and said ("The plant's pot hits the desk and cracks."). The room's boxes name the pot, whole or in pieces ("the plant", `room-api.js`, `pot-*`), and are measured again once they have come to rest.
+He brings a leaf too: he goes up the shelf to the plant, takes one of its leaves (a small copy of it hangs from his mouth, `desk.leaf.carry`) and puts it down on the desk, where it is one of the odds and
+ends (`loose-plant-leaf-n`). Under reduced motion nothing pushes the pot: it stays whole where it stands.
 
 Willy's toys (ticket 13 slice B, `gl/toys.js`, `gl/rope.js`): two to four of the yarn, the crinkle ball, the catnip mouse, the treat bag and, now and then, the paper bag lie on the desk on each
 visit (all five with `?toys`, those named with `?toys=yarn,bag`, none with `?toys=none`), put where they go into nothing after the odds and ends (room-gl.js `scatter`), in the CSS room's sizes.
