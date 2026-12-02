@@ -40,13 +40,25 @@ clip goes through the ground.
   and the tops of the legs filled out, the tail fluffed. It turns him to face +x, as the room has
   him at heading 0.
 - **Coat.** The coat from Carlo's photos, as ellipsoids at rest, with uneven edges:
-  - a black cap, over his right ear and round his left eye;
+  - a black cap, over his right ear and across the top of his head (his face is retouched after the build, below);
   - a black saddle;
   - a white band across the hips;
   - a black rump and tail.
 
   It picks between the model's white coat (its orange patch bleached) and its black one, greyed
   to Willy's black, and bakes the result onto an unwrap of its own: the model's mirrors the head.
+- **Face, retouched after the build.** On Carlo's photos the black of his forehead is one band, from his right ear across to his left eye, the white of his face running up between his eyes to a point,
+  and the fur of the ear on the right (as the face is seen) is black, its inside pink; the build's cap left a black oval round his left eye apart from it. `retouch-coat.py` (Blender) paints the
+  baked coat texture of `assets/willy.glb` where the head lies in 3D, and `swap-coat.py` puts the JPEG into the glb, leaving the rest of the file as it is (the packed meshes and clips are byte for
+  byte the same). Run them on the glb `build.py` writes, after it, and run again on a glb that has been retouched they change under two hundred texels of a million:
+
+  ```bash
+  blender -b --python cat-src/retouch-coat.py -- assets/willy.glb coat.jpg
+  ```
+
+  ```bash
+  python cat-src/swap-coat.py assets/willy.glb coat.jpg
+  ```
 - **Eyes.** The model's green iris with its slit pupil put over it, and no cornea.
 - **Clips.** The ones Willy uses, made to stand where he is put: the room moves him, so their own
   travel is taken out. Turns keep their turn, about where he stands. Taking off and landing keep
