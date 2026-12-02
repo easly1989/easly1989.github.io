@@ -22,6 +22,7 @@ import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 import { links } from "./gl/links.js";
+import { unlocked, ask, search, param } from "./gl/gate.js";
 import { createPc } from "./gl/pc.js";
 import { broken } from "./gl/broken.js";
 import { moves } from "./gl/moves.js";
@@ -66,7 +67,7 @@ function fail(e) {
 
 async function start() {
   // the workbench: one object alone, to be looked at up close (gl/bench.js), when ?bench= is in the address
-  const benchName = new URLSearchParams(location.search).get("bench");
+  const benchName = param("bench");
   if (benchName !== null) return (await import("./gl/bench.js")).bench(benchName);
   const canvas = document.createElement("canvas");
   canvas.className = "room-gl";
@@ -345,7 +346,7 @@ async function start() {
     s.src = "radio.js";
     s.onload = () => {
       const sync = () => {
-        if (!/[?&]radio=/.test(location.search)) light.source("radio", window.RADIO.state().on); // (the address forces it for a check)
+        if (!/[?&]radio=/.test(search())) light.source("radio", window.RADIO.state().on); // (the address forces it for a check)
         const t = window.RADIO.track();
         light.track = { title: t.title, author: t.author };
         lights.lamps.repaint();
@@ -360,13 +361,23 @@ async function start() {
     };
     document.head.append(s);
   }
-  // (buttons for the light's states, on request with ?debug: not in the checks' browsers, which set room-debug to 0, cdp.py)
-  // the panel of buttons for the owner's tests (gl/debug.js) opens only on request: ?debug asks for it in this browser (room-debug = 1), ?debug=0 puts it away; a reader never sees it
+  // the panel of buttons for the owner's tests (gl/debug.js) opens only on request, and only for the owner: ?debug asks for the passphrase (once for the tab, gl/gate.js) and then
+  // reloads the address, so that the other switches in it work too; once in, ?debug keeps the panel in this browser (room-debug = 1) and ?debug=0 puts it away. A reader never sees it,
+  // and what he types in the address changes nothing
   try {
     const d = new URLSearchParams(location.search).get("debug");
-    if (d !== null) localStorage.setItem("room-debug", d === "0" ? "0" : "1");
+    if (d !== null) {
+      if (unlocked()) localStorage.setItem("room-debug", d === "0" ? "0" : "1");
+      else
+        ask().then((ok) => {
+          if (ok) return location.reload();
+          const u = new URL(location.href); // (given up: the address no longer asks)
+          u.searchParams.delete("debug");
+          history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        });
+    }
   } catch (e) {}
-  if (localStorage.getItem("room-debug") === "1") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, () => phys));
+  if (unlocked() && localStorage.getItem("room-debug") === "1") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, () => phys));
   light.onChange(() => {
     if (!light.dawn && rest) {
       rest.remove(); // (the dark has ended: the canvas is lit itself)
@@ -382,7 +393,7 @@ async function start() {
   async function scatter(objects, scene, renderer) {
     const { LOOSE } = await import("./gl/loose.js");
     const names = Object.keys(LOOSE);
-    const keep = /[?&]odds\b/.test(location.search) ? names.length : 3 + Math.floor(Math.random() * 3);
+    const keep = /[?&]odds\b/.test(search()) ? names.length : 3 + Math.floor(Math.random() * 3);
     while (names.length > keep) names.splice(Math.floor(Math.random() * names.length), 1);
     const DESK = { x0: -1200, x1: 690, y0: -590, y1: 590 }; // (the desk's top, scene px: css x -560 to 1330, y -150 to 1030)
     const MAT = { x0: -680, x1: 680, y0: -480, y1: 480 };
@@ -493,7 +504,7 @@ async function start() {
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, cam));
   let ao = null;
-  if (new URLSearchParams(location.search).get("ao") !== "0") {
+  if (param("ao") !== "0") {
     try {
       ao = new GTAOPass(scene, cam, innerWidth, innerHeight);
       ao.output = GTAOPass.OUTPUT.Default;
@@ -719,10 +730,10 @@ async function start() {
   addEventListener("pageshow", (e) => e.persisted && (mv.restore(), snaps.land()));
   // Willy (willy-gl.js), drawn into this scene, once the room is up. ?willy=0 leaves him out (the checks that look at the room alone set room-willy to 0 in the browser's storage: an address that says
   // ?willy comes first)
-  const asked = new URLSearchParams(location.search).get("willy");
+  const asked = param("willy");
   let without = false;
   try {
-    without = localStorage.getItem("room-willy") === "0";
+    without = unlocked() && localStorage.getItem("room-willy") === "0";
   } catch (e) {}
   if (asked === null ? !without : asked !== "0") {
     try {

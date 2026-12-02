@@ -98,7 +98,9 @@ navigation's words are fainter than the name, to be read. What only adds light (
 the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
 room in its shape. `gl/debug.js` is a panel of buttons for all of it (the light, the weather by look and by day or
 night, the sources, the strike, the flash, the first load's dark again), and of the other things done in the scene: it is for the owner's
-tests and opens only on request, `?debug` (kept in the browser as `room-debug` = 1; `?debug=0` puts it away), so a reader never sees it.
+tests and opens only on request, `?debug` (kept in the browser as `room-debug` = 1; `?debug=0` puts it away), and only for the owner: see below.
+
+**The owner's way in** (`gl/gate.js`). Every test switch of the address (`?light`, `?pc`, `?radio`, `?weather`, `?wind`, `?toys`, `?odds`, `?bench`, `?ao`, `?willy`, and `room-willy` and `room-debug` in storage) and the debug panel work only for someone who has given the passphrase: a reader who types one gets the room as it is. `?debug` asks for it in a dialog, once for the tab (`debug-ok` in `sessionStorage`), and reloads the address, so that `?debug&light=off` works at once; giving up takes `?debug` out of the address. The repo holds only the passphrase's PBKDF2 hash (`gl/debug-key.js`, written by `python tools/debug-key.py`, which the owner runs; empty, and nothing opens). This keeps a reader from the switches and is not security: the page and its code are public, and a switch touches only the browser that asks. `?room` and `?room=0` are the reader's own choice of home, not a test switch, and stay open. The checks are the owner (`checks/cdp.py` keeps the hash in the tab, as a good answer does); `checks/gate.py` tests the gate with a key of its own.
 
 The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button, with its name,
 role and place in the Tab order (skip link, the four words of the menu, the tie, the bin, the neon name, the cards, the

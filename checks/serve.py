@@ -2,6 +2,7 @@
 GitHub Pages serves it (the radio seeks into its tracks). Run on its own to browse:
 python checks/serve.py [port]"""
 import functools
+import io
 import http.server
 import os
 import pathlib
@@ -10,6 +11,8 @@ import sys
 import threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# a check can serve a file as it says instead of the file on disk: {"/gl/debug-key.js": b"..."}
+OVERRIDES = {}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -26,6 +29,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def send_head(self):
+        body = OVERRIDES.get(self.path.split("?")[0])
+        if body is not None:
+            self.send_response(200)
+            self.send_header("Content-Type", self.guess_type(self.path.split("?")[0]))
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return io.BytesIO(body)
         m = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range", ""))
         path = self.translate_path(self.path)
         if not m or not os.path.isfile(path):

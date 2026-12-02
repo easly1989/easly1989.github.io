@@ -5,6 +5,7 @@
 // types at its prompt on the way into the console (`type`, gl/moves.js `enterConsole`, ticket 14), and the session's `pc:on`, which the console asks for. The machine that breaks is gl/broken.js's: `halt` is what its switch does when it is fried, and `error` is the light's red.
 
 import { THREE } from "./kit.js";
+import { search } from "./gate.js";
 
 const READY = 3300; // ms from the switch to the prompt
 const HALT = 2400; // ms a fried machine burns red
@@ -58,7 +59,7 @@ export function createPc(light) {
   const stored = () => {
     try {
       // (an address that says on or off, ?pc=, is the visit's own word: the session's does not beat it)
-      return !fried() && !new URLSearchParams(location.search).has("pc") && !!sessionStorage.getItem(ON);
+      return !fried() && !new URLSearchParams(search()).has("pc") && !!sessionStorage.getItem(ON);
     } catch (e) {
       return false;
     }

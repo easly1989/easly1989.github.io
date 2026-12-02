@@ -11,6 +11,12 @@ python tools/sync.py --check   # write nothing; exit 1 listing every block that 
 python tools/sync.py --versions  # first move each fallback version to what GitHub publishes
 ```
 
+`debug-key.py` is not part of the data: it sets the passphrase for the room's test switches and debug panel (`docs/homes.md`, "The owner's way in"). It asks for the passphrase twice, without showing it, and writes only its hash to `gl/debug-key.js`, which is committed.
+
+```bash
+python tools/debug-key.py
+```
+
 A generated block sits between `<!-- data:<id>.<block> -->` and `<!-- /data -->` in a page at
 the repo root; everything outside the markers is left byte for byte, and a second run changes
 nothing. A block whose opening marker ends its line is written as lines at that marker's

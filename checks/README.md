@@ -26,6 +26,7 @@ A long-lived Chrome may report `prefers-reduced-motion: reduce` (Remote Desktop 
 that way until it is fully quit), so every check sets the motion it means, with `b.media(...)`: a check
 of motion that forgets it measures a room in which Willy only sleeps.
 
+- `gate.py` — the owner's way in (`gl/gate.js`): to a reader the switches of the address (`?light`, `?odds`, `?bench`...) change nothing and `?debug` asks for a passphrase; a wrong one is refused, giving up takes `?debug` out of the address, a right one is kept for the tab and reloads the address with its switches working and the debug panel open; with no key set nothing opens. It serves a key of its own. Every other check is the owner (`cdp.py` keeps the key's hash in the tab; `Browser(owner=False)` is a reader). Headless; about a minute.
 - `room-gl.py` — the room as a three.js scene (#160, ticket 02), the room of a reader who chose it: it
   starts and draws; eleven points of the room (the mat's, the desk's, the walls',
   the floor's, a chair's) land within 1 px of where the CSS room put them (`room-gl-reference.json`, taken from it before it was deleted) at 1280×720, 1366×768, 1440×900,
