@@ -217,6 +217,14 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
       },
     },
     // the fly, by day (gl/fly.js)
-    fly: fly({ scene: GL.scene, redraw: GL.redraw, reduced: phys.reduced }),
+    // (it keeps off the room's solid things, and the speaker hung in the corner, which the room does not list)
+    fly: fly({
+      scene: GL.scene,
+      redraw: GL.redraw,
+      reduced: phys.reduced,
+      room: () => ROOM,
+      extra: () => (objects.hifi ? [{ name: "the speaker", ...css(objects.hifi.userData.box || objects.hifi) }] : []),
+      between,
+    }),
   };
 }
