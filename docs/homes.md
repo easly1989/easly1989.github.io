@@ -186,8 +186,8 @@ reader presses (`toytouch`, from the window) he may come to, by chance. The debu
 
 The fly (ticket 13, the last of it, `gl/fly.js`): by day (the window's light is a day light, willy-life.js `watchFly`) a fly comes in at the window, flies about the room along a Catmull-Rom curve through the
 points the action gives it (the CSS room's px, with a flutter on it) and goes out again, while he follows it with his eyes and swats at it and misses. It is a small fly in the scene (`desk.fly`): a dark body
-and head with two red eyes, two translucent wings that beat, turned the way it goes, tipped as it climbs or dives, casting its shadow on what is below it; its clock is the show's (a frame counts for 0.05 s at
-most). `desk.fly.state()` says whether one flies. Under reduced motion it does not start.
+and head with two red eyes, two translucent wings that beat, turned the way it goes, tipped as it climbs or dives, casting its shadow on what is below it; it keeps its own loop and the show's cap (a frame counts for 0.05 s at
+most), and is put out of the room if his show is cut short. `desk.fly.state()` says whether one flies. Under reduced motion it does not start.
 
 The plant's pot (ticket 13 slice D, `gl/pot.js`): the plant on the shelf is a body of the physics (`ROOMGL.pot`; the shelf's colliders are not made of it, `userData.apart`), asleep until Willy butts it off
 the shelf's north end (`tipPlant`: a push along the shelf, hard enough for its middle to pass the edge). Where it lands, the speed it had gone in one step, it breaks along a crack in two pieces, each a

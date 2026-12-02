@@ -102,6 +102,18 @@ try:
         check(bool(until(b, "!ROOMGL.willy.desk.fly.state()", 15)), "it goes out, and there is no fly left in the scene")
     check(not b.js("window.__e"), f"nothing throws ({b.js('window.__e')!r})")
 
+    # ---- his show cut short (asked for something else while it flies): the fly goes out of the room at once
+    load(b, base, "clear-day", False)
+    cut = None
+    for _ in range(6):
+        if on_desk(b):
+            b.js("__lines.length = 0; (() => { ROOMGL.willy.act('watch a fly'); return 1; })()")
+        if until(b, "!!ROOMGL.willy.desk.fly.state()", 25):
+            b.js("(() => { ROOMGL.willy.act('sniff the mug'); return 1; })()")
+            cut = until(b, "!ROOMGL.willy.desk.fly.state()", 4)
+            break
+    check(bool(cut), "asked for something else while it flies, the fly is out of the room (his show was cut short)")
+
     # ---- a new visit has none
     load(b, base, "clear-day", False)
     check(not b.js("ROOMGL.willy.desk.fly.state()"), "a new visit has no fly")

@@ -7,9 +7,18 @@ import { THREE, mesh } from "./kit.js";
 const X0 = 640,
   Y0 = 440;
 
+// (made once, with the first fly: the materials are shared by every one that comes after)
+let M = null;
+const materials = () =>
+  (M ||= {
+    dark: new THREE.MeshStandardMaterial({ color: "#1d1b1a", roughness: 0.45, metalness: 0.2 }),
+    eye: new THREE.MeshStandardMaterial({ color: "#7a2a22", roughness: 0.4 }),
+    glass: new THREE.MeshStandardMaterial({ color: "#e8eef2", roughness: 0.2, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }),
+  });
+
 function build() {
   const g = new THREE.Group();
-  const dark = new THREE.MeshStandardMaterial({ color: "#1d1b1a", roughness: 0.45, metalness: 0.2 });
+  const { dark, eye: eyeMat, glass } = materials();
   const body = mesh(new THREE.SphereGeometry(1, 12, 8), dark);
   body.scale.set(5, 2.6, 2.4); // (nose along +x)
   g.add(body);
@@ -17,17 +26,17 @@ function build() {
   head.position.x = 5.6;
   g.add(head);
   for (const s of [-1, 1]) {
-    const eye = mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshStandardMaterial({ color: "#7a2a22", roughness: 0.4 }));
+    const eye = mesh(new THREE.SphereGeometry(0.9, 8, 6), eyeMat);
     eye.position.set(6.4, s * 1.1, 0.5);
     g.add(eye);
   }
-  const glass = new THREE.MeshStandardMaterial({ color: "#e8eef2", roughness: 0.2, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
   const wings = [-1, 1].map((s) => {
     const pivot = new THREE.Group(); // (hinged on the body's back, beating about the body's own axis)
     pivot.position.set(1.2, s * 1.6, 2);
     const w = mesh(new THREE.CircleGeometry(1, 14), glass, { cast: false });
     w.scale.set(6.5, 2.6, 1);
     w.position.set(-2.5, s * 2.4, 0);
+    w.userData.noAO = true; // (it is not a solid thing: the ambient occlusion leaves it out)
     pivot.add(w);
     pivot.userData.side = s;
     g.add(pivot);
@@ -58,7 +67,7 @@ export function fly({ scene, redraw, reduced }) {
   function frame(now) {
     if (!on) return;
     // (on the show's clock: a frame counts for 0.05 s at most, as it does for him, so that the two stay together)
-    on.t += Math.min(0.05, (now - on.last) / 1000);
+    on.t += Math.max(0, Math.min(0.05, (now - on.last) / 1000));
     on.last = now;
     if (on.t > on.times[on.times.length - 1]) return api.stop();
     const p = place(on.points, on.times, on.t),
@@ -66,7 +75,7 @@ export function fly({ scene, redraw, reduced }) {
     on.obj.position.set(p[0] - X0, Y0 - p[1], p[2]);
     to.set(q[0] - X0, Y0 - q[1], q[2]);
     tmp.copy(to).sub(on.obj.position);
-    if (tmp.lengthSq() > 1e-4) {
+    if (on.t + 0.05 < on.times[on.times.length - 1] && tmp.lengthSq() > 1e-4) {
       // (nose along its way: turned about z to the heading, tipped up or down as it climbs or dives, a little banked)
       const yaw = Math.atan2(tmp.y, tmp.x),
         pitch = Math.atan2(tmp.z, Math.hypot(tmp.x, tmp.y));
