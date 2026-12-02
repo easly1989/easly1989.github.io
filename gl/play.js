@@ -1,9 +1,10 @@
 // What Willy has to play with on the desk of the scene (issue #160, ticket 13, slice C): the `desk` that willy-life.js's actions are given (the CSS room's is made in willy-room.js, and
 // answers in the CSS room's px: x east, y south, z up from the desk's top). Here it is made from the scene's own things: the physics (gl/physics.js: what lies on the desk, what falls,
 // his paw), the toys (gl/toys.js: his toys and their treats) and the room's boxes (gl/room-api.js). The scene's px are the CSS room's moved: x - 640 and 440 - y.
-// The plant on the shelf (its leaf, its pot: slice D, gl/pot.js) is here; the fly comes in a PR of its own: its part answers "none", and willy-gl.js leaves its action out.
+// The plant on the shelf (its leaf, its pot: slice D, gl/pot.js) and the fly (gl/fly.js) are here too.
 
 import { THREE } from "./kit.js";
+import { fly } from "./fly.js";
 
 const X0 = 640,
   Y0 = 440;
@@ -215,7 +216,7 @@ export function glDesk({ GL, ROOM, phys, toys, announce, effect, fur, between })
         GL.redraw();
       },
     },
-    // the fly: not in the scene yet (a PR of its own)
-    fly: { start() {}, at: () => null, stop() {} },
+    // the fly, by day (gl/fly.js)
+    fly: fly({ scene: GL.scene, redraw: GL.redraw, reduced: phys.reduced }),
   };
 }

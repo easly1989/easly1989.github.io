@@ -190,7 +190,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   if (window.ROOMGL) {
     section("Willy plays");
     const wr = row("Willy plays");
-    for (const [label, name] of [["Play with a toy", "play with a toy"], ["Roll with the yarn", "roll with the yarn"], ["Eat a treat", "eat a treat"], ["Push something off", "push something off"], ["Tap the mug or the jar", "tap the mug"], ["Sniff the mug", "sniff the mug"], ["Bring a leaf", "bring a leaf"], ["Knock the plant off", "knock the plant off"]]) button(wr, label, () => window.ROOMGL.willy?.act(name));
+    for (const [label, name] of [["Play with a toy", "play with a toy"], ["Roll with the yarn", "roll with the yarn"], ["Eat a treat", "eat a treat"], ["Push something off", "push something off"], ["Tap the mug or the jar", "tap the mug"], ["Sniff the mug", "sniff the mug"], ["Bring a leaf", "bring a leaf"], ["Knock the plant off", "knock the plant off"], ["Watch a fly", "watch a fly"]]) button(wr, label, () => window.ROOMGL.willy?.act(name));
     button(wr, "Put an odd by the front edge", () => {
       const o = window.ROOMGL.willy?.desk?.things()[0];
       if (o) window.ROOMGL.physics?.place(o, [-330, -545, 0]);

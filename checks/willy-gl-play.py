@@ -94,7 +94,6 @@ try:
     toys = b.js("ROOMGL.toys.list().map((t) => t.name)")
     check(len(toys) == 4 and all("the " + n in names for n in toys), f"his toys are solid to him: the room's boxes name them ({[n for n in toys if 'the ' + n not in names]} missing)")
     check(b.js("ROOMGL.willy.desk.toys.list().every((t) => ROOMGL.willy.canStand((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, 36, [], 300).length > 0)"), "each toy has a place beside it where he can stand")
-    check(not b.js("ROOMGL.willy.actions.some((a) => /fly/.test(a.n))"), "the fly's action, which is not in the scene yet, is left out")
     # (the ball: it hops, and lies where it fell; the yarn is kept for the next, and the mouse and the paper bag for the last)
     t0 = time.time()
     last = 0
