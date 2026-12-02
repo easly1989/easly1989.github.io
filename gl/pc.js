@@ -1,14 +1,24 @@
 // The old computer's state in the scene (issue #160, ticket 11): off, starting up, ready at its prompt; the picture on its screen (a CRT's: green letters, scan lines;
 // at the start the power-on self test of an old DOS or early Unix machine, memory counting up, the floppy read, the system's name, then the prompt, as the CSS room's boot
 // has it, room.js); its power light (green, flickering while it starts, yellow while the disk is read, at random now and then when it is ready, red for an error, out when it
-// is off); and its speaker, which silences every sound of the site, the room's (crt.js) and the radio's. gl/lighting.js draws what it says; the console and the machine that
-// breaks (a broken screen, an error's text) are ticket 14's: `error` is there for them.
+// is off); and its speaker, which silences every sound of the site, the room's (crt.js) and the radio's. gl/lighting.js draws what it says; what it
+// types at its prompt on the way into the console (`type`, gl/moves.js `enterConsole`, ticket 14), and the session's `pc:on`, which the console asks for. The machine that breaks (a broken screen, an error's
+// text) is ticket 14's second part: `error` is there for it.
 
 import { THREE } from "./kit.js";
 
 const READY = 3300; // ms from the switch to the prompt
+// what the console shows, at its foot, when it opens (terminal.html): the end of its list of commands, the way to complete a word, the uptime
+const CONSOLE = ["sound [on|off]     the computer's noises", "clear              wipe the screen", "exit               back to the bench", "Tab completes a word; Tab again", "offers the next; Enter takes it.", "", "Uptime: 37 days. The cat's: 41."];
 const HEX = ["7C00 EA 05 7C 00 00", "7C05 31 C0 8E D8 8E", "7C0A D0 BC 00 7C FB"];
 const PROMPT = "carlo@bench:~$ ";
+const ON = "pc:on"; // sessionStorage: the computer is on and waits at its prompt (the console, terminal.html, shows its red FATAL screen without it)
+const flag = (on) => {
+  try {
+    if (on) sessionStorage.setItem(ON, "1");
+    else sessionStorage.removeItem(ON);
+  } catch (e) {}
+};
 const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 // what is on the screen t ms after the switch
@@ -37,8 +47,26 @@ export function createPc(light) {
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace;
   const crt = () => window.CRT;
+  // (someone reached the console without the computer on, and it was fried: it does not start again, as the CSS room's does not; its broken look is the second part of ticket 14)
+  const fried = () => {
+    try {
+      return !!localStorage.getItem("pc:fried");
+    } catch (e) {
+      return false;
+    }
+  };
+  const stored = () => {
+    try {
+      // (an address that says on or off, ?pc=, is the visit's own word: the session's does not beat it)
+      return !fried() && !new URLSearchParams(location.search).has("pc") && !!sessionStorage.getItem(ON);
+    } catch (e) {
+      return false;
+    }
+  };
   const pc = {
-    state: light.sources.screen ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1)
+    canvas: cv, // (what is on the screen: the console's picture is taken of it)
+    typed: "", // (what has been typed at the prompt: the keys that go down before the console opens)
+    state: !fried() && (light.sources.screen || stored()) ? "ready" : "off", // off, booting, ready (the address can set it ready: ?pc=1; a visit that left it on finds it on)
     at: 0,
     error: false,
     texture,
@@ -50,19 +78,21 @@ export function createPc(light) {
       return pc.state !== "off";
     },
     power(on) {
-      if (on === pc.on) return;
+      if (on === pc.on || (on && fried())) return;
       const now = performance.now();
       crt()?.clack?.();
       pc.state = on ? (reduced() ? "ready" : "booting") : "off";
       pc.at = now;
       pc.key = "";
+      pc.typed = "";
+      flag(pc.state === "ready");
       pc.nextDisk = now + 4000 + Math.random() * 6000;
       if (on && !reduced()) setTimeout(() => pc.state === "booting" && now === pc.at && crt()?.floppy?.(1.1), 1750); // (it boots from drive A:)
       light.source("screen", on);
     },
     // the state's own changes, at `now`
     step(now) {
-      if (pc.state === "booting" && now - pc.at >= READY) pc.state = "ready";
+      if (pc.state === "booting" && now - pc.at >= READY) (pc.state = "ready"), flag(true);
       if (pc.state === "ready" && now >= pc.nextDisk) {
         pc.diskUntil = now + 60 + Math.random() * 240; // (the disk is read, now and then)
         pc.nextDisk = now + 3000 + Math.random() * 11000;
@@ -86,38 +116,61 @@ export function createPc(light) {
         lines = bootLines(t);
       const ready = t >= READY,
         cursor = reduced() || Math.floor(now / 500) % 2 === 0;
-      const key = lines.join("|") + ready + (ready || t > 0 ? cursor : "");
+      const key = lines.join("|") + ready + (ready || t > 0 ? cursor : "") + pc.typed;
       if (key === pc.key) return false;
       pc.key = key;
       g.setTransform(1, 0, 0, 1, 0, 0);
-      const tube = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, W * 0.62);
-      tube.addColorStop(0, "#18401f");
-      tube.addColorStop(0.7, "#0c2a14");
-      tube.addColorStop(1, "#071a0c");
-      g.fillStyle = tube;
+      // the console's own tube (terminal.html): one green phosphor on black, in its pixel font, under scan lines and the grille of the phosphor, the picture curving away at its edges
+      const bg = g.createRadialGradient(W / 2, H * 0.48, 0, W / 2, H * 0.48, W * 0.7);
+      bg.addColorStop(0, "#062a12");
+      bg.addColorStop(0.62, "#021007");
+      bg.addColorStop(1, "#000");
+      g.fillStyle = bg;
       g.fillRect(0, 0, W, H);
-      g.font = '500 ' + 11 * K + 'px "IBM Plex Mono", monospace';
-      g.fillStyle = "#9dffb0";
-      g.shadowColor = "rgba(120,255,150,0.7)";
-      g.shadowBlur = 5;
-      const shown = ready ? [...lines, PROMPT] : lines;
-      shown.forEach((l, i) => g.fillText(l, 12 * K, (13 + i * 14) * K));
+      g.font = '26px "VT323", monospace';
+      g.fillStyle = "#52ff7d";
+      g.shadowColor = "rgba(82,255,125,0.5)";
+      g.shadowBlur = 8;
+      // (starting up, the self test; waiting, the end of what the console shows when it opens, so that the screen goes on into it: the last of its commands, the uptime, the prompt)
+      const shown = ready ? [...CONSOLE, PROMPT + pc.typed] : lines;
+      shown.slice(-12).forEach((l, i) => g.fillText(l, 22, 40 + i * 29));
       if (cursor) {
-        const x = 12 * K + g.measureText(shown[shown.length - 1] || "").width,
-          y = (13 + (shown.length - 1) * 14) * K;
-        g.fillRect(x + 2, y - 10 * K, 6 * K, 11 * K);
+        const n = Math.min(12, shown.length),
+          x = 22 + g.measureText(shown[shown.length - 1] || "").width;
+        g.fillRect(x + 2, 40 + (n - 1) * 29 - 20, 12, 22);
       }
       g.shadowBlur = 0;
-      // the scan lines, and the glare on the glass
-      g.fillStyle = "rgba(0,0,0,0.4)";
-      for (let y = 0; y < H; y += 3 * K) g.fillRect(0, y + 1.5 * K, W, 1.5 * K);
-      const glare = g.createRadialGradient(70 * K, 33 * K, 0, 70 * K, 33 * K, 90 * K);
-      glare.addColorStop(0, "rgba(255,255,255,0.1)");
-      glare.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = glare;
+      g.fillStyle = "rgba(0,0,0,0.32)";
+      for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+      g.fillStyle = "rgba(0,0,0,0.18)";
+      for (let x = 0; x < W; x += 3) g.fillRect(x, 0, 1, H);
+      const vig = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.62);
+      vig.addColorStop(0.58, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(0,0,0,0.55)");
+      g.fillStyle = vig;
       g.fillRect(0, 0, W, H);
       texture.needsUpdate = true;
       return true;
+    },
+    fried, // (whether the console was reached without the computer on: it is broken, and does not start)
+    // the room back from the console (the back/forward cache): what the console did is what the room is: a fried machine is off, the flag is as the state is, and the sound is as the console left it
+    resync() {
+      pc.typed = "";
+      pc.key = "";
+      if (fried() && pc.on) {
+        pc.state = "off";
+        light.source("screen", false);
+      }
+      flag(pc.state === "ready");
+      try {
+        window.CRT?.mute?.(localStorage.getItem("pc:mute") === "1");
+        window.ROOMGL?.hifi?.sync?.(localStorage.getItem("pc:mute") === "1");
+        window.RADIO?.mute?.(localStorage.getItem("pc:mute") === "1");
+      } catch (e) {}
+    },
+    // a key at the prompt (a character): it shows after it
+    type(c) {
+      if (pc.state === "ready") pc.typed += c;
     },
     // the speaker: every sound of the site, the room's and the radio's, on or off
     soundOn: () => !(window.CRT && window.CRT.muted()),
@@ -165,8 +218,21 @@ export function createPc(light) {
     if (on !== pc.on) {
       pc.state = on ? "ready" : "off";
       pc.key = "";
+      pc.typed = "";
+      flag(on);
     }
   });
-  document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's mono once it is there)
+  if (fried() && light.sources.screen) light.source("screen", false);
+  if (pc.state === "ready" && !light.sources.screen) light.source("screen", true); // (left on by the visit: its light is on too)
+  flag(pc.state === "ready");
+  // the console's pixel font, the same one it takes (terminal.html), asked for and the screen drawn again once it is there
+  if (!document.querySelector('link[href*="VT323"]')) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=VT323&display=swap";
+    document.head.append(l);
+  }
+  document.fonts.load('26px "VT323"').then(() => (pc.key = ""), () => {});
+  document.fonts.ready.then(() => (pc.key = "")); // (drawn again in the site's fonts once they are there)
   return pc;
 }

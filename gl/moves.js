@@ -31,7 +31,7 @@ const smooth = (k) => k * k * (3 - 2 * k);
 const clamp = (k) => Math.max(0, Math.min(1, k));
 const file = (url) => new URL(url, location.href).pathname.split("/").pop() || "index.html";
 
-export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps }) {
+export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera, invalidate, ratio, light, snaps, pc }) {
   // the photos pinned in the room: picked up, each rises and goes to About on itself (its picture morphs into About's photo)
   for (const g of snaps ? snaps.list : [])
     MOVES["photo-" + g.userData.photo] = { page: "about.html", name: "photo", object: "photo-" + g.userData.photo, obj: g, normal: [0, 0, 1], up: [0, 1, 0], out: true, before: () => window.PHOTOS.choose(g.userData.photo) };
@@ -443,6 +443,83 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     return mm;
   }
 
+  // ---- the old computer's console: while it waits at its prompt, a few keys go down ("tty", each with its click), then the screen takes the whole window: a picture of the glass, as it is, is laid over
+  // it carrying the pair's name (`crt`), and terminal.html's screen morphs from it, as the CSS room's. Under reduced motion, or without cross-document view transitions, the page just opens.
+  let entering = false,
+    keys = [];
+  // the room as it was, the way in over (the page came back from the cache, or did not open): nothing typed, nothing inert, no picture, the button reachable again
+  function stayed() {
+    keys.forEach(clearTimeout);
+    keys = [];
+    entering = false;
+    busy = false;
+    document.body.inert = false;
+    removePicture();
+    pc.resync();
+    linkLayer.mark();
+    invalidate();
+  }
+  // the glass's picture: the canvas of the screen put on the glass as the reader sees it, its four corners where they are on the window (the picture is the box round them, the rest clear)
+  function screenPicture() {
+    const glass = objects.pc.getObjectByName("screen-glass");
+    glass.geometry.computeBoundingBox();
+    const bb = glass.geometry.boundingBox,
+      y = (bb.min.y + bb.max.y) / 2,
+      at = (x, z) => linkLayer.project(glass.localToWorld(new THREE.Vector3(x, y, z))),
+      tl = at(bb.min.x, bb.max.z),
+      tr = at(bb.max.x, bb.max.z),
+      bl = at(bb.min.x, bb.min.z),
+      br = at(bb.max.x, bb.min.z);
+    const xs = [tl[0], tr[0], bl[0], br[0]],
+      ys = [tl[1], tr[1], bl[1], br[1]],
+      x0 = Math.max(0, Math.min(...xs)),
+      y0 = Math.max(0, Math.min(...ys)),
+      x1 = Math.min(innerWidth, Math.max(...xs)),
+      y1 = Math.min(innerHeight, Math.max(...ys)),
+      k = Math.min(ratio(), 2);
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round((x1 - x0) * k));
+    cv.height = Math.max(1, Math.round((y1 - y0) * k));
+    const g = cv.getContext("2d");
+    // (the screen's canvas, W by H, to the glass: the affine map from its top left, top right and bottom left corners)
+    const W = pc.canvas.width,
+      H = pc.canvas.height;
+    g.setTransform((k * (tr[0] - tl[0])) / W, (k * (tr[1] - tl[1])) / W, (k * (bl[0] - tl[0])) / H, (k * (bl[1] - tl[1])) / H, k * (tl[0] - x0), k * (tl[1] - y0));
+    g.drawImage(pc.canvas, 0, 0);
+    cv.style.cssText = `position:fixed;left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px;pointer-events:none;z-index:11;view-transition-name:crt`;
+    return cv;
+  }
+  async function enterConsole() {
+    if (busy || entering || pc.state !== "ready" || pc.error || pc.fried()) return;
+    if (reduced() || !("onpagereveal" in window)) {
+      location.href = "terminal.html";
+      return;
+    }
+    entering = true;
+    busy = true;
+    focused = document.activeElement;
+    document.body.inert = true;
+    "tty".split("").forEach((c, i) =>
+      keys.push(
+        setTimeout(() => {
+          if (!entering) return;
+          pc.type(c);
+          window.CRT?.key?.();
+          invalidate();
+        }, 60 * i),
+      ),
+    );
+    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // (the last key drawn)
+    if (!entering) return;
+    removePicture();
+    proxy = screenPicture();
+    document.body.append(proxy);
+    location.href = "terminal.html";
+    // (the page did not open, cancelled or refused: the room is as it was, and still there to use)
+    setTimeout(() => entering && !document.hidden && (stayed(), focused?.isConnected && focused.focus({ preventScroll: true })), 4000);
+  }
+
   // ---- the way out
   let focused = null; // (what had the focus, for when the room comes back from the cache)
   async function leave(spec, href) {
@@ -602,16 +679,16 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
   // the back/forward cache brings the room back as it was left: the object down, the camera out, the page not inert
   function restore() {
-    document.body.inert = false;
-    busy = false;
+    stayed(); // (what went down at the prompt on the way into the console is not there when the room comes back, and the room is as the console left it)
     refill();
-    removePicture();
     camera.reset();
     restoreTie();
     binRunning = false;
     binRun++;
     for (const o of [objects.bin]) o.traverse((c) => c.name === "paper" && c.userData.z0 !== undefined && (c.position.z = c.userData.z0));
-    if (focused?.isConnected) focused.focus({ preventScroll: true });
+    // (once the buttons are laid out again: the one that had the focus may have been hidden while the way in played)
+    const was = focused;
+    setTimeout(() => was?.isConnected && was.focus({ preventScroll: true }), 80);
     focused = null;
     for (const [id, m] of Object.entries(MOVES))
       if (!m.custom && state.has(m.object)) {
@@ -748,6 +825,10 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       return arrivedAt;
     },
     leave,
+    enterConsole,
+    get entering() {
+      return entering;
+    },
     arrive,
     restore,
     // for the debug panel: a move without leaving, and the way back
