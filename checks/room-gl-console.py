@@ -17,7 +17,7 @@ def check(ok, what):
         failures.append(what)
 
 
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');localStorage.setItem('room-dev','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
 READY = "!!(window.ROOMGL && ROOMGL.ready && ROOMGL.pc && ROOMGL.moves && ROOMGL.links)"
 SCREEN = "document.querySelector('.room-link[aria-label=\"Use the old computer, at its screen\"]')"  # (there is none: only the keyboard takes you in)
 KEYBOARD = "document.querySelector('.room-link[aria-label=\"Use the old computer, at its keyboard\"]')"
@@ -28,7 +28,7 @@ def load(b, base, query, reduced=False, keys=True):
     b.media(prefers_color_scheme="light", prefers_reduced_motion="reduce" if reduced else "no-preference")
     b.size(1440, 900)
     b.nav(base + "/index.html", 0.5)
-    b.js(KEYS if keys else "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');localStorage.setItem('room-dev','1')")
+    b.js(KEYS if keys else "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1')")
     b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0" + query)
     t = time.time()
     while time.time() - t < 120:

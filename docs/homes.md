@@ -56,18 +56,19 @@ whatever was chosen: a phone never gets the room.
   has the focus, does the same. Coming back to the room by Back (the back/forward cache), the room
   is chosen again.
 
-**The room is being rebuilt as a three.js scene** (#160). Until it replaces the CSS room, a reader who
-chose the room gets the work-in-progress page (`html.wip`); `?roomdev` keeps the way to the CSS room in this
-browser (`room-dev` in `localStorage`), and `?roomgl` (`room-gl`) to the scene, `room-gl.js`, whose head
-route loads nothing of the CSS room and needs WebGL 2 (without it, the professional home). Its world is the
+**The room is a three.js scene** (#160). A reader who chose the room, in a window that holds it, gets the scene, `room-gl.js`,
+whose head route loads nothing of the CSS room and needs WebGL 2 (without it, or if its code does not load, the
+professional home); there is no development key and no work-in-progress page any more. `?roomgl=0` takes the scene away in
+this browser (`room-gl` in `localStorage`), for the CSS room, which is deleted in the next change; `?roomgl` puts it back.
+Willy comes by default (`?willy=0`, or `room-willy` set to 0 in `localStorage`, which the checks set through `cdp.py`, leaves him out). Its world is the
 CSS room's pixels, the stage's middle as the origin, y north, z up; its camera and its framing are the CSS
 room's (`checks/room-gl.py` holds them within 1 px); `ROOMGL.project(x, y, z)` takes a CSS room's point to the
 screen. The tickets are #161 to #175. The room's objects are made in `gl/objects.js` (one entry each, standing on
 z = 0, its origin at the middle of its foot) from the helpers of `gl/kit.js` (the room's light and palette,
 turned, extruded, bevelled and swept shapes, materials, and words and pictures painted to textures in the site's
 fonts), and looked at alone on the workbench, `?roomgl&bench=<name>` (`gl/bench.js`: drag to turn the view, the wheel
-to come nearer), before they go in the room; it needs what the scene needs (a stored room choice, `room-dev`, `room-gl`,
-a window that holds the room), and the name in the address is only ever shown as text. In the scene so far: the
+to come nearer), before they go in the room; it needs what the scene needs (a stored room choice
+and a window that holds the room), and the name in the address is only ever shown as text. In the scene so far: the
 old computer with its keyboard and mouse (`gl/computer.js`, `pc` on the bench; the case's middle at (-907.46,
 76.17), turned 12 degrees counterclockwise from above, as the CSS room's `rotateZ(-12deg)`).
 
@@ -329,7 +330,7 @@ hanging and swinging a little: its bones are laid along a line by code (`drape()
 surface first looks for a landing he can turn round in, so he never lands in a pocket by the
 computer's case. `checks/willy-props.py` covers it.
 
-In the scene (`?roomgl&willy`, #169) he is the same cat in the same three.js scene as the room
+In the scene (#169) he is the same cat in the same three.js scene as the room
 (`willy-gl.js`, and `willy.js` with a `host`, room-gl.js `api.host`): no canvas of his own, no flat copy
 and no shadow canvas. He is worked out standing at the origin and moved to where he is only while a frame is
 drawn (`host.hooks`), so the scene's depth hides him behind the computer and the scene's light and shadow fall

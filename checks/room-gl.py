@@ -1,4 +1,4 @@
-"""The room as a three.js scene (#160, ticket 02), reached through ?roomgl while the room is rebuilt:
+"""The room as a three.js scene (#160, ticket 02), the room of a reader who chose it:
 it starts, draws, and falls back to the professional home without WebGL 2; its camera and its
 framing are the CSS room's (the same points of the room land on the same pixels, within 1 px, at the
 five window sizes the room is framed for); the desk, the mat and the walls are what is drawn, in both
@@ -207,6 +207,10 @@ try:
     b.size(1440, 900)
     b.nav(base + "/index.html?roomgl=0", 2)
     check(b.js("localStorage.getItem('room-gl') === '0'") and not b.js("document.documentElement.classList.contains('gl')"), "?roomgl=0 takes the scene away")
+    # with no key at all, the scene is the room of a reader who chose it
+    b.js("localStorage.removeItem('room-gl'); localStorage.setItem('site:room','1')")
+    b.nav(base + "/index.html", 3)
+    check(b.js("document.documentElement.classList.contains('gl')") and wait(b, READY, 20), "with no key the scene is the room a reader who chose it gets")
 
     # the scene's code failing to load: the professional page, and no loop of reloads
     b.js("localStorage.setItem('room-gl','1'); sessionStorage.removeItem('room-gl-failed')")
@@ -218,18 +222,6 @@ try:
     b.call("Network.setBlockedURLs", urls=[])
     b.nav(base + "/index.html?roomgl", 3)
     check(b.js("sessionStorage.getItem('room-gl-failed') === null") and wait(b, READY, 20), "?roomgl tries again after a failure")
-finally:
-    b.close()
-
-# a reader, with no room-dev key, gets the work-in-progress page whatever else is in the browser
-b = Browser(1460, 1000, headless=True, room_dev=False)
-try:
-    b.size(1440, 900)
-    b.nav(base + "/index.html", 0.5)
-    b.js("localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.removeItem('room-gl-failed')")
-    b.nav(base + "/index.html", 3)
-    check(b.js("document.documentElement.classList.contains('wip')") and not b.js("!!document.querySelector('canvas.room-gl')") and not b.js("document.documentElement.classList.contains('gl')"),
-          "without the room-dev key the scene is not reached: the work-in-progress page")
 finally:
     b.close()
 

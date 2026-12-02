@@ -1,6 +1,6 @@
 // The room as a three.js scene (issue #160, ticket 02): the walls, the floor, the desk and the mat
 // seen from the camera of the CSS room, drawn with a depth buffer, so that nothing is sorted by cutting
-// it along something else's plane, and no seam can show. Reached only through ?roomgl while the
+// it along something else's plane, and no seam can show. The room of a reader who chose it, while the
 // room is rebuilt (index.html's head), and never without WebGL 2.
 //
 // The world is the CSS room's, in its pixels, with the stage's middle (640, 440, 0) as the origin,
@@ -712,9 +712,14 @@ async function start() {
   document.documentElement.classList.add("gl-ready");
   // from the back/forward cache, the room as it was left (gl/moves.js)
   addEventListener("pageshow", (e) => e.persisted && (mv.restore(), snaps.land()));
-  // Willy (willy-gl.js), drawn into this scene, once the room is up: for now only with ?willy (he comes by default when the scene replaces the CSS room)
+  // Willy (willy-gl.js), drawn into this scene, once the room is up. ?willy=0 leaves him out (the checks that look at the room alone set room-willy to 0 in the browser's storage: an address that says
+  // ?willy comes first)
   const asked = new URLSearchParams(location.search).get("willy");
-  if (asked !== null && asked !== "0") {
+  let without = false;
+  try {
+    without = localStorage.getItem("room-willy") === "0";
+  } catch (e) {}
+  if (asked === null ? !without : asked !== "0") {
     try {
       const { roomApi } = await import("./gl/room-api.js");
       window.ROOM = roomApi({ objects, project: api.project, light });

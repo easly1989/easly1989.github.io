@@ -52,11 +52,10 @@ class Browser:
         self.call("Page.enable")
         self.call("Runtime.enable")
         if room_dev:
-            # while the room is rebuilt (#160) a chosen room is the work-in-progress page; the checks
-            # that look at the room keep the way to it (checks/wip.py is the one that does not)
+            # the checks that look at the room alone: without the scene's panel of buttons for the light, which would be a Tab stop and a thing on the page (gl/debug.js), and without Willy, who comes
+            # by default (room-gl.js; an address with ?willy comes first, as the checks of his do)
             self.call("Page.addScriptToEvaluateOnNewDocument",
-                      # (and without the scene's panel of buttons for the light, which would be a Tab stop and a thing on the page: gl/debug.js)
-                      source="try { localStorage.setItem('room-dev', '1'); localStorage.setItem('room-debug', '0'); } catch (e) {}")
+                      source="try { localStorage.setItem('room-debug', '0'); localStorage.setItem('room-willy', '0'); } catch (e) {}")
 
     def call(self, method, **params):
         self.n += 1
