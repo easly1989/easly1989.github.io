@@ -116,7 +116,7 @@ his bones. Serve the repo root and open `/cat-src/viewer.html`; after a rebuild,
 
 ## In the room
 
-`willy-gl.js` is Willy's life in the room (`docs/homes.md`, "In the scene"): one everyday action
+`willy-gl.js` is Willy's life in the room (`docs/homes.md`, the Willy section): one everyday action
 after another, from `willy-life.js`, picked at random, weighted, among those he can do where he is
 (the desk, the cushion under the window, the shelf, the floor, the chair), never the same twice
 running and none again before its cooldown. They are the former 2D cat's, with its weights,

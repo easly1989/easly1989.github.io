@@ -49,7 +49,7 @@ that is resized to where it stops or starts holding the room reloads the page.
   radio read), and the head then takes `room` out of the address with `replaceState`, so a
   reload or a copied link never chooses again.
 - **The tie** hangs over the back of the room's office chair: a link with its tag, "Plain
-  version". Picked up, it is put on (it swings once, `gl/links.js`) and the plain home
+  version". Picked up, its knot runs out and it slips off the armrest to the floor (`moves.untieTie()`), then the plain home
   opens: `plainHome()` there sets `site:room` to `"0"`, removes `sessionStorage` `room` and the link
   goes to `index.html`, with no query. Under reduced motion, and on Shift, Ctrl or Cmd-click, there is
   no move. The room's first focusable thing, "Plain version of this site", shown only while it
@@ -66,7 +66,7 @@ z = 0, its origin at the middle of its foot) from the helpers of `gl/kit.js` (th
 turned, extruded, bevelled and swept shapes, materials, and words and pictures painted to textures in the site's
 fonts), and looked at alone on the workbench, `?bench=<name>` (`gl/bench.js`: drag to turn the view, the wheel
 to come nearer), before they go in the room; it needs what the scene needs (a stored room choice
-and a window that holds the room), and the name in the address is only ever shown as text. In the scene so far: the
+and a window that holds the room), and the name in the address is only ever shown as text. The scene has: the
 old computer with its keyboard and mouse (`gl/computer.js`, `pc` on the bench; the case's middle at (-907.46,
 76.17), turned 12 degrees counterclockwise from above, as the CSS room's `rotateZ(-12deg)`).
 

@@ -58,8 +58,8 @@ command during an earlier redesign; nothing was committed, so they had to be reb
   `styles.css` and keeps its own layout in a small inline `<style>`, and any behaviour only it
   has in one inline script.
 - `site.js`: shared behaviour, loaded `defer`, on the professional pages too: the ruler, the
-  lightbox, the Write to me sheet, books you can leaf through, tabbed folders, the objects'
-  the page-side opening moves, and CloudBank's version from `versions.json`.
+  lightbox, the Write to me sheet, books you can leaf through, tabbed folders
+  and CloudBank's version from `versions.json`.
 - `terminal.html` and `crt.js`: the console behind the old computer, and the sounds both make.
 - The project marks: `logo.svg` (CloudBank, and the favicon of the pages about the person),
   `asf-notifier.svg`, `asf-pluginconfig.svg`, `cupid.svg`,
