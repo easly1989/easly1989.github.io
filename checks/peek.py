@@ -120,7 +120,7 @@ try:
     b.call("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
     time.sleep(0.3)
     st = b.js(STATE)
-    check(not st["swats"] and st["pupils"] == st0["pupils"] and not b.js("document.documentElement.classList.contains('iso')"),
+    check(not st["swats"] and st["pupils"] == st0["pupils"],
           "a touch close to his face: no reaction")
 
     # the smallest window that holds the room (a first visit: the room's usual size): he shows and

@@ -19,7 +19,7 @@ def check(ok, what):
 
 
 READY = "!!(window.ROOMGL && window.ROOMGL.ready && window.ROOMGL.physics)"
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on')"
 BALL = """((x, y, z, r) => { const T = ROOMGL.THREE, m = new T.Mesh(new T.SphereGeometry(r, 24, 16), new T.MeshStandardMaterial({ color: '#c44' }));
   m.position.set(x, y, z); ROOMGL.scene.add(m); ROOMGL.physics.add(m, { shape: { ball: r }, name: 'ball' }); window.__balls = (window.__balls || []).concat(m); return window.__balls.length - 1; })"""
 

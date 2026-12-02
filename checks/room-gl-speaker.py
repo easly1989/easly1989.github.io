@@ -36,7 +36,7 @@ def wait(b, expr, limit=60):
 def load(b, base, motion, muted):
     b.media(prefers_color_scheme="light", prefers_reduced_motion=motion)
     b.nav(base + "/index.html", 0.5)
-    b.js(f"localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on');localStorage.setItem('pc:mute','{1 if muted else 0}')")
+    b.js(f"localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on');localStorage.setItem('pc:mute','{1 if muted else 0}')")
     b.call("Page.navigate", url=base + "/index.html?room&weather=clear-day&radio=0&toys=none")
     ok = wait(b, READY)
     time.sleep(2)

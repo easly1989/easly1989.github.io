@@ -1,14 +1,4 @@
-"""Text contrast in the room, as drawn: in both schemes, with the room's light on, every piece
-of text the reader can see clears 4.5:1 against what is actually behind it. With the light off
-the room is a night view the reader chose, and the room with its light on is the readable
-version of it; what has to be read to get back to it, the neon navigation, still clears 4.5:1. Each state is
-drawn as it is, then again with the ink of some texts made transparent; where the two differ are
-those texts' letters, and each letter's pixel is measured against the same pixel without it. So
-the night's darkening and the paper or the wall under a word all count; a neon's own glow is
-part of the letter, not of what is behind it. It is drawn at four times the density, so even
-the smallest letters have solid cores and their colours are measured rather than how a small word blurs.
-The professional home and every professional page are measured the same way, whole, in both
-schemes."""
+"""Text contrast on the professional pages, as drawn: in both schemes every piece of text the reader can see clears 4.5:1 against what is actually behind it, and the buttons' borders and the services' icons 3:1. (The room, a scene of 3D objects with their words painted on them, is not measured: a pixel of it is a lit surface.)"""
 import base64
 import io
 import re
@@ -126,24 +116,11 @@ base = serve()
 b = Browser(1460, 1000, headless=True)
 try:
     b.call("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=4, mobile=False)
-    for scheme in ("light", "dark"):
-        for light in ("on", "off"):
-            b.media(prefers_color_scheme=scheme, prefers_reduced_motion="reduce")
-            b.nav(base + "/index.html?room", 1)
-            b.js(f"sessionStorage.setItem('room-light', '{light}')")
-            b.nav(base + "/index.html", 4)
-            within = ".fit" if light == "on" else ".fit nav.plexi"
-            low = sorted((r, n) for n, r in measure(b, within).items() if r < LEAST)
-            what = f"{scheme}, light {light}: every text {'' if light == 'on' else 'of the navigation '}at {LEAST}:1 or better"
-            if low:
-                what += " (" + "; ".join(f"{n} {r:.1f}" for r, n in low) + ")"
-                failures.append(what)
-            print(("ok    " if not low else "FAIL  ") + what)
     # the professional pages: flat colours, so twice the density is enough; the window is as tall
     # as the page, with its pictures in, so every word is in it
     pro = ["index.html"] + sorted("pro/" + f.name for f in (ROOT / "pro").glob("*.html"))
     b.call("Emulation.setDeviceMetricsOverride", width=1280, height=900, deviceScaleFactor=2, mobile=False)
-    # (the room was chosen above: the home is the professional page again)
+    b.nav(base + "/index.html", 0.5)
     b.js("localStorage.setItem('site:room', '0')")
     for scheme in ("light", "dark"):
         b.media(prefers_color_scheme=scheme, prefers_reduced_motion="reduce")
@@ -153,7 +130,7 @@ try:
             h = b.js("document.documentElement.scrollHeight")
             b.call("Emulation.setDeviceMetricsOverride", width=1280, height=h, deviceScaleFactor=2, mobile=False)
             time.sleep(0.5)
-            shown = b.js("!document.documentElement.classList.contains('iso') && !!document.querySelector('.pro, .ph')")
+            shown = b.js("!!document.querySelector('.pro, .ph')")
             got = measure(b, ".pro" if page == "index.html" else "body") if shown else {}
             low = sorted((r, n) for n, r in got.items() if r < LEAST)
             what = f"{page}, {scheme}: every text at {LEAST}:1 or better ({len(got)} measured"

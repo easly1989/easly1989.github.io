@@ -19,7 +19,7 @@ def check(ok, what):
 
 
 READY = "!!(window.ROOMGL && window.ROOMGL.ready && window.ROOMGL.moves)"
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on')"
 OBJECTS = [("ledger", "CloudBank", "/cloudbank.html"), ("agenda", "Nutreek", "/nutreek.html"), ("cards", "Social Contacts Sync", "/social-contacts-sync.html"),
            ("pager", "ASF Plugins", "/asf-plugins.html"), ("post", "Cupid", "/cupid.html")]
 

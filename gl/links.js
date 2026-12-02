@@ -20,7 +20,7 @@ const TAG = "position:fixed;left:0;top:0;z-index:12;pointer-events:none;opacity:
   "font:700 1.05rem/1.2 'Bricolage Grotesque',sans-serif;white-space:nowrap";
 
 export function links({ scene, cam, canvas, objects, light, outline, invalidate, pc, snaps }) {
-  const bench = document.querySelector(".mat");
+  const bench = document.querySelector(".room-data"); // (index.html: what the room says of its objects, hidden)
   const layer = document.createElement("div");
   layer.className = "room-links";
   layer.style.cssText = "position:fixed;inset:0;z-index:10;pointer-events:none";

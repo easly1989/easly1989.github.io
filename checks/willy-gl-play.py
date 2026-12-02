@@ -19,7 +19,7 @@ def check(ok, what):
         failures.append(what)
 
 
-KEYS = "localStorage.setItem('site:room','1');localStorage.setItem('room-gl','1');sessionStorage.setItem('room-light','on')"
+KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light','on')"
 READY = "!!(window.ROOMGL && ROOMGL.ready && ROOMGL.willy && ROOMGL.toys && ROOMGL.willy.actions)"
 HOOKS = """window.__live = []; window.__ev = [];
 document.querySelectorAll('.willy-live').forEach((el) => new MutationObserver(() => __live.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true }));
