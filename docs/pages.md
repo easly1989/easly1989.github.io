@@ -38,7 +38,7 @@ The pairs are made by `view-transition-name`, one per page and unique on it; in 
 | Room object (`MOVES` in `gl/moves.js`) | Page | Name |
 |---|---|---|
 | `ledger` | `cloudbank.html` `#ledger .leaf.cover` (the closed cover) | `cloudbank` |
-| `agenda` | `nutreek.html` `#agenda` (the book) | `nutreek` |
+| `agenda` | `nutreek.html` `#agenda .leaf.cover` (the closed cover) | `nutreek` |
 | `cards` | `social-contacts-sync.html` `.label-sheet` | `scs` |
 | `jar` (its idea) | `planora.html` `.label-sheet` | `planora` |
 | `envelope` | `cupid.html` `.env` | `cupid` |

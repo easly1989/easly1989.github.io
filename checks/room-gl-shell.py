@@ -91,10 +91,11 @@ try:
     b.js(f"{FRAME}.contentDocument.querySelector('.crumb').click()")
     b.js(GAPS)
     check(wait(b, "!ROOMSHELL.page", 10), "\"Back to the bench\" closes it")
-    time.sleep(0.3)
-    check(b.js("location.pathname.endsWith('/index.html') || location.pathname === '/'") and b.js("window.__alive") == "kept" and b.js("document.querySelectorAll('iframe').length") == 0, "the room it was, and no frame")
+    check(wait(b, "document.querySelectorAll('iframe').length === 0", 10), "the book closes first, then the pair goes into the object, and the frames are gone")
+    check(b.js("(location.pathname.endsWith('/index.html') || location.pathname === '/') && window.__alive") == "kept", "the room it was")
     check(b.js("ROOMGL.frames.suspended") is False, "the room's frames go on again")
     check(b.js("navigation.entries().length") == n0 + 1 and b.js("navigation.canGoForward"), "it was a step back in the history, with the page ahead of it")
+    wait(b, "window.__pairs.length > 1", 10)
     rv = b.js("window.__pairs[1]")
     check(bool(rv) and abs(rv[0][0] / rv[0][1] - rv[-1][0] / rv[-1][1]) / (rv[-1][0] / rv[-1][1]) < 0.5, f"back: the page's counterpart morphs into the object ({rv and [round(x) for x in rv[0][:2]]} to {rv and [round(x) for x in rv[-1][:2]]})")
     check(wait(b, "ROOMGL.moves.arrivedAt > 0", 5), "the object's way back plays")
@@ -130,6 +131,26 @@ try:
         d = np.asarray(ImageChops.difference(Image.open(os.path.join(PICS, f"shell-{scheme}.png")).convert("RGB"), Image.open(os.path.join(PICS, f"alone-{scheme}.png")).convert("RGB"))).astype(int).sum(axis=2)[:, :-16]
         share = 100 * (d > 30).mean()
         check(share < 0.5, f"{scheme}: the page in the frame and the page alone are the same picture ({share:.2f}% of the pixels differ, the scrollbar's column apart)")
+
+    # the other pages whose object is a plain one: each opens over the room with its pair, the book (where there is one) closes, and the object comes down
+    for href, name, what in (("nutreek.html", "nutreek", "the agenda"), ("social-contacts-sync.html", "scs", "the cards"), ("asf-plugins.html", "asf", "the pager"), ("cupid.html", "cupid", "the envelope")):
+        up(b, base, "?shell")
+        time.sleep(2)
+        link = f"document.querySelector('.room-links a[href$=\"{href}\"]')"
+        b.js(WATCH.replace("cloudbank", name))
+        b.js(f"{link}.focus(); {link}.click()")
+        check(wait(b, OPEN, 20) and b.js(f"location.pathname.endsWith('/{href}')"), f"{what}: its page opens over the room")
+        time.sleep(1.5)
+        fw = b.js("window.__pairs[0]")
+        check(bool(fw), f"{what}: the object morphs into the page's counterpart ({fw and [round(x) for x in fw[0][:2]]} to {fw and [round(x) for x in fw[-1][:2]]}; the shapes differ where the page's counterpart is a sheet or a strip, and the pictures are cropped, not stretched, styles in shell.js)")
+        b.js(f"{FRAME}.contentDocument.querySelector('.crumb').click()")
+        check(wait(b, "!ROOMSHELL.page && !ROOMGL.frames.suspended", 15), f"{what}: it closes")
+        wait(b, "window.__pairs.length > 1", 12)
+        rv = b.js("window.__pairs[1]")
+        check(bool(rv), f"{what}: its counterpart morphs into the object")
+        check(wait(b, "ROOMGL.moves.arrivedAt > 0", 6), f"{what}: the object comes down")
+        time.sleep(1.5)
+        check(wait(b, "!document.body.inert && ![...document.body.children].some((c) => c.inert)", 6), f"{what}: and the room is the room's again")
 
     # without ?shell a click is a real navigation
     up(b, base, "")

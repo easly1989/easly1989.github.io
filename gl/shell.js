@@ -5,7 +5,7 @@
 // the frame loads it as it is (radio.js and site.js notice they are framed here: `ROOMSHELL`). For now only CloudBank, and only with ?shell on the owner's machine (gl/gate.js).
 // No morph yet: the page fades in over the room as it was left, and the object's way back plays as it goes (the cross-document transition of the other pages is not made).
 
-const PAGES = { "cloudbank.html": true };
+const PAGES = { "cloudbank.html": true, "nutreek.html": true, "social-contacts-sync.html": true, "asf-plugins.html": true, "cupid.html": true }; // (the pages whose object is a plain one; the camera's, the jar's and the mug's pages have a move of their own and follow)
 const HOME = new URL(location.href); // (the room's own address: a page's is judged against its folder)
 const here = (f) => new URL(f, HOME).pathname;
 const DIR = HOME.pathname.replace(/[^/]*$/, "");
@@ -21,7 +21,9 @@ export function shell({ api, mv }) {
         ".room-page{position:fixed;inset:0;z-index:60;background:#12352d}.room-page iframe{display:block;width:100%;height:100%;border:0}" +
         ":root.shell-vt::view-transition-group(*){animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}" +
         ":root.shell-vt::view-transition-old(root){animation:.28s ease both shell-out}:root.shell-vt::view-transition-new(root){animation:.45s ease .12s both shell-in}" +
-        "@keyframes shell-out{to{opacity:0}}@keyframes shell-in{from{opacity:0}}",
+        "@keyframes shell-out{to{opacity:0}}@keyframes shell-in{from{opacity:0}}" +
+        // (an object whose counterpart has another shape, the letter and its envelope, the cards and their sheet: both pictures fill the moving box, cropped rather than stretched, and the one swaps for the other at the start, as styles.css has it)
+        ":root.shell-vt::view-transition-old(cupid),:root.shell-vt::view-transition-new(cupid),:root.shell-vt::view-transition-old(scs),:root.shell-vt::view-transition-new(scs),:root.shell-vt::view-transition-old(planora),:root.shell-vt::view-transition-new(planora){height:100%;object-fit:cover;object-position:50% 0;animation-duration:.2s}",
     }),
   );
   let page = null, // the page that is open: { file, box, frame, ready, opener, title, by }
@@ -96,6 +98,13 @@ export function shell({ api, mv }) {
       el = p.name && [...d.querySelectorAll("*")].find((e) => w.getComputedStyle(e).viewTransitionName === p.name);
     const r = el && el.getBoundingClientRect();
     return r && r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null;
+  }
+  async function shut(d) {
+    const k = d.querySelector(".book");
+    if (!k || !k.go || k.classList.contains("closed")) return;
+    k.go(0);
+    for (let i = 0; i < 80 && !k.classList.contains("closed"); i++) await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 950)); // (the book slides to the middle as it closes)
   }
   // the second frame shows only the pair's rectangle, and the first has a hole there
   function cut(p, r) {
@@ -185,6 +194,8 @@ export function shell({ api, mv }) {
     api.resume(); // (the room's frames start while the page goes: its first frame after a long hold is under that motion)
     let played = false;
     // the way back is the reverse morph: the page's counterpart, where it is now, goes into the object, which stands posed as it was left; then the object comes down
+    // a page that is a book closes it first (the page turning, as long as it takes), in both frames, so that what goes into the object is the closed cover
+    if (p.by && p.twin && morphs()) await Promise.all([shut(p.frame.contentDocument), shut(p.twin.frame.contentDocument)]);
     const pair = p.by && p.twin && morphs() ? pairOf(p) : null;
     if (pair) {
       p.twin.frame.contentWindow.scrollTo(0, p.frame.contentWindow.scrollY);
