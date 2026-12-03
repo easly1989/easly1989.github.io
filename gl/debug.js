@@ -180,6 +180,11 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
     button(rm, "Put it back", () => mv.undo(pick.value));
     button(rm, "Leave for its page", () => linkLayer.specs.find((s) => s.id === pick.value).el.click());
   }
+  // the room held while a page covers it (gl/frames.js): no frame of any loop runs until it is let go
+  section("Suspended");
+  const rz = row("Held, as under a page");
+  button(rz, "Suspend", () => window.ROOMGL.suspend());
+  button(rz, "Resume", () => window.ROOMGL.resume());
   // what moves by physics (ticket 13): a ball dropped, a ball rolled at the mug, the odds and ends pushed, the balls taken away
   if (getPhys) {
     const live = () => getPhys(); // (made once the room is up)

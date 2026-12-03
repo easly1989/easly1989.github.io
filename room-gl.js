@@ -12,6 +12,7 @@
 // with soft shadows and by an environment, with ambient occlusion: the owner picked it over the room's
 // flat palette on 2026-11-27.
 
+import { frames } from "./gl/frames.js"; // (first: the gate every loop of the room asks its frames through)
 import { THREE, pal, scheme, renderer as makeRenderer, ratio, addLight, grain, matTexture } from "./gl/kit.js";
 import { createLight } from "./gl/light.js";
 import { lighting } from "./gl/lighting.js";
@@ -624,6 +625,11 @@ async function start() {
       return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3);
     },
     redraw: invalidate,
+    // while a page covers the room: every loop of it (the draw, Willy, the physics, the fly, the tweens) is held and none is run, and `resume()` lets them go on, from the next frame, with a frame for the light
+    // at once; the audio goes on (gl/frames.js)
+    suspend: () => frames.suspend(),
+    resume: () => (frames.resume(), soft()),
+    frames,
     // what Willy is drawn into (willy.js, `host`): the scene and its camera, the frame hooks, a frame on request, where the window's canvas is, how many
     // screen px a px of the scene is, and the CSS room's point (x east, y south, from the stage's top left) as the scene has it
     host: {
