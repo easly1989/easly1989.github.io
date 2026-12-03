@@ -239,11 +239,13 @@
     narrow.addEventListener("change", layout);
     // It arrives closed, as it was on the bench, and opens.
     var openTo = +(book.dataset.openTo || 1);
+    var timers = [];
+    book.cancelOpen = function () { timers.forEach(clearTimeout); timers = []; }; // (the room's way back, gl/shell.js: a book that is being put away is not to open)
     var begin = function () {
-      setTimeout(function () {
+      timers.push(setTimeout(function () {
         go(1);
-        if (openTo > 1) setTimeout(function () { go(openTo); }, 1100);
-      }, reduced ? 0 : morphs ? 750 : 450); // after the morph has landed
+        if (openTo > 1) timers.push(setTimeout(function () { go(openTo); }, 1100));
+      }, reduced ? 0 : morphs ? 750 : 450)); // after the morph has landed
     };
     // framed by the room (gl/shell.js), which has the page in its frame while the room is still shown: the book opens when the room says the page is seen (`__reveal`)
     var framed = false;

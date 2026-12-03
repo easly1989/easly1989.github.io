@@ -43,6 +43,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   // the sheet the note opens (site.js builds it; the scene does not load styles.css, which has its look on the other pages)
   document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "gl/sheet.css" }));
   let proxy = null; // (the picture of the object, over it, that carries the pair's name)
+  let last = null; // (the move the reader left by, as it was posed: what the way back from a page of this document puts back)
   let busy = false,
     arrivedAt = 0, // (when a way back began: for the checks)
     arrives = 0; // (which way back is the latest: an older one stops)
@@ -227,7 +228,23 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     return cv;
   }
   // the object as posed, once more (the way back from its page morphs into it: gl/shell.js)
-  const repicture = (id) => putPicture({ ...MOVES[id], id });
+  const repicture = (id) => putPicture(last && last.id === id ? last : { ...MOVES[id], id });
+  // the coffee that floods the view is the spill's picture (it carries the pair's name); the page has it, and the mug stays tipped
+  const dropCover = () => {
+    if (spilled && spilled.cover) {
+      spilled.cover.remove();
+      spilled.cover = null;
+    }
+  };
+  // the way back from a move of its own (the print, the idea): the posed thing comes down, the camera goes out, and what the move made is taken away
+  async function down() {
+    const mm = last;
+    last = null;
+    if (!mm || mm.custom === "spill") return false;
+    await back(mm);
+    refill();
+    return true;
+  }
   function putPicture(m) {
     removePicture();
     proxy = picture(m);
@@ -550,6 +567,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       sessionStorage.setItem(FROM, JSON.stringify({ id: spec.id, at: Date.now() }));
     } catch (e) {}
     const guard = setTimeout(() => (location.href = href), 2400); // (whatever happens)
+    last = null;
     if (m.custom === "spill") {
       await spill();
       clearTimeout(guard);
@@ -557,6 +575,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       return;
     }
     const mm = await rise(spec.id);
+    last = mm;
     invalidate();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // (a frame drawn with it posed)
     putPicture(mm);
@@ -856,6 +875,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     restore,
     removePicture,
     repicture,
+    dropCover,
+    down,
     // for the debug panel: a move without leaving, and the way back
     async play(id) {
       if (MOVES[id].custom === "spill") return spill();

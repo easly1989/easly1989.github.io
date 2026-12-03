@@ -5,7 +5,7 @@
 // the frame loads it as it is (radio.js and site.js notice they are framed here: `ROOMSHELL`). For now only CloudBank, and only with ?shell on the owner's machine (gl/gate.js).
 // No morph yet: the page fades in over the room as it was left, and the object's way back plays as it goes (the cross-document transition of the other pages is not made).
 
-const PAGES = { "cloudbank.html": true, "nutreek.html": true, "social-contacts-sync.html": true, "asf-plugins.html": true, "cupid.html": true }; // (the pages whose object is a plain one; the camera's, the jar's and the mug's pages have a move of their own and follow)
+const PAGES = { "cloudbank.html": true, "nutreek.html": true, "social-contacts-sync.html": true, "asf-plugins.html": true, "cupid.html": true, "about.html": true, "planora.html": true, "donate.html": true };
 const HOME = new URL(location.href); // (the room's own address: a page's is judged against its folder)
 const here = (f) => new URL(f, HOME).pathname;
 const DIR = HOME.pathname.replace(/[^/]*$/, "");
@@ -30,6 +30,7 @@ export function shell({ api, mv }) {
     pre = null, // the page being loaded ahead (the object's move takes longer than the frame does)
     leaving = null, // the object the reader is leaving by (gl/moves.js tells)
     held = [],
+    closing = false, // (from the moment a close begins until it is done: the page is still on show, and a Back, a Forward or a click in it is not a new close)
     line = Promise.resolve(), // (opening and closing one at a time: a Back and a Forward in a frame's time would run over each other)
     real = null; // (the page the shell gave up on: its navigation is a real one)
   const queue = (fn) => (line = line.then(fn, fn));
@@ -37,10 +38,10 @@ export function shell({ api, mv }) {
     if (reduced() || !document.startViewTransition) return (change(), Promise.resolve());
     const root = document.documentElement;
     root.classList.add("shell-vt");
-    return document.startViewTransition(change).finished.catch(() => {}).finally(() => root.classList.remove("shell-vt"));
+    return document.startViewTransition(change).finished.catch((e) => console.warn("[shell] a transition failed:", e)).finally(() => root.classList.remove("shell-vt"));
   };
 
-  function build(f) {
+  function build(f, withTwin) {
     const box = document.createElement("div");
     box.className = "room-page";
     box.style.visibility = "hidden";
@@ -63,7 +64,7 @@ export function shell({ api, mv }) {
     );
     box.append(frame);
     document.body.append(box);
-    return { file: f, box, frame, ready, twin: morphs() ? twinOf(f) : null };
+    return { file: f, box, frame, ready, twin: withTwin && morphs() ? twinOf(f) : null };
   }
   // (a second frame of the page: it shows only the pair's rectangle of it, so that the pair can move on its own while the rest of the page, which is the first frame, fades in or out
   // under it, as one cross-document transition does; one frame cannot be drawn in two places)
@@ -101,9 +102,14 @@ export function shell({ api, mv }) {
   }
   async function shut(d) {
     const k = d.querySelector(".book");
-    if (!k || !k.go || k.classList.contains("closed")) return;
-    k.go(0);
-    for (let i = 0; i < 80 && !k.classList.contains("closed"); i++) await new Promise((r) => setTimeout(r, 50));
+    if (!k || !k.go || matchMedia("(max-width: 900px)").matches) return;
+    k.cancelOpen?.(); // (a book that has not opened yet, because the page was only just seen, is not to open now)
+    if (k.classList.contains("closed")) return;
+    // (go is refused while a page is turning: asked again until the book is shut)
+    for (let i = 0; i < 100 && !k.classList.contains("closed"); i++) {
+      k.go(0);
+      await new Promise((r) => setTimeout(r, 50));
+    }
     await new Promise((r) => setTimeout(r, 950)); // (the book slides to the middle as it closes)
   }
   // the second frame shows only the pair's rectangle, and the first has a hole there
@@ -128,6 +134,7 @@ export function shell({ api, mv }) {
   }
   // away from the page: the step back in the history that opened it, or, where there is none, to the room's address
   function back() {
+    if (closing) return;
     const prev = navigation.entries()[navigation.currentEntry.index - 1];
     if (prev && isRoom(new URL(prev.url))) navigation.back();
     else navigation.navigate(HOME.href);
@@ -144,7 +151,7 @@ export function shell({ api, mv }) {
 
   async function open(f) {
     if (page && page.file === f) return;
-    const p = pre && pre.file === f ? pre : build(f);
+    const p = pre && pre.file === f ? pre : build(f, false);
     pre = null;
     page = Object.assign(p, { opener: (leaving && leaving.opener) || document.activeElement, title: document.title, by: leaving && here(leaving.href) === here(f) ? leaving.id : null, name: leaving && here(leaving.href) === here(f) ? leaving.name : null });
     leaving = null;
@@ -164,14 +171,16 @@ export function shell({ api, mv }) {
     inert(true);
     // the object morphs into the page's counterpart (the element the page names): the second frame is the pair, the first fades in round it
     let pair = null;
-    if (p.by && p.twin && (await Promise.race([p.twin.ready, new Promise((r) => setTimeout(() => r(false), 3000))]))) {
+    p.twinOk = !!(p.by && p.twin && (await Promise.race([p.twin.ready, new Promise((r) => setTimeout(() => r(false), 3000))])));
+    if (p.twinOk) {
       pair = pairOf(p);
       if (pair) cut(p, pair);
     }
     await fade(() => {
       p.box.style.visibility = "";
+      mv.removePicture(); // (it is the old side of the pair; the page's counterpart is the new)
+      mv.dropCover(); // (the spill's coffee, which is the mug's)
       if (pair) {
-        mv.removePicture(); // (it is the old side of the pair; the page's counterpart is the new)
         p.twin.wrap.style.viewTransitionName = p.name;
         p.twin.wrap.style.visibility = "visible";
       }
@@ -184,19 +193,27 @@ export function shell({ api, mv }) {
     if (page !== p) return;
     api.suspend(); // (the page's frame is drawn: the room under it is held)
     p.frame.contentWindow.__reveal?.(); // (the books open now that it is seen)
-    p.twin?.frame.contentWindow.__reveal?.(); // (and in step in the second)
+    if (p.twinOk) p.twin.frame.contentWindow.__reveal?.(); // (and in step in the second)
     p.frame.contentWindow.focus();
   }
   async function close() {
     const p = page;
     if (!p) return;
     page = null;
+    closing = true;
+    try {
+      await closeOf(p);
+    } finally {
+      closing = false;
+    }
+  }
+  async function closeOf(p) {
     api.resume(); // (the room's frames start while the page goes: its first frame after a long hold is under that motion)
     let played = false;
     // the way back is the reverse morph: the page's counterpart, where it is now, goes into the object, which stands posed as it was left; then the object comes down
     // a page that is a book closes it first (the page turning, as long as it takes), in both frames, so that what goes into the object is the closed cover
-    if (p.by && p.twin && morphs()) await Promise.all([shut(p.frame.contentDocument), shut(p.twin.frame.contentDocument)]);
-    const pair = p.by && p.twin && morphs() ? pairOf(p) : null;
+    if (p.by && p.by !== "mug" && p.twinOk && morphs()) await Promise.all([shut(p.frame.contentDocument), shut(p.twin.frame.contentDocument)]);
+    const pair = p.by && p.by !== "mug" && p.twinOk && morphs() ? pairOf(p) : null; // (the mug's coffee has no picture to go back into: the page fades, and the mug stands up)
     if (pair) {
       p.twin.frame.contentWindow.scrollTo(0, p.frame.contentWindow.scrollY);
       await settled(p.twin.frame.contentWindow);
@@ -211,13 +228,15 @@ export function shell({ api, mv }) {
         mv.repicture(p.by);
       });
       mv.removePicture();
-      played = !!mv.arrive(p.by, 60);
+      played = !!mv.arrive(p.by, 60) || (await mv.down()); // (the camera's print and the jar's idea come down by their own way)
       if (!played) mv.restore();
       if (!played) document.body.inert = false;
+      api.snaps?.land(); // (the photo About showed goes to its place, as when the room comes back from the cache)
       setTimeout(() => p.opener && p.opener.isConnected && p.opener.focus({ preventScroll: true }), played ? 1400 : 0);
       return;
     }
     p.twin?.wrap.remove();
+    if (api.snaps) setTimeout(() => api.snaps.land(), 0);
     await fade(() => {
       p.box.remove();
       inert(false);
@@ -239,14 +258,14 @@ export function shell({ api, mv }) {
     const f = Object.keys(PAGES).find((k) => here(k) === u.pathname);
     const opts = { scroll: "manual", focusReset: "manual" };
     if (f) e.intercept({ ...opts, handler: () => queue(() => open(f)) });
-    else if (page && isRoom(u)) e.intercept({ ...opts, handler: () => queue(() => close()) });
+    else if ((page || closing) && isRoom(u)) e.intercept({ ...opts, handler: () => queue(() => close()) });
   });
   // the object's move has begun (gl/moves.js): its page is loaded while it plays
   addEventListener("room-leave", (e) => {
     const f = Object.keys(PAGES).find((k) => here(k) === new URL(e.detail.href, HOME).pathname);
     leaving = { ...e.detail, opener: document.activeElement }; // (what has the focus now: the move makes the room inert, which takes it away)
-    if (f && !page && !(pre && pre.file === f)) pre = build(f);
-    if (pre && !pre.twin && morphs()) pre.twin = twinOf(pre.file);
+    if (pre && pre.file !== f) (pre.box.remove(), pre.twin?.wrap.remove(), (pre = null)); // (another page's, still waiting)
+    if (f && !page && !(pre && pre.file === f)) pre = build(f, true);
     // (a move that never gets to its page leaves nothing behind)
     const mine = pre,
       lv = leaving;

@@ -16,19 +16,19 @@ SAMPLE = """(async (id, name) => {
   const subject = () => [O[name], ...scene.children.filter((c) => !start.has(c) && c.isObject3D && !c.isLight)].filter(Boolean);
   const start = new Set(scene.children);
   const skip = new Set([name, 'cable', 'hifi', 'volume']);
-  const own = (m, roots) => roots.some((r) => { for (let p = m; p; p = p.parent) if (p === r) return true; return false; });
   // every other object's meshes, as boxes (the room's own walls, floor and desk are planes below)
   const others = [];
-  for (const [k, v] of Object.entries(O)) if (v && v.isObject3D && !skip.has(k)) v.traverse((m) => { if (m.isMesh && m.geometry && m.visible) { const b = new T.Box3().setFromObject(m); if (isFinite(b.min.x)) others.push([k, b.expandByScalar(-1)]); } });
+  for (const [k, v] of Object.entries(O)) if (v && v.isObject3D && !skip.has(k)) v.traverse((m) => { if (m.isMesh && m.geometry && m.visible) { const b = new T.Box3().setFromObject(m); if (isFinite(b.min.x)) others.push([k, b.expandByScalar(-Math.min(1, Math.max(0, Math.min(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) / 4)))]); } });
   const points = (roots) => { const out = []; for (const r of roots) r.traverse((m) => { if (!m.isMesh || !m.geometry || !m.visible) return; const p = m.geometry.attributes.position; if (!p) return; const step = Math.max(1, Math.floor(p.count / 120)); m.updateWorldMatrix(true, false);
     for (let i = 0; i < p.count; i += step) out.push(V.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray()); }); return out; };
   const depthIn = (pt, [, b]) => { const dx = Math.min(pt[0] - b.min.x, b.max.x - pt[0]), dy = Math.min(pt[1] - b.min.y, b.max.y - pt[1]), dz = Math.min(pt[2] - b.min.z, b.max.z - pt[2]); const d = Math.min(dx, dy, dz); return d > 0 ? d : 0; };
   const measure = () => { const worst = { desk: 0, wallx: -1e9, wally: -1e9, hit: {} }; const roots = subject();
     // (what this object touches at rest does not count against it: tested only for what is deeper than at rest)
     for (const pt of points(roots)) { worst.desk = Math.min(worst.desk, pt[2]); worst.wallx = Math.max(worst.wallx, pt[0]); worst.wally = Math.max(worst.wally, pt[1]);
-      for (const o of others) { if (own(o[2] || {}, roots)) continue; const d = depthIn(pt, o); if (d > (worst.hit[o[0]] || 0)) worst.hit[o[0]] = d; } }
+      for (const o of others) { const d = depthIn(pt, o); if (d > (worst.hit[o[0]] || 0)) worst.hit[o[0]] = d; } }
     return worst; };
   const rest = measure();
+  if (!isFinite(rest.desk) || rest.wallx < -1e8) throw new Error('nothing of ' + name + ' to measure');
   const out = { rest: { desk: +rest.desk.toFixed(1), wallx: +rest.wallx.toFixed(1), wally: +rest.wally.toFixed(1), hit: rest.hit }, worst: { desk: rest.desk, wallx: rest.wallx, wally: rest.wally, hit: {} }, frames: 0 };
   let go = true;
   const rec = () => { const w = measure(); out.frames++; out.worst.desk = Math.min(out.worst.desk, w.desk); out.worst.wallx = Math.max(out.worst.wallx, w.wallx); out.worst.wally = Math.max(out.worst.wally, w.wally);
@@ -69,8 +69,9 @@ try:
     for id_, name in MOVES:
         r = b.js(f"{SAMPLE}('{id_}', '{name}')")
         rest = r["rest"]
+        check(r["frames"] > 20, f"{id_}: measured at {r['frames']} frames")
         hits = {k: d for k, d in r["hit"].items() if d > rest["hit"].get(k, 0) + DEPTH}
-        check(r["desk"] >= rest["desk"] - WALL or id_ == "mug", f"{id_}: never below where it lies at rest (lowest point {r['desk']} against {rest['desk']})")
+        check(r["desk"] >= rest["desk"] - WALL - (2.5 if id_ == "mug" else 0), f"{id_}: never below where it lies at rest (lowest point {r['desk']} against {rest['desk']}{'; the mug may tip its rim 2.5 px into the desk' if id_ == 'mug' else ''})")
         check(r["wallx"] <= max(rest["wallx"], 709.5) + WALL and r["wally"] <= max(rest["wally"], 639.5) + WALL, f"{id_}: never past the right or the back wall (x to {r['wallx']}, y to {r['wally']})")
         check(not hits, f"{id_}: never into another object by more than {DEPTH} px beyond rest ({hits or 'none'}; {r['frames']} frames)")
         time.sleep(0.5)
