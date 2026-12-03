@@ -3,3 +3,5 @@
 cat-src/animx/
 
 __pycache__/
+# the owner's words for the console's screens that open only with them (gl/debug.js)
+gl/debug.local.js

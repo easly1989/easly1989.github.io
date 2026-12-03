@@ -1,6 +1,6 @@
 """The console and Willy's keyboard: what Willy typed before it opened (sessionStorage `pc:willy`, kept by the room) is at its prompt; Enter on exactly those letters plays his greeting (his head rises, a paw waves,
 "willy> Meow" is typed, he sinks, the prompt is back), and any edit takes the greeting away; other words are the console's as ever. Under reduced motion the greeting is one still picture and the line. For the owner
-(the passphrase given in the tab, gl/gate.js) `?screen=fatal|prompt|meow` shows a screen as it is without changing the session (no `pc:fried`); for anyone else the address changes nothing."""
+(on localhost, gl/gate.js) `?debug=fatal|prompt|meow` shows a screen as it is without changing the session (no `pc:fried`), and `?debug=type&cmd=<words>` types words at the prompt; anywhere else the address changes nothing."""
 import sys
 import time
 
@@ -71,25 +71,36 @@ try:
     enter(b)
     time.sleep(0.8)
     check("willy> Meow" in b.js(LOG) and b.js(ART), "under reduced motion it is one still picture and the line")
+    # ---- switched off from its own button, the glass stays black where the picture shrinks away (not the case's colour behind it)
+    open_console(b, base)
+    b.js("document.querySelector('.power').click()")
+    check(b.js("getComputedStyle(document.body, '::before').backgroundColor") == "rgb(0, 0, 0)" and b.js("getComputedStyle(document.body, '::before').position") == "fixed", "switched off, the glass behind the shrinking picture is black")
     # ---- the owner's screens
-    open_console(b, base, query="?screen=fatal", on=True)
-    check(b.js("document.documentElement.classList.contains('fatal')") and b.js("localStorage.getItem('pc:fried')") is None and b.js("sessionStorage.getItem('pc:on')") == "1", "?screen=fatal shows the red screen and changes nothing of the session")
-    open_console(b, base, query="?screen=prompt", on=False)
-    check(not b.js("document.documentElement.classList.contains('fatal')") and b.js("!!document.querySelector('.line input')"), "?screen=prompt shows the prompt even without the computer on")
-    open_console(b, base, query="?screen=meow", on=True)
+    open_console(b, base, query="?debug=fatal", on=True)
+    check(b.js("document.documentElement.classList.contains('fatal')") and b.js("localStorage.getItem('pc:fried')") is None and b.js("sessionStorage.getItem('pc:on')") == "1", "?debug=fatal shows the red screen and changes nothing of the session")
+    open_console(b, base, query="?debug=prompt", on=False)
+    check(not b.js("document.documentElement.classList.contains('fatal')") and b.js("!!document.querySelector('.line input')"), "?debug=prompt shows the prompt even without the computer on")
+    open_console(b, base, query="?debug=type&cmd=help", on=True)
+    time.sleep(3.5)
+    check("carlo@bench:~$ help" in b.js(LOG), "?debug=type types the words at the prompt and presses Enter")
+    open_console(b, base, query="?debug=meow", on=True)
     time.sleep(2.6)
-    check(b.js(ART) and b.js("localStorage.getItem('pc:fried')") is None, "?screen=meow plays the greeting")
+    check(b.js(ART) and b.js("localStorage.getItem('pc:fried')") is None, "?debug=meow plays the greeting")
     time.sleep(4.5)
     check("willy> Meow" in b.js(LOG), "and ends with willy> Meow")
 finally:
     b.close()
-r = Browser(1440, 900, headless=True, owner=False)
+live = base.replace("127.0.0.1", "live.test")  # (a host that is not local, mapped to the same server in the browser)
+r = Browser(1440, 900, headless=True, flags=("--host-resolver-rules=MAP live.test 127.0.0.1",))
 try:
-    open_console(r, base, query="?screen=fatal", on=True)
-    check(not r.js("document.documentElement.classList.contains('fatal')"), "for anyone else ?screen=fatal changes nothing")
-    open_console(r, base, query="?screen=meow", on=True)
+    open_console(r, live, query="?debug=fatal", on=True)
+    check(not r.js("document.documentElement.classList.contains('fatal')"), "on the live host ?debug=fatal changes nothing")
+    open_console(r, live, query="?debug=meow", on=True)
     time.sleep(3.5)
-    check(not r.js(ART) and "willy> Meow" not in r.js(LOG), "and nor does ?screen=meow")
+    check(not r.js(ART) and "willy> Meow" not in r.js(LOG), "and nor does ?debug=meow")
+    open_console(r, live, query="?debug=type&cmd=help", on=True)
+    time.sleep(3)
+    check("help" not in r.js(LOG).split("Type help")[-1], "and nor does ?debug=type")
 finally:
     r.close()
 sys.exit(1 if failures else 0)

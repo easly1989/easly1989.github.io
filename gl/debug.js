@@ -146,12 +146,24 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
       window.ROOMGL.broken?.puff();
     }, () => pc.fried());
     button(rc, "Use it (type tty, open the console)", () => window.ROOMGL.moves?.enterConsole()); // (once it waits at its prompt)
-    // the console's screens, as they are and without changing the session (terminal.html asks the owner's passphrase of the tab, gl/gate.js), and Willy's letters at its prompt
+    // the console's screens, as they are and without changing the session (terminal.html reads ?debug= on the owner's machine only, gl/gate.js), and Willy's letters at its prompt
     const rs = row("Console screens");
-    for (const [label, name] of [["Prompt", "prompt"], ["Red FATAL screen", "fatal"], ["Willy's greeting", "meow"]]) button(rs, label, () => (location.href = "terminal.html?screen=" + name));
+    for (const [label, name] of [["Prompt", "prompt"], ["Red FATAL screen", "fatal"], ["Willy's greeting", "meow"]]) button(rs, label, () => (location.href = "terminal.html?debug=" + name));
     button(rs, "Willy types six letters", () => {
       for (let i = 0; i < 6; i++) pc.pawKey("abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]);
     });
+    // the console's screens that open only with their own words: the owner keeps those words in gl/debug.local.js, which git ignores (`export const SCREENS = [["label", "words"], ...]`), so none is ever in the repo
+    const rl = row("Screens behind words (gl/debug.local.js)");
+    rl.hidden = true;
+    import("./debug.local.js").then(
+      (m) => {
+        for (const [label, words] of m.SCREENS || []) {
+          button(rl, label, () => (location.href = "terminal.html?debug=type&cmd=" + encodeURIComponent(words)));
+          rl.hidden = false;
+        }
+      },
+      () => {}, // (no such file: nothing to add)
+    );
     button(rc, "Speaker: cut or mend the cable (all sound)", () => pc.toggleSound(), () => pc.soundOn());
     // (the speaker's cones and box, played at a level of their own, or back to what is heard)
     for (const [label, v] of [["Cones: loud", 0.95], ["Cones: quiet", 0.25], ["Cones: what is heard", null]]) button(rc, label, () => window.ROOMGL.speaker?.setLevel(v));
