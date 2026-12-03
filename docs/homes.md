@@ -260,6 +260,11 @@ or a bfcache return stops an earlier one (`arrives` in `gl/moves.js`). The conso
 script, so the room is built again. With no marked entry behind (the professional home, a page opened straight) or no Navigation API,
 the link is a link. This is the stop-gap until the room stays alive across pages. `checks/room-gl-return.py`.
 
+**Holding the room.** `gl/frames.js`, imported first by `room-gl.js`, replaces the window's `requestAnimationFrame` and `cancelAnimationFrame`: once `ROOMGL.suspend()` is called, every
+callback asked for is kept and none runs, so the draw, Willy, the physics, the fly, the tweens and the light's and the speaker's loops all stop together (each clamps its own step, 0.05 to 0.1 s,
+so what resumes goes on from where it stopped); `ROOMGL.resume()` hands the callbacks over for the next frame and asks for a frame of light. The audio is the radio's and is not held. The design
+for pages that open over the room without a reload, and what this is for, is `docs/room-alive.md`; the debug panel's "Suspended" section holds and lets go. `checks/room-gl-suspend.py`.
+
 ## The bench's objects, in the room
 
 Each project is one object on the bench, and picking it up plays a move before its page opens
