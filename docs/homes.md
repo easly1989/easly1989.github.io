@@ -306,9 +306,11 @@ it went with the CSS room.)
 
 He has props (#71, `everyday()` in `willy-life.js`, each at most once in 2 minutes). He sits on
 the computer's keyboard (`ROOM.lows()`, "the keyboard"); with the computer waiting at its prompt
-his paws knead the keys first, and `index.html` shows what they press after the prompt:
-punctuation and spaces only, 24 at most, never Enter, each key's sound softer than the reader's.
-It is never said nor kept, and goes before the reader's own keys when the computer is used. He
+his paws knead the keys first, and the scene's screen shows what they press after the prompt
+(`pc.pawKey`, `gl/pc.js`): lowercase letters at random, 24 at most, never Enter, each key's sound
+softer than the reader's. It is never said. The letters are kept for the visit (`sessionStorage`
+`pc:willy`, only while the computer is on at its prompt) so that the console shows them at its
+prompt when it opens (`checks/willy-gl-keys.py`). He
 sleeps curled on the computer's top, Cupid's letter on it (the surface `top`, `gl/room-api.js`), while
 its monitor is warm: on, or off for less than 3 minutes (`warm()`); the letter there is a project
 object like the others. He slips behind the monitor, half hidden, where his focus ring goes round

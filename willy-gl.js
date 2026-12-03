@@ -40,7 +40,7 @@ live()
 const LOOK_ABOUT = [3, 7];
 
 async function live() {
-  const [{ willy }, { planner }, { moves }, { pick, everyday, reactions, react, bothered, PAWING, PAW }] = await Promise.all([import("./willy.js"), import("./willy-paths.js"), import("./willy-moves.js"), import("./willy-life.js")]);
+  const [{ willy }, { planner }, { moves }, { pick, everyday, reactions, react, bothered, PAWING, PAW, paws, PAW_MAX }] = await Promise.all([import("./willy.js"), import("./willy-paths.js"), import("./willy-moves.js"), import("./willy-life.js")]);
   const w = await willy(null, null, "assets/willy.glb", GL.host);
   kept = w;
   const P = planner({ surfaces: ROOM.surfaces, jumps: ROOM.jumps, fits: w.fits });
@@ -263,7 +263,17 @@ async function live() {
       between,
     });
   }
-  const everyDay = everyday({ w, P, M, SURF, avoid, pc: null, desk }),
+  // the old computer as his actions know it: its keyboard (where he can sit), whether it waits at its prompt, and a burst of his paws on the keys. Not yet his: its warm monitor, the space behind it.
+  const pcLife = {
+    keyboard: () => ROOM.lows().find((o) => o.name === "the keyboard") || null,
+    ready: () => window.ROOMGL.pc.state === "ready",
+    type: (secs) => {
+      for (let i = 0, n = Math.max(1, Math.round(secs * 4)); i < n; i++) setTimeout(() => window.ROOMGL.pc.pawKey(paws(1), PAW_MAX), (i * secs * 1000) / n);
+    },
+    warm: () => false,
+    behind: () => null,
+  };
+  const everyDay = everyday({ w, P, M, SURF, avoid, pc: pcLife, desk }),
     ACTIONS = everyDay,
     ran = {};
 

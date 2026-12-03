@@ -13,7 +13,13 @@ const HALT = 2400; // ms a fried machine burns red
 const CONSOLE = ["sound [on|off]     the computer's noises", "clear              wipe the screen", "exit               back to the bench", "Tab completes a word; Tab again", "offers the next; Enter takes it.", "", "Uptime: 37 days. The cat's: 41."];
 const HEX = ["7C00 EA 05 7C 00 00", "7C05 31 C0 8E D8 8E", "7C0A D0 BC 00 7C FB"];
 const PROMPT = "carlo@bench:~$ ";
+const WILLY = "pc:willy"; // sessionStorage: the letters Willy has typed, for the console
 const ON = "pc:on"; // sessionStorage: the computer is on and waits at its prompt (the console, terminal.html, shows its red FATAL screen without it)
+const noLetters = () => {
+  try {
+    sessionStorage.removeItem(WILLY);
+  } catch (e) {}
+};
 const flag = (on) => {
   try {
     if (on) sessionStorage.setItem(ON, "1");
@@ -123,6 +129,7 @@ export function createPc(light) {
       pc.at = now;
       pc.key = "";
       pc.typed = "";
+      noLetters();
       flag(pc.state === "ready");
       pc.nextDisk = now + 4000 + Math.random() * 6000;
       if (on && !reduced()) setTimeout(() => pc.state === "booting" && now === pc.at && crt()?.floppy?.(1.1), 1750); // (it boots from drive A:)
@@ -236,6 +243,22 @@ export function createPc(light) {
     type(c) {
       if (pc.state === "ready") pc.typed += c;
     },
+    // a key Willy's paw presses (a lowercase letter, softly): it shows at the prompt, and is kept for the console, which shows it when it opens (sessionStorage `pc:willy`, at most
+    // `max` of them, and only while the computer is on at its prompt); false once there are enough or the computer is not waiting
+    pawKey(c, max = 24) {
+      if (pc.state !== "ready" || !/^[a-z]$/.test(c)) return false;
+      let kept = "";
+      try {
+        kept = sessionStorage.getItem(WILLY) || "";
+      } catch (e) {}
+      if (kept.length >= max) return false;
+      try {
+        sessionStorage.setItem(WILLY, kept + c);
+      } catch (e) {}
+      pc.typed += c;
+      crt()?.key?.(0.5);
+      return true;
+    },
     // the speaker: every sound of the site, the room's and the radio's, on or off
     soundOn: () => !(window.CRT && window.CRT.muted()),
     // the speaker hung in the corner (gl/hifi.js) is told first: its cable is cut, with a crackle, and then the sound goes; or it is mended, and then the sound is back. Under reduced
@@ -283,6 +306,7 @@ export function createPc(light) {
       pc.state = on ? "ready" : "off";
       pc.key = "";
       pc.typed = "";
+      if (!on) noLetters();
       flag(on);
     }
   });

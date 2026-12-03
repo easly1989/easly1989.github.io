@@ -30,9 +30,10 @@ export const WARM = 180;
 export const warm = ({ on, off }, now) => on || (off != null && now - off < WARM);
 // How far from the desk's front edge he sits there at most, px, his tail still over it.
 export const EDGE_BY = 110;
-// What his paws type on its keyboard: punctuation and the space bar only, so that nothing he
-// types ever spells a word; in bursts, as a paw comes down and slides, n keys of them.
-export const PAW_KEYS = ";'[],./\\=- ";
+// What his paws type on its keyboard: lowercase letters at random, in bursts, as a paw comes down
+// and slides, n keys of them (gl/pc.js `pawKey` keeps at most PAW_MAX of them for the console).
+export const PAW_KEYS = "abcdefghijklmnopqrstuvwxyz";
+export const PAW_MAX = 24;
 export const paws = (n, rand = Math.random) => [...Array(n)].map(() => PAW_KEYS[Math.floor(rand() * PAW_KEYS.length)]).join("");
 
 // Knocking things off the desk (#72). Sitting, his paw sweeps across in front of him, PAW_AT px
