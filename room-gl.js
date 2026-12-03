@@ -397,6 +397,11 @@ async function start() {
       return { name, x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z, box: b };
     };
     for (const n of ["pc", "ledger", "agenda", "camera", "jar", "mug", "pager", "nest"]) if (objects[n]) solids.push(rectOf(objects[n], n));
+    // where the mug lies once it has tipped and its coffee has spread (gl/moves.js, `spill`): it falls away from the reader, its puddle 92 px across beyond it; nothing is put there (a toy or an odd thing under it would be gone through)
+    if (objects.mug) {
+      const m = rectOf(objects.mug, "mug-spill");
+      solids.push({ ...m, name: "mug-spill", x0: m.x0 - 20, x1: m.x1 + 40, y1: m.y1 + 170, z1: 1 });
+    }
     const scr = (x, y, z) => [(x - y) / Math.SQRT2, (x + y + 2 * z) / Math.sqrt(6)];
     const screenBox = (b) => {
       const o = { l: 1e9, r: -1e9, t: 1e9, b: -1e9 };
