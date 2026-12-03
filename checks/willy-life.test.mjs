@@ -48,7 +48,7 @@ assert.equal(warm({ on: false, off: null }, 1000), false); // (never on this vis
 assert.equal(warm({ on: false, off: 100 }, 100 + 179), true);
 assert.equal(warm({ on: false, off: 100 }, 100 + 181), false);
 
-// what his paws type: punctuation and spaces, never a letter or a digit, nor Enter
+// what his paws type: lowercase letters, never a capital, a digit, a space or Enter, and at most PAW_MAX of them kept
 assert.equal(PAW_KEYS, "abcdefghijklmnopqrstuvwxyz");
 assert.equal(PAW_MAX, 24);
 for (let r = 0; r < 1; r += 0.01) assert.match(paws(4, () => r), /^[a-z]{4}$/);

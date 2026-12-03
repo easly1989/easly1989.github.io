@@ -251,11 +251,11 @@ export function createPc(light) {
       try {
         kept = sessionStorage.getItem(WILLY) || "";
       } catch (e) {}
-      if (kept.length >= max) return false;
+      if (kept.length >= max || pc.typed.length >= max) return false; // (the screen's line too, where storage does not answer)
       try {
         sessionStorage.setItem(WILLY, kept + c);
       } catch (e) {}
-      pc.typed += c;
+      pc.typed = kept + c; // (the prompt shows what the console will: his letters, and none of an earlier line)
       crt()?.key?.(0.5);
       return true;
     },
