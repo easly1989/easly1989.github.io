@@ -231,7 +231,11 @@
       if (e.key === "ArrowRight") go(turned + 1);
       if (e.key === "ArrowLeft") go(turned - 1);
     });
+    // (the first layout closes the book where it already stands: a transition there would slide it in from the middle while the object it comes from is still landing on it)
+    book.style.transition = "none";
     layout();
+    void book.offsetWidth;
+    book.style.transition = "";
     narrow.addEventListener("change", layout);
     // It arrives closed, as it was on the bench, and opens.
     var openTo = +(book.dataset.openTo || 1);

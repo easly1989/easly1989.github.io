@@ -16,7 +16,12 @@ export function shell({ api, mv }) {
   if (!("navigation" in window)) return null;
   document.head.append(
     Object.assign(document.createElement("style"), {
-      textContent: ".room-page{position:fixed;inset:0;z-index:60;background:#12352d}.room-page iframe{display:block;width:100%;height:100%;border:0}",
+      // (the transitions as the playful pages have them, styles.css: the pair 0.6 s, the rest of the room fading out and the page in; only while the shell's own transition runs, so as not to change the note's sheet)
+      textContent:
+        ".room-page{position:fixed;inset:0;z-index:60;background:#12352d}.room-page iframe{display:block;width:100%;height:100%;border:0}" +
+        ":root.shell-vt::view-transition-group(*){animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}" +
+        ":root.shell-vt::view-transition-old(root){animation:.28s ease both shell-out}:root.shell-vt::view-transition-new(root){animation:.45s ease .12s both shell-in}" +
+        "@keyframes shell-out{to{opacity:0}}@keyframes shell-in{from{opacity:0}}",
     }),
   );
   let page = null, // the page that is open: { file, box, frame, ready, opener, title, by }
@@ -26,7 +31,12 @@ export function shell({ api, mv }) {
     line = Promise.resolve(), // (opening and closing one at a time: a Back and a Forward in a frame's time would run over each other)
     real = null; // (the page the shell gave up on: its navigation is a real one)
   const queue = (fn) => (line = line.then(fn, fn));
-  const fade = (change) => (!reduced() && document.startViewTransition ? document.startViewTransition(change).finished.catch(() => {}) : (change(), Promise.resolve()));
+  const fade = (change) => {
+    if (reduced() || !document.startViewTransition) return (change(), Promise.resolve());
+    const root = document.documentElement;
+    root.classList.add("shell-vt");
+    return document.startViewTransition(change).finished.catch(() => {}).finally(() => root.classList.remove("shell-vt"));
+  };
 
   function build(f) {
     const box = document.createElement("div");
@@ -51,7 +61,47 @@ export function shell({ api, mv }) {
     );
     box.append(frame);
     document.body.append(box);
-    return { file: f, box, frame, ready };
+    return { file: f, box, frame, ready, twin: morphs() ? twinOf(f) : null };
+  }
+  // (a second frame of the page: it shows only the pair's rectangle of it, so that the pair can move on its own while the rest of the page, which is the first frame, fades in or out
+  // under it, as one cross-document transition does; one frame cannot be drawn in two places)
+  function twinOf(f) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "position:fixed;overflow:hidden;z-index:62;inset:0;visibility:hidden;pointer-events:none";
+    const frame = document.createElement("iframe");
+    frame.src = f;
+    frame.tabIndex = -1;
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;border:0";
+    wrap.append(frame);
+    document.body.append(wrap);
+    const ready = new Promise((res) =>
+      frame.addEventListener("load", () => {
+        try {
+          const w = frame.contentWindow;
+          (w.document.fonts ? w.document.fonts.ready : Promise.resolve()).then(() => w.requestAnimationFrame(() => w.requestAnimationFrame(() => res(true))));
+        } catch (e) {
+          res(false);
+        }
+      }, { once: true }),
+    );
+    return { wrap, frame, ready };
+  }
+  const morphs = () => !reduced() && !!document.startViewTransition;
+  const settled = (w) => new Promise((r) => w.requestAnimationFrame(() => w.requestAnimationFrame(r)));
+  // the element the page names for the pair, and its rectangle if it is on the screen
+  function pairOf(p) {
+    const w = p.frame.contentWindow,
+      d = p.frame.contentDocument,
+      el = p.name && [...d.querySelectorAll("*")].find((e) => w.getComputedStyle(e).viewTransitionName === p.name);
+    const r = el && el.getBoundingClientRect();
+    return r && r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null;
+  }
+  // the second frame shows only the pair's rectangle, and the first has a hole there
+  function cut(p, r) {
+    p.twin.wrap.style.cssText = `position:fixed;overflow:hidden;z-index:62;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;visibility:hidden;pointer-events:none`;
+    p.twin.frame.style.cssText = `position:absolute;left:${-r.left}px;top:${-r.top}px;width:${innerWidth}px;height:${innerHeight}px;border:0`;
+    p.frame.style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${r.left}px ${r.top}px,${r.left}px ${r.bottom}px,${r.right}px ${r.bottom}px,${r.right}px ${r.top}px,${r.left}px ${r.top}px)`;
   }
   // a link in the framed page navigates the frame, which is wrong for most of them: the way back to the room closes the page; another origin, and mailto, go to the top window, as they leave
   // the page today (a site that refuses framing would be a blank frame); another page of this site is a navigation of this document (taken here if the shell has it, a real one if not);
@@ -87,13 +137,14 @@ export function shell({ api, mv }) {
     if (page && page.file === f) return;
     const p = pre && pre.file === f ? pre : build(f);
     pre = null;
-    page = Object.assign(p, { opener: (leaving && leaving.opener) || document.activeElement, title: document.title, by: leaving && here(leaving.href) === here(f) ? leaving.id : null });
+    page = Object.assign(p, { opener: (leaving && leaving.opener) || document.activeElement, title: document.title, by: leaving && here(leaving.href) === here(f) ? leaving.id : null, name: leaving && here(leaving.href) === here(f) ? leaving.name : null });
     leaving = null;
     // (a page that does not come in 10 s, or comes as an error page, is left to the browser: a real navigation, as before the shell)
     if (!(await Promise.race([p.ready, new Promise((r) => setTimeout(() => r(false), 10000))]))) {
       if (page !== p) return;
       page = null;
       p.box.remove();
+      p.twin?.wrap.remove();
       document.body.inert = false;
       real = here(f);
       return void location.assign(f);
@@ -102,10 +153,29 @@ export function shell({ api, mv }) {
     document.title = p.frame.contentDocument.title;
     document.body.inert = false; // (the move holds the whole body: from here the room's own parts are inert and the page is not)
     inert(true);
-    await fade(() => (p.box.style.visibility = ""));
+    // the object morphs into the page's counterpart (the element the page names): the second frame is the pair, the first fades in round it
+    let pair = null;
+    if (p.by && p.twin && (await Promise.race([p.twin.ready, new Promise((r) => setTimeout(() => r(false), 3000))]))) {
+      pair = pairOf(p);
+      if (pair) cut(p, pair);
+    }
+    await fade(() => {
+      p.box.style.visibility = "";
+      if (pair) {
+        mv.removePicture(); // (it is the old side of the pair; the page's counterpart is the new)
+        p.twin.wrap.style.viewTransitionName = p.name;
+        p.twin.wrap.style.visibility = "visible";
+      }
+    });
+    if (pair && page === p) {
+      p.twin.wrap.style.viewTransitionName = "";
+      p.twin.wrap.style.visibility = "hidden"; // (kept, for the pair on the way back)
+      p.frame.style.clipPath = "";
+    }
     if (page !== p) return;
     api.suspend(); // (the page's frame is drawn: the room under it is held)
     p.frame.contentWindow.__reveal?.(); // (the books open now that it is seen)
+    p.twin?.frame.contentWindow.__reveal?.(); // (and in step in the second)
     p.frame.contentWindow.focus();
   }
   async function close() {
@@ -114,6 +184,29 @@ export function shell({ api, mv }) {
     page = null;
     api.resume(); // (the room's frames start while the page goes: its first frame after a long hold is under that motion)
     let played = false;
+    // the way back is the reverse morph: the page's counterpart, where it is now, goes into the object, which stands posed as it was left; then the object comes down
+    const pair = p.by && p.twin && morphs() ? pairOf(p) : null;
+    if (pair) {
+      p.twin.frame.contentWindow.scrollTo(0, p.frame.contentWindow.scrollY);
+      await settled(p.twin.frame.contentWindow);
+      cut(p, pair);
+      p.twin.wrap.style.viewTransitionName = p.name;
+      p.twin.wrap.style.visibility = "visible";
+      await fade(() => {
+        p.box.remove();
+        p.twin.wrap.remove();
+        inert(false);
+        document.title = p.title;
+        mv.repicture(p.by);
+      });
+      mv.removePicture();
+      played = !!mv.arrive(p.by, 60);
+      if (!played) mv.restore();
+      if (!played) document.body.inert = false;
+      setTimeout(() => p.opener && p.opener.isConnected && p.opener.focus({ preventScroll: true }), played ? 1400 : 0);
+      return;
+    }
+    p.twin?.wrap.remove();
     await fade(() => {
       p.box.remove();
       inert(false);
@@ -142,11 +235,12 @@ export function shell({ api, mv }) {
     const f = Object.keys(PAGES).find((k) => here(k) === new URL(e.detail.href, HOME).pathname);
     leaving = { ...e.detail, opener: document.activeElement }; // (what has the focus now: the move makes the room inert, which takes it away)
     if (f && !page && !(pre && pre.file === f)) pre = build(f);
+    if (pre && !pre.twin && morphs()) pre.twin = twinOf(pre.file);
     // (a move that never gets to its page leaves nothing behind)
     const mine = pre,
       lv = leaving;
     setTimeout(() => {
-      if (mine && pre === mine) (pre.box.remove(), (pre = null));
+      if (mine && pre === mine) (pre.box.remove(), pre.twin?.wrap.remove(), (pre = null));
       if (leaving === lv) leaving = null;
     }, 6000);
   });

@@ -196,24 +196,38 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       for (const c of hidden) c.visible = true;
       rt.dispose();
     }
-    const cv = document.createElement("canvas");
-    cv.width = w;
-    cv.height = h;
     const img = new ImageData(w, h),
       enc = (c) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+    // (the box of what was drawn: an object's bounds, turned to face the reader, are larger than the object, and the picture is what its page's counterpart morphs from)
+    let x0 = w,
+      y0 = h,
+      x1 = 0,
+      y1 = 0;
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const s = ((h - 1 - j) * w + i) * 4,
           d = (j * w + i) * 4,
           a = THREE.DataUtils.fromHalfFloat(raw[s + 3]);
+        if (a > 0.02) {
+          x0 = Math.min(x0, i);
+          y0 = Math.min(y0, j);
+          x1 = Math.max(x1, i + 1);
+          y1 = Math.max(y1, j + 1);
+        }
         // (read back premultiplied by the alpha it was drawn with: undone for the canvas)
         for (let c = 0; c < 3; c++) img.data[d + c] = a > 0.001 ? Math.min(255, enc(THREE.DataUtils.fromHalfFloat(raw[s + c]) / a)) : 0;
         img.data[d + 3] = 255 * Math.min(1, a);
       }
-    cv.getContext("2d").putImageData(img, 0, 0);
-    cv.style.cssText = `position:fixed;left:${rect[0]}px;top:${rect[1]}px;width:${rect[2] - rect[0]}px;height:${rect[3] - rect[1]}px;pointer-events:none;z-index:11`;
+    if (x1 <= x0 || y1 <= y0) (x0 = 0), (y0 = 0), (x1 = w), (y1 = h);
+    const cv = document.createElement("canvas");
+    cv.width = x1 - x0;
+    cv.height = y1 - y0;
+    cv.getContext("2d").putImageData(img, -x0, -y0, x0, y0, x1 - x0, y1 - y0);
+    cv.style.cssText = `position:fixed;left:${(x + x0) / k}px;top:${(y + y0) / k}px;width:${(x1 - x0) / k}px;height:${(y1 - y0) / k}px;pointer-events:none;z-index:11`;
     return cv;
   }
+  // the object as posed, once more (the way back from its page morphs into it: gl/shell.js)
+  const repicture = (id) => putPicture({ ...MOVES[id], id });
   function putPicture(m) {
     removePicture();
     proxy = picture(m);
@@ -526,7 +540,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   async function leave(spec, href) {
     const m = MOVES[spec.id];
     if (busy) return;
-    window.dispatchEvent(new CustomEvent("room-leave", { detail: { id: spec.id, href } })); // (the shell loads the page while the move plays: gl/shell.js)
+    window.dispatchEvent(new CustomEvent("room-leave", { detail: { id: spec.id, href, name: m.name } })); // (the shell loads the page while the move plays: gl/shell.js)
     if (m.custom === "sheet") return sheet();
     m.before?.(); // (a photo picked up: it developed long ago)
     busy = true;
@@ -644,7 +658,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
 
   // ---- the way back: the new document starts with the object posed and the camera in, names its picture, and puts it down when the transition is over
   // `by`, the object's id, when the page was a frame of this document (gl/shell.js) and there was no other document to come from
-  function arrive(by) {
+  function arrive(by, hold = 500) {
     if (reduced() || !("navigation" in window)) return false;
     const from = !by && navigation.activation && navigation.activation.from;
     let left = by ? { id: by } : null;
@@ -682,7 +696,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       busy = false;
       document.body.inert = false;
       invalidate();
-    }, 500);
+    }, hold);
     return true;
   }
   // the back/forward cache brings the room back as it was left: the object down, the camera out, the page not inert
@@ -841,6 +855,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     arrive,
     restore,
     removePicture,
+    repicture,
     // for the debug panel: a move without leaving, and the way back
     async play(id) {
       if (MOVES[id].custom === "spill") return spill();

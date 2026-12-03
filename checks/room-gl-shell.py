@@ -19,6 +19,10 @@ KEYS = "localStorage.setItem('site:room','1');sessionStorage.setItem('room-light
 LEDGER = "document.querySelector('.room-links a[href$=cloudbank\\\\.html]')"
 FRAME = "document.querySelector('.room-page iframe')"
 OPEN = "!!(window.ROOMSHELL && ROOMSHELL.page && ROOMGL.frames.suspended)"
+# the pair's boxes of each transition the shell makes: where the group of the pair starts and ends (window.__pairs)
+WATCH = """(() => { const orig = document.startViewTransition.bind(document); window.__pairs = [];
+  document.startViewTransition = (cb) => { const t = orig(cb); t.ready.then(() => { const g = document.getAnimations().find((a) => a.effect && a.effect.pseudoElement === '::view-transition-group(cloudbank)');
+    window.__pairs.push(g ? g.effect.getKeyframes().map((k) => [parseFloat(k.width), parseFloat(k.height), k.transform]) : null); }); return t; }; })()"""
 GAPS = "window.__gaps = []; (() => { let last = performance.now(), t0 = last; const t = (n) => { __gaps.push(n - last); last = n; if (n - t0 < 1800) requestAnimationFrame(t); }; requestAnimationFrame(t); })()"
 GAP = 120  # ms: the slowest gap between frames in the 1.8 s after the page's way back begins (checks/README.md, room-gl-suspend.py: a few frames after a long hold the driver can take 40 to 95 ms)
 
@@ -61,13 +65,20 @@ try:
     time.sleep(3)
     n0 = b.js("navigation.entries().length")
     b.js("window.__alive = 'kept'")
+    b.js(WATCH)
     b.js(f"{LEDGER}.focus(); {LEDGER}.click()")
     check(wait(b, OPEN, 20), "a click on the ledger plays its move and CloudBank opens over the room")
     time.sleep(1)
     check(b.js("location.pathname.endsWith('/cloudbank.html') && window.__alive === 'kept'"), "its address is the page's, and the document is the room's still (what it held is there)")
     check(b.js("navigation.entries().length") == n0 + 1, "one new history entry")
     check(b.js("document.title.startsWith('CloudBank') && " + FRAME + ".title.startsWith('CloudBank')"), "the title is the page's, and the frame is named by it")
-    check(b.js(f"document.querySelectorAll('iframe').length === 1 && {FRAME}.contentDocument.querySelector('#ledger').getBoundingClientRect().width > 200"), "one frame, with the page drawn in it")
+    check(b.js(f"document.querySelectorAll('.room-page iframe').length === 1 && {FRAME}.contentDocument.querySelector('#ledger').getBoundingClientRect().width > 200"), "one frame for the page, with the page drawn in it (and the second, for the pair, hidden from everything)")
+    check(b.js("[...document.querySelectorAll('iframe')].filter((f) => !f.closest('.room-page')).every((f) => f.getAttribute('aria-hidden') === 'true' && f.tabIndex === -1)"), "the second frame is out of the tab order and the screen reader's reach")
+    # the object morphs into the page's counterpart: the pair's box ends where the counterpart is, as large as it, and the two have the shape the other has (coherent, not stretched)
+    fw = b.js("window.__pairs[0]")
+    cover = b.js(f"(() => {{ const r = {FRAME}.contentDocument.querySelector('#ledger').getBoundingClientRect(); return [r.width / 2, r.height]; }})()")  # (the cover is half of the book, standing, whatever its leaf is doing)
+    check(bool(fw) and abs(fw[-1][0] - cover[0]) < 2 and abs(fw[-1][1] - cover[1]) < 2, f"forward: the pair ends as large as the page's counterpart ({fw and fw[-1][:2]} against {cover})")
+    check(bool(fw) and abs(fw[0][0] / fw[0][1] - fw[-1][0] / fw[-1][1]) / (fw[-1][0] / fw[-1][1]) < 0.2, f"forward: and has its shape from the start ({fw and round(fw[0][0] / fw[0][1], 2)} against {fw and round(fw[-1][0] / fw[-1][1], 2)})")
     d0 = b.js("ROOMGL.drawn")
     time.sleep(2)
     check(b.js("ROOMGL.drawn") == d0 and b.js("ROOMGL.frames.held") > 0, "the room under it is held: no frame drawn")
@@ -84,7 +95,9 @@ try:
     check(b.js("location.pathname.endsWith('/index.html') || location.pathname === '/'") and b.js("window.__alive") == "kept" and b.js("document.querySelectorAll('iframe').length") == 0, "the room it was, and no frame")
     check(b.js("ROOMGL.frames.suspended") is False, "the room's frames go on again")
     check(b.js("navigation.entries().length") == n0 + 1 and b.js("navigation.canGoForward"), "it was a step back in the history, with the page ahead of it")
-    check(b.js("ROOMGL.moves.arrivedAt") > 0, "the object's way back plays")
+    rv = b.js("window.__pairs[1]")
+    check(bool(rv) and abs(rv[0][0] / rv[0][1] - rv[-1][0] / rv[-1][1]) / (rv[-1][0] / rv[-1][1]) < 0.5, f"back: the page's counterpart morphs into the object ({rv and [round(x) for x in rv[0][:2]]} to {rv and [round(x) for x in rv[-1][:2]]})")
+    check(wait(b, "ROOMGL.moves.arrivedAt > 0", 5), "the object's way back plays")
     time.sleep(2.2)
     gaps = b.js("__gaps")[2:]
     check(max(gaps) <= GAP, f"the room's frames in the 1.8 s after are even (slowest gap {max(gaps):.0f} ms, at most {GAP} ms)")
