@@ -777,23 +777,25 @@ async function start() {
   drawn++;
   api.drawn = drawn;
   dirty = false;
-  api.ready = true;
-  document.documentElement.classList.add("gl-ready");
-  setTimeout(() => document.querySelector(".room-loader")?.remove(), 700); // (the outline has faded out: index.html)
-  // pages that open over the room without leaving it (gl/shell.js)
   // on for every reader who has the room (without the Navigation API the shell is not there and the links are links); on the owner's machine ?shell=0, or room-shell = 0 in the browser's storage, turns it off (the checks of the real navigations set it), and ?shell turns it on
   let shellOn = true;
   try {
     shellOn = !(unlocked() && localStorage.getItem("room-shell") === "0");
   } catch (e) {}
   if (param("shell") !== null) shellOn = param("shell") !== "0";
-  if (shellOn) import("./gl/shell.js").then((m) => m.shell({ api, mv })).catch((e) => console.warn("[room-gl] no shell:", e));
+  // (made before the room is said to be ready, so that no click on an object comes before it)
+  if (shellOn) await import("./gl/shell.js").then((m) => m.shell({ api, mv })).catch((e) => console.warn("[room-gl] no shell:", e));
+  api.ready = true;
+  document.documentElement.classList.add("gl-ready");
+  setTimeout(() => document.querySelector(".room-loader")?.remove(), 700); // (the outline has faded out: index.html)
+  // pages that open over the room without leaving it (gl/shell.js)
+
   // this history entry is the room's: a page the room led to takes a link to the home back to it (site.js), and the browser brings the room it kept
   try {
     navigation.updateCurrentEntry({ state: { ...(navigation.currentEntry.getState() || {}), room: 1 } });
   } catch (e) {} // (no Navigation API: the links stay links)
   // from the back/forward cache, the room as it was left (gl/moves.js), and then, if it was a page of its own object that it came back from, the way back, as on a fresh load
-  addEventListener("pageshow", (e) => e.persisted && (mv.restore(), snaps.land(), mv.arrive()));
+  addEventListener("pageshow", (e) => e.persisted && !(window.ROOMSHELL && window.ROOMSHELL.page) && (mv.restore(), snaps.land(), mv.arrive())); // (not under a page of the shell: the page is still on show)
   // Willy (willy-gl.js), drawn into this scene, once the room is up. ?willy=0 leaves him out (the checks that look at the room alone set room-willy to 0 in the browser's storage: an address that says
   // ?willy comes first)
   const asked = param("willy");

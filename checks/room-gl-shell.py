@@ -117,6 +117,25 @@ try:
     ok = wait(b, "window.__alive === undefined && location.pathname.endsWith('/cloudbank.html') && document.readyState === 'complete'", 15)
     check(ok and b.js("!window.ROOMGL && window.parent === window"), "Reload gives the page as a document of its own, with no room")
 
+    # Back while the page is still loading (a slow connection): it is given up on, the room is as it was before the click and can be used, and a second Back does not leave it
+    up(b, base, "?shell")
+    time.sleep(2)
+    n0 = b.js("navigation.entries().length")
+    b.call("Network.enable")
+    b.call("Network.emulateNetworkConditions", offline=False, latency=6000, downloadThroughput=-1, uploadThroughput=-1)
+    b.js(f"window.__alive = 'kept'; {LEDGER}.focus(); {LEDGER}.click()")
+    wait(b, "location.pathname.endsWith('/cloudbank.html')", 10)
+    b.js("history.back()")
+    check(wait(b, "!document.querySelector('.room-page') && !document.body.inert && !ROOMSHELL.page", 6) and b.js("window.__alive") == "kept", "Back while the page is still loading gives it up: the room can be used, with no frame left")
+    b.call("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
+    time.sleep(1)
+    check(b.js("location.pathname.endsWith('/index.html') || location.pathname === '/'") and b.js("navigation.entries().length") == n0 + 1, "and it is the room's own entry, the page ahead of it")
+    b.js(f"{LEDGER}.focus(); {LEDGER}.click()")
+    check(wait(b, OPEN, 20), "the object can be picked up again, and opens its page")
+    b.js(f"{FRAME}.contentDocument.querySelector('.crumb').click()")
+    wait(b, "!ROOMSHELL.page && !ROOMGL.frames.suspended", 15)
+    time.sleep(2)
+
     # from one page to another: a link in the page swaps it for the other one, in the same document; Back goes to the first, and Back again closes
     up(b, base, "?shell")
     time.sleep(2)
