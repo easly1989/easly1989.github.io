@@ -52,7 +52,7 @@ export async function pager(renderer) {
     H = 16;
   const body = new THREE.ExtrudeGeometry(roundedRect(W - 3, D - 3, 9.5), { depth: H - 3, bevelEnabled: true, bevelThickness: 1.5, bevelSize: 1.5, bevelSegments: 3, curveSegments: 14 });
   body.translate(0, 0, 1.5);
-  group.add(mesh(body, std("#0f766e", 0.5)));
+  group.add(mesh(body, std("#b45309", 0.5)));
   // the belt clip: down the west side, from under the face to just over the mat
   const clip = mesh(roundedBox(7, 46, 10, 2, 2), std("#2b2f2e", 0.5));
   clip.position.set(-61.5, 0, 3);
