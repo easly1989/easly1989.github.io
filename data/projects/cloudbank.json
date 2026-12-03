@@ -2,7 +2,7 @@
   "name": "CloudBank",
   "tagline": "Self-hosted personal finance manager",
   "status": "Shipping, {version}. Open source under {licence}.",
-  "version": "v3.13.0",
+  "version": "v3.16.0",
   "version_live": "stable",
   "release": { "repo": "easly1989/cloudbank" },
   "lede": "Your money, self-hosted. A free personal finance manager — a from-scratch web port of HomeBank, built for the browser and the cloud.",
