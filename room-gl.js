@@ -22,7 +22,7 @@ import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 import { links } from "./gl/links.js";
-import { unlocked, ask, search, param } from "./gl/gate.js";
+import { unlocked, search, param } from "./gl/gate.js";
 import { createPc } from "./gl/pc.js";
 import { broken } from "./gl/broken.js";
 import { moves } from "./gl/moves.js";
@@ -361,21 +361,11 @@ async function start() {
     };
     document.head.append(s);
   }
-  // the panel of buttons for the owner's tests (gl/debug.js) opens only on request, and only for the owner: ?debug asks for the passphrase (once for the tab, gl/gate.js) and then
-  // reloads the address, so that the other switches in it work too; once in, ?debug keeps the panel in this browser (room-debug = 1) and ?debug=0 puts it away. A reader never sees it,
-  // and what he types in the address changes nothing
+  // the panel of buttons for the owner's tests (gl/debug.js) opens only on request, and only on the owner's machine (gl/gate.js): ?debug keeps it in this browser (room-debug = 1) and ?debug=0 puts it
+  // away. On the live site the address asks for nothing and a reader never sees it
   try {
-    const d = new URLSearchParams(location.search).get("debug");
-    if (d !== null) {
-      if (unlocked()) localStorage.setItem("room-debug", d === "0" ? "0" : "1");
-      else
-        ask().then((ok) => {
-          if (ok) return location.reload();
-          const u = new URL(location.href); // (given up: the address no longer asks)
-          u.searchParams.delete("debug");
-          history.replaceState(history.state, "", u.pathname + u.search + u.hash);
-        });
-    }
+    const d = param("debug");
+    if (d !== null) localStorage.setItem("room-debug", d === "0" ? "0" : "1");
   } catch (e) {}
   if (unlocked() && localStorage.getItem("room-debug") === "1") import("./gl/debug.js").then((m) => m.debugPanel(light, linkLayer, pc, mv, snaps, () => phys));
   light.onChange(() => {

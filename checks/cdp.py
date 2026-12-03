@@ -5,7 +5,6 @@ import base64
 import json
 import os
 import pathlib
-import re
 import shutil
 import subprocess
 import tempfile
@@ -14,24 +13,13 @@ import urllib.request
 
 import websocket
 
-
-def owner_token():
-    """The hash in gl/debug-key.js, which is what a tab keeps once the owner has given the passphrase (gl/gate.js): the checks are the owner, and open the switches of the address."""
-    try:
-        m = re.search(r'hash: "([0-9a-f]+)"', (pathlib.Path(__file__).resolve().parent.parent / "gl" / "debug-key.js").read_text(encoding="utf-8"))
-    except OSError:
-        m = None
-    return m.group(1) if m else ""
-
-
 CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 
 
 class Browser:
-    def __init__(self, width=1300, height=900, headless=True, flags=(), owner=True):
+    def __init__(self, width=1300, height=900, headless=True, flags=()):
         self.profile = tempfile.mkdtemp(prefix="cdp-")
         self.proc = None
-        self.owner = owner
         atexit.register(self.close)  # (a check that crashes still takes its profile away)
         try:
             self._start(width, height, headless, flags)
@@ -64,9 +52,7 @@ class Browser:
         self.call("Page.enable")
         self.call("Runtime.enable")
         # the scene is the room (room-gl.js) and Willy comes with it: the checks that look at the room alone leave him out (room-willy = 0; an address with ?willy comes first, as in the checks of his)
-        # (and the owner, unless a check says it is a reader: the switches of the address work only for the owner, gl/gate.js)
-        token = owner_token() if self.owner else ""
-        self.call("Page.addScriptToEvaluateOnNewDocument", source="try { localStorage.setItem('room-willy', '0'); " + (f"sessionStorage.setItem('debug-ok', '{token}'); " if token else "") + "} catch (e) {}")
+        self.call("Page.addScriptToEvaluateOnNewDocument", source="try { localStorage.setItem('room-willy', '0'); } catch (e) {}")
 
     def call(self, method, **params):
         self.n += 1

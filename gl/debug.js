@@ -1,7 +1,7 @@
 // The debug panel: buttons for trying the room from the page itself (issue #160, ticket 10 on), for whoever builds the room, in accordion sections (Light, Old computer,
 // Opening moves, Physics and toys, Photos, Projector's way out, Links). Light, the first section: the room's light, the
 // weather by day and night, the sources (the computer's screen, the radio with its projector, the pager's screen), the neon's strike, the camera's flash and
-// the first load's dark again. It is for the owner's tests and opens only on request (`?debug`, which asks for the owner's passphrase, gl/gate.js; kept in this browser as `room-debug` = 1; `?debug=0` puts it away): a reader never sees it.
+// the first load's dark again. It is for the owner's tests and opens only on request (`?debug`, kept in this browser as `room-debug` = 1; `?debug=0` puts it away), and only on the owner's machine (gl/gate.js): a reader never sees it.
 // What it does is what the checks' ?weather=, ?light=, ?pc= and ?radio= do, through ROOMGL.light.
 
 import { LOOKS } from "./weather.js";
