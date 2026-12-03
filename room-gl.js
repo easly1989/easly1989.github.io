@@ -775,6 +775,8 @@ async function start() {
   api.ready = true;
   document.documentElement.classList.add("gl-ready");
   setTimeout(() => document.querySelector(".room-loader")?.remove(), 700); // (the outline has faded out: index.html)
+  // pages that open over the room without leaving it (gl/shell.js; for now only with ?shell, on the owner's machine)
+  if (param("shell") !== null) import("./gl/shell.js").then((m) => m.shell({ api, mv })).catch((e) => console.warn("[room-gl] no shell:", e));
   // this history entry is the room's: a page the room led to takes a link to the home back to it (site.js), and the browser brings the room it kept
   try {
     navigation.updateCurrentEntry({ state: { ...(navigation.currentEntry.getState() || {}), room: 1 } });

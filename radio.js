@@ -7,6 +7,52 @@
    Loaded at the end of the body, before site.js, and on the home by room-gl.js. */
 (function () {
   "use strict";
+  // the radio's face on a page's bar: it asks the radio it is given (the page's own, or the room's when the page is framed by it) for everything
+  function widget(R, framed) {
+    var bar = document.querySelector("header.bar");
+    if (!bar) return;
+    var set = document.createElement("div");
+    set.className = "page-radio";
+    set.setAttribute("role", "group");
+    set.setAttribute("aria-label", "Radio");
+    set.innerHTML =
+      '<span class="pr-body"><span class="pr-dial" aria-hidden="true"><span class="pr-needle"></span></span><span class="pr-led" aria-hidden="true"></span>' +
+      '<button type="button" class="pr-knob pr-power" aria-label="Radio"></button><button type="button" class="pr-knob pr-tune" aria-label="Next station"></button></span>' +
+      '<span class="pr-on" aria-live="polite"></span>';
+    var onBtn = set.querySelector(".pr-power"),
+      said = set.querySelector(".pr-on");
+    onBtn.addEventListener("click", function () {
+      R.power(!R.state().on);
+    });
+    set.querySelector(".pr-tune").addEventListener("click", function () {
+      set.style.setProperty("--turn", (parseFloat(set.style.getPropertyValue("--turn")) || 0) + 60 + "deg");
+      R.next();
+    });
+    bar.insertBefore(set, bar.firstChild);
+    var show = function () {
+      var s = R.state();
+      onBtn.setAttribute("aria-pressed", String(!!s.on));
+      set.classList.toggle("on", !!s.on);
+      set.style.setProperty("--st", R.stations > 1 ? s.station / (R.stations - 1) : 0.5);
+      var tr = R.track();
+      said.textContent = s.on ? tr.title + ", " + tr.author : "";
+    };
+    show();
+    R.onChange(show);
+    // (a radio that outlives the page, the room's: it does not keep a page that is gone)
+    if (framed) addEventListener("pagehide", function (e) { if (!e.persisted) R.offChange(show); });
+  }
+  // Framed by the room (gl/shell.js), the page is on show while the room's own radio plays: there is one radio, the room's, and this page only carries its face on the bar, so
+  // the music does not start again in the frame, seek, or play twice.
+  var room = null;
+  try {
+    room = window.parent !== window && window.parent.ROOMSHELL && window.parent.RADIO ? window.parent.RADIO : null;
+  } catch (e) {}
+  if (room) {
+    window.RADIO = room;
+    widget(room, true);
+    return;
+  }
   // one track per station, credited on the radio and at the foot of About (assets/radio/README.md)
   var TRACKS = [
     { file: "lofi_1", title: "Lofi Chill Vlog Beats", author: "alex-morgan" },
@@ -229,6 +275,10 @@
     onChange: function (fn) {
       listeners.push(fn);
     },
+    offChange: function (fn) {
+      var i = listeners.indexOf(fn);
+      if (i >= 0) listeners.splice(i, 1);
+    },
     // the waveform playing now, 0 to 255 round 128, or null while there is none to read
     wave: wave,
   };
@@ -243,34 +293,6 @@
   try {
     visit = sessionStorage.getItem("room") === "1";
   } catch (e) {}
-  if (bar && (visit || state.on) && !document.documentElement.classList.contains("gl")) {
-    var set = document.createElement("div");
-    set.className = "page-radio";
-    set.setAttribute("role", "group");
-    set.setAttribute("aria-label", "Radio");
-    set.innerHTML =
-      '<span class="pr-body"><span class="pr-dial" aria-hidden="true"><span class="pr-needle"></span></span><span class="pr-led" aria-hidden="true"></span>' +
-      '<button type="button" class="pr-knob pr-power" aria-label="Radio"></button><button type="button" class="pr-knob pr-tune" aria-label="Next station"></button></span>' +
-      '<span class="pr-on" aria-live="polite"></span>';
-    var onBtn = set.querySelector(".pr-power"),
-      said = set.querySelector(".pr-on");
-    onBtn.addEventListener("click", function () {
-      power(!state.on);
-    });
-    set.querySelector(".pr-tune").addEventListener("click", function () {
-      set.style.setProperty("--turn", (parseFloat(set.style.getPropertyValue("--turn")) || 0) + 60 + "deg");
-      window.RADIO.next();
-    });
-    bar.insertBefore(set, bar.firstChild);
-    var show = function () {
-      onBtn.setAttribute("aria-pressed", String(!!state.on));
-      set.classList.toggle("on", !!state.on);
-      set.style.setProperty("--st", TRACKS.length > 1 ? state.station / (TRACKS.length - 1) : 0.5);
-      var tr = TRACKS[state.station];
-      said.textContent = state.on ? tr.title + ", " + tr.author : "";
-    };
-    show();
-    listeners.push(show);
-  }
+  if (bar && (visit || state.on) && !document.documentElement.classList.contains("gl")) widget(window.RADIO);
   resume();
 })();

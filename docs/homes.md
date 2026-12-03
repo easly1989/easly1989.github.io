@@ -265,6 +265,13 @@ callback asked for is kept and none runs, so the draw, Willy, the physics, the f
 so what resumes goes on from where it stopped); `ROOMGL.resume()` hands the callbacks over for the next frame and asks for a frame of light. The audio is the radio's and is not held. The design
 for pages that open over the room without a reload, and what this is for, is `docs/room-alive.md`; the debug panel's "Suspended" section holds and lets go. `checks/room-gl-suspend.py`.
 
+**A page over the room** (`gl/shell.js`, `?shell`, the owner's machine only for now, and only CloudBank). A link to the page, or the object's move that ends in one, is answered by this document: the
+Navigation API's `navigate` event is intercepted, CloudBank is loaded in a frame over the room (while the move plays, so that it is there when the move ends), the room's own parts are made `inert`, the room is
+held (`ROOMGL.suspend()`) and the page's books open (`__reveal`, which `site.js` waits for when framed). One history entry, with the page's address and title; Back closes (the room's frames start as it goes, and
+the object's way back plays: `arrive(by)`), Forward opens it again, Reload loads the page alone, as a document, with no room. In the frame a click belongs to the shell (`own`): the way back to the room closes the page, another
+origin goes to the top window, another page of the site is a navigation of this document, which the shell takes if it has the page and is a real one if not. `radio.js` framed hands its face on the bar to
+the room's radio (`ROOMSHELL`, `RADIO.offChange`). A reload is never intercepted. The rest of the pages follow in the next slices (`docs/room-alive.md`). `checks/room-gl-shell.py`.
+
 ## The bench's objects, in the room
 
 Each project is one object on the bench, and picking it up plays a move before its page opens
