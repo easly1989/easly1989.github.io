@@ -4,6 +4,7 @@
 // strike. It draws nothing: gl/lighting.js does, and whoever listens (Willy, who lights himself by it) hears of every change.
 
 import { loadWeather, forced, look, windowLight } from "./weather.js";
+import { search } from "./gate.js";
 
 const NEON = ["#ff4fa0", "#3fd2ff", "#7dff6a", "#ffb43f", "#b77dff", "#ff5a4e"];
 const STRIKE = 1100; // ms
@@ -20,7 +21,7 @@ export function createLight() {
   const html = document.documentElement,
     heard = new Set(),
     holds = [];
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(search()); // (the owner's: gl/gate.js)
   let weather = loadWeather((w) => {
     real = w;
     if (pinned) return; // (one the panel forced stays)

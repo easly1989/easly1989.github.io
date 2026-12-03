@@ -59,7 +59,7 @@ that is resized to where it stops or starts holding the room reloads the page.
 **The room is a three.js scene** (#160). A reader who chose the room, in a window that holds it, gets the scene, `room-gl.js`,
 which needs WebGL 2 (without it, or if its code does not load, the
 professional home). The CSS room it replaced is deleted (#175), and there is no development key or work-in-progress page.
-Willy comes by default (`?willy=0`, or `room-willy` set to 0 in `localStorage`, which the checks set through `cdp.py`, leaves him out). Its world is in the pixels the CSS room had, the stage's middle as the origin, y north, z up; its camera and its framing are that room's
+Willy comes by default (on the owner's machine, `?willy=0` or `room-willy` set to 0 in `localStorage`, which the checks set through `cdp.py`, leaves him out: see "The owner's tools stay on the owner's machine"). Its world is in the pixels the CSS room had, the stage's middle as the origin, y north, z up; its camera and its framing are that room's
 (`checks/room-gl.py` holds them within 1 px of `checks/room-gl-reference.json`, taken from it before it was deleted); `ROOMGL.project(x, y, z)` takes a point in those pixels to the
 screen. The tickets are #161 to #175. The room's objects are made in `gl/objects.js` (one entry each, standing on
 z = 0, its origin at the middle of its foot) from the helpers of `gl/kit.js` (the room's light and palette,
@@ -98,7 +98,9 @@ navigation's words are fainter than the name, to be read. What only adds light (
 the words) is marked `userData.noAO` and left out of the ambient occlusion pass (room-gl.js), which would darken the
 room in its shape. `gl/debug.js` is a panel of buttons for all of it (the light, the weather by look and by day or
 night, the sources, the strike, the flash, the first load's dark again), and of the other things done in the scene: it is for the owner's
-tests and opens only on request, `?debug` (kept in the browser as `room-debug` = 1; `?debug=0` puts it away), so a reader never sees it.
+tests and opens only on request, `?debug` (kept in the browser as `room-debug` = 1; `?debug=0` puts it away), and only on the owner's machine: see below.
+
+**The owner's tools stay on the owner's machine** (`gl/gate.js`). Every test switch of the address (`?light`, `?pc`, `?radio`, `?weather`, `?wind`, `?toys`, `?review`, `?odds`, `?bench`, `?ao`, `?willy`, and `room-willy` and `room-debug` in storage) and the debug panel (`?debug`) work only when the page is served from `localhost`, `127.0.0.1`, `[::1]` or `*.localhost` (`python checks/serve.py`; a LAN address, such as a phone's, is not); on the live site they are read from nowhere, so a reader who types one gets the room as it is, and `?debug` does nothing. There is nothing to give or to keep: the host is the key. This keeps the tools from a reader and is not security: the page and its code are public, and a switch touches only the browser that asks. `terminal.html?debug=<screen>` (`fatal`, `prompt`, `meow`) shows a screen of the console as it is without changing the session, and `?debug=type&cmd=<words>` types words at its prompt; the debug panel has a button for each. The words of the screens that open only with their own words are never in the repo: the owner keeps them in `gl/debug.local.js`, which git ignores (`~/.claude-env/bench-terminal/kit/make_debug_local.py` writes it), and the panel reads it if it is there. `?room` and `?room=0` are the reader's own choice of home, not a test switch, and stay open. `checks/gate.py` serves the site under a host that is not local to test the live behaviour.
 
 The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button, with its name,
 role and place in the Tab order (skip link, the four words of the menu, the tie, the bin, the neon name, the cards, the
@@ -304,9 +306,11 @@ it went with the CSS room.)
 
 He has props (#71, `everyday()` in `willy-life.js`, each at most once in 2 minutes). He sits on
 the computer's keyboard (`ROOM.lows()`, "the keyboard"); with the computer waiting at its prompt
-his paws knead the keys first, and `index.html` shows what they press after the prompt:
-punctuation and spaces only, 24 at most, never Enter, each key's sound softer than the reader's.
-It is never said nor kept, and goes before the reader's own keys when the computer is used. He
+his paws knead the keys first, and the scene's screen shows what they press after the prompt
+(`pc.pawKey`, `gl/pc.js`): lowercase letters at random, 24 at most, never Enter, each key's sound
+softer than the reader's. It is never said. The letters are kept for the visit (`sessionStorage`
+`pc:willy`, only while the computer is on at its prompt) so that the console shows them at its
+prompt when it opens (`checks/willy-gl-keys.py`). He
 sleeps curled on the computer's top, Cupid's letter on it (the surface `top`, `gl/room-api.js`), while
 its monitor is warm: on, or off for less than 3 minutes (`warm()`); the letter there is a project
 object like the others. He slips behind the monitor, half hidden, where his focus ring goes round

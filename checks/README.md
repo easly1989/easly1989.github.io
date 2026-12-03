@@ -26,6 +26,7 @@ A long-lived Chrome may report `prefers-reduced-motion: reduce` (Remote Desktop 
 that way until it is fully quit), so every check sets the motion it means, with `b.media(...)`: a check
 of motion that forgets it measures a room in which Willy only sleeps.
 
+- `gate.py` — where the owner's tools work (`gl/gate.js`): the switches of the address (`?light`, `?odds`, `?bench`...) and the debug panel (`?debug`) work on localhost and are ignored anywhere else. The site is opened as localhost and as a host that is not local (`live.test`, mapped to the same server): on the second the switches change nothing and `?debug` opens no panel and keeps nothing; on the first they work and the panel opens; a panel kept for localhost is not shown on the live host. Headless; about a minute.
 - `room-gl.py` — the room as a three.js scene (#160, ticket 02), the room of a reader who chose it: it
   starts and draws; eleven points of the room (the mat's, the desk's, the walls',
   the floor's, a chair's) land within 1 px of where the CSS room put them (`room-gl-reference.json`, taken from it before it was deleted) at 1280×720, 1366×768, 1440×900,
@@ -73,6 +74,8 @@ of motion that forgets it measures a room in which Willy only sleeps.
 - `willy-gl-fly.py` — the fly in the scene (#160, ticket 13, the fly): by day, asked for, a fly comes in at the window and flies about the room, drawn all
   the while, on the screen and moving, with its two wings, while he follows it and swats at it and misses, said on the live line; it goes out and none is
   left in the scene; a new visit has none; none by night; under reduced motion nothing of it happens. A few minutes, on a real GPU.
+- `willy-gl-keys.py` — Willy types on the old computer's keyboard in the scene: with the computer on at its prompt his paws type lowercase letters, a few at a time, which show at its prompt and are kept for the console (`pc:willy`: only a-z, at most 24, gone when the computer goes off); a key that is not a lowercase letter, or one pressed while it is off, is refused; with the computer off he sits on the keyboard and types nothing. A real GPU, a few minutes.
+- `console-willy.py` — the console and Willy's keyboard: what Willy typed before it opened (`pc:willy`) is at its prompt as if typed; Enter on exactly those letters does something small, an edit of one's own takes it away, and other words are the console's as ever; under reduced motion it is one still picture and a line. On localhost (`gl/gate.js`) `terminal.html?debug=fatal|prompt|meow` shows a screen as it is without changing the session and `?debug=type&cmd=<words>` types words at the prompt; on the live host the address changes nothing. Switched off from its own button, the glass behind the shrinking picture is black, not the case's colour. Headless; about a minute.
 - `willy-gl-plant.py` — the plant's pot in the scene (#160, ticket 13, slice D): it stands on the shelf as a body of its own and is solid to him;
   he takes a leaf off the plant and brings it down to the desk, where it lies among the odds and ends; he butts the pot off the shelf, and it
   lands, breaks in two pieces, spills its soil in clumps, and the pieces lie still on the desk, the leaves on the big one, known to the room's

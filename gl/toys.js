@@ -7,6 +7,7 @@
 // the treats lie round the bag. Said on a live line, and told to whoever listens ("toytouch": Willy, slice C).
 
 import { THREE, mesh, roundedBox, paint } from "./kit.js";
+import { search as gateSearch } from "./gate.js";
 import { rope } from "./rope.js";
 
 const std = (color, roughness = 0.7, extra) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
@@ -25,7 +26,7 @@ export const KINDS = {
 };
 
 // the toys of this visit: two to four, the paper bag now and then (all with ?toys, those named with ?toys=yarn,bag)
-export function chosen(search = location.search) {
+export function chosen(search = gateSearch()) {
   if (/[?&]review\b/.test(search)) return [];
   let text = "";
   try {

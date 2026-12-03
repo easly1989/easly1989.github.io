@@ -2,6 +2,8 @@
 // overcast, fog, rain, snow, storm) and &wind=1, so that a visit shared one answer between the two rooms, while the CSS room was still there.
 // The state is { day, code, cloud, precip, wind, temp, rise, set } (cloud in %, wind in km/h, rise and set in ms, when known).
 
+import { search } from "./gate.js";
+
 const URL = "https://api.open-meteo.com/v1/forecast?latitude=43.91&longitude=12.91&current=temperature_2m,weather_code,is_day,cloud_cover,precipitation,wind_speed_10m&daily=sunrise,sunset&timezone=auto&forecast_days=1";
 const FORCE = {};
 for (const [name, code, cloud, precip] of [["clear", 0, 0, 0], ["partly", 2, 50, 0], ["overcast", 3, 100, 0], ["fog", 45, 100, 0], ["rain", 63, 100, 2], ["snow", 73, 100, 1], ["storm", 95, 100, 6]]) {
@@ -16,7 +18,7 @@ export const forced = (name, wind = false) => ({ ...FORCE[name], ...(wind ? { wi
 // the answer now, if there is one already (forced, or kept for 15 minutes, a failure for one); otherwise null, and `then(w)` is called if
 // the request brings one. Until then, or if it never does, the window is as it always was.
 export function loadWeather(then) {
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(search()); // (the owner's: gl/gate.js)
   if (Object.prototype.hasOwnProperty.call(FORCE, q.get("weather"))) return { ...FORCE[q.get("weather")], ...(q.get("wind") === "1" ? { wind: 45 } : null) };
   let kept = null;
   try {

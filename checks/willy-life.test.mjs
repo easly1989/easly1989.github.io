@@ -2,7 +2,7 @@
 // weighted, among what he can do where he is, never what he did last, and nothing again before
 // its cooldown is up.
 import assert from "node:assert/strict";
-import { pick, warm, WARM, paws, PAW_KEYS } from "../willy-life.js";
+import { pick, warm, WARM, paws, PAW_KEYS, PAW_MAX } from "../willy-life.js";
 
 const ACTIONS = [
   { n: "wander", w: 10, where: ["desk"] },
@@ -48,9 +48,10 @@ assert.equal(warm({ on: false, off: null }, 1000), false); // (never on this vis
 assert.equal(warm({ on: false, off: 100 }, 100 + 179), true);
 assert.equal(warm({ on: false, off: 100 }, 100 + 181), false);
 
-// what his paws type: punctuation and spaces, never a letter or a digit, nor Enter
-assert.equal(PAW_KEYS, ";'[],./\\=- ");
-for (let r = 0; r < 1; r += 0.01) assert.match(paws(4, () => r), /^[;'\[\],.\/\\=\- ]{4}$/);
+// what his paws type: lowercase letters, never a capital, a digit, a space or Enter, and at most PAW_MAX of them kept
+assert.equal(PAW_KEYS, "abcdefghijklmnopqrstuvwxyz");
+assert.equal(PAW_MAX, 24);
+for (let r = 0; r < 1; r += 0.01) assert.match(paws(4, () => r), /^[a-z]{4}$/);
 assert.equal(paws(0), "");
 
 console.log("ok: willy-life");
