@@ -2,8 +2,8 @@
 // Willy, the physics and the radio are never built again. The address and the history are the page's own: opening is a navigation the Navigation API lets this document answer itself
 // (`navigate` event, `intercept`), one history entry; Back closes, Forward opens again, Reload loads the page as the document it is. Without the Navigation API, or for a page the shell does not
 // take yet, a link is a link, as ever. The room is held (gl/frames.js) while the page covers it, and its frames start again as the page goes. The page stays a static document at its own address:
-// the frame loads it as it is (radio.js and site.js notice they are framed here: `ROOMSHELL`). For now only CloudBank, and only with ?shell on the owner's machine (gl/gate.js).
-// No morph yet: the page fades in over the room as it was left, and the object's way back plays as it goes (the cross-document transition of the other pages is not made).
+// the frame loads it as it is (radio.js and site.js notice they are framed here: `ROOMSHELL`). On for every reader who has the room; ?shell=0 on the owner's machine turns it off (gl/gate.js).
+// The object morphs into the page's counterpart and back, a page that is a book closes it first; from one page to another it is a cross-fade.
 
 const PAGES = { "cloudbank.html": true, "nutreek.html": true, "social-contacts-sync.html": true, "asf-plugins.html": true, "cupid.html": true, "about.html": true, "planora.html": true, "donate.html": true };
 const HOME = new URL(location.href); // (the room's own address: a page's is judged against its folder)
@@ -119,7 +119,7 @@ export function shell({ api, mv }) {
     p.frame.style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${r.left}px ${r.top}px,${r.left}px ${r.bottom}px,${r.right}px ${r.bottom}px,${r.right}px ${r.top}px,${r.left}px ${r.top}px)`;
   }
   // a link in the framed page navigates the frame, which is wrong for most of them: the way back to the room closes the page; another origin, and mailto, go to the top window, as they leave
-  // the page today (a site that refuses framing would be a blank frame); another page of this site is a navigation of this document (taken here if the shell has it, a real one if not);
+  // the page today (a site that refuses framing would be a blank frame); another page of this site is a navigation of this document (swapped in here if the shell has it, a real one if not);
   // modified clicks, downloads, new tabs and a fragment of the page itself are the browser's
   function own(e) {
     const a = e.target.closest && e.target.closest("a[href]");
@@ -135,9 +135,10 @@ export function shell({ api, mv }) {
   // away from the page: the step back in the history that opened it, or, where there is none, to the room's address
   function back() {
     if (closing) return;
-    const prev = navigation.entries()[navigation.currentEntry.index - 1];
-    if (prev && isRoom(new URL(prev.url))) navigation.back();
-    else navigation.navigate(HOME.href);
+    // (the room's own entry, however many pages of the shell lie between: a step to it, not a new entry)
+    const all = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) if (isRoom(new URL(all[i].url))) return void navigation.traverseTo(all[i].key);
+    navigation.navigate(HOME.href);
   }
   const inert = (on) => {
     if (on) {
@@ -194,6 +195,34 @@ export function shell({ api, mv }) {
     api.suspend(); // (the page's frame is drawn: the room under it is held)
     p.frame.contentWindow.__reveal?.(); // (the books open now that it is seen)
     if (p.twinOk) p.twin.frame.contentWindow.__reveal?.(); // (and in step in the second)
+    p.frame.contentWindow.focus();
+  }
+  // from one page to another (a link in the page, the bar's About, a Back or a Forward in the shell's history): the new page is loaded behind the old, and then the old goes as the new comes (a cross-fade);
+  // the room under them, which is held, is put as it was before the first page took it (no object stands posed), and what the first page was opened by is forgotten: the last page closes with a fade
+  async function swap(f) {
+    const old = page,
+      p = build(f, false);
+    const ok = await Promise.race([p.ready, new Promise((r) => setTimeout(() => r(false), 10000))]);
+    if (page !== old) return void p.box.remove(); // (closed while it loaded)
+    if (!ok) {
+      p.box.remove();
+      real = here(f);
+      return void location.assign(f);
+    }
+    page = Object.assign(p, { opener: old.opener, title: old.title, by: null, name: null });
+    await fade(() => {
+      old.box.remove();
+      old.twin?.wrap.remove();
+      inert(false);
+      mv.removePicture();
+      mv.dropCover();
+      mv.restore();
+      inert(true);
+      p.box.style.visibility = "";
+      document.title = p.frame.contentDocument.title;
+    });
+    if (page !== p) return;
+    p.frame.contentWindow.__reveal?.();
     p.frame.contentWindow.focus();
   }
   async function close() {
@@ -257,9 +286,10 @@ export function shell({ api, mv }) {
     if (real === u.pathname) return void (real = null);
     const f = Object.keys(PAGES).find((k) => here(k) === u.pathname);
     const opts = { scroll: "manual", focusReset: "manual" };
-    if (f) e.intercept({ ...opts, handler: () => queue(() => open(f)) });
+    if (f) e.intercept({ ...opts, handler: () => queue(() => (page && page.file !== f ? swap(f) : open(f))) });
     else if ((page || closing) && isRoom(u)) e.intercept({ ...opts, handler: () => queue(() => close()) });
   });
+  // (a page the shell has, linked from another: `own` hands it to the navigation, whose handler above swaps it in)
   // the object's move has begun (gl/moves.js): its page is loaded while it plays
   addEventListener("room-leave", (e) => {
     const f = Object.keys(PAGES).find((k) => here(k) === new URL(e.detail.href, HOME).pathname);
