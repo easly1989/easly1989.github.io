@@ -185,6 +185,10 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   const rz = row("Held, as under a page");
   button(rz, "Suspend", () => window.ROOMGL.suspend());
   button(rz, "Resume", () => window.ROOMGL.resume());
+  // a page opened over the room, and put away (gl/shell.js; only with ?shell)
+  const rp = row("Page over the room (?shell)");
+  button(rp, "Open CloudBank", () => window.ROOMSHELL?.open("cloudbank.html"));
+  button(rp, "Close it", () => window.ROOMSHELL?.close());
   // what moves by physics (ticket 13): a ball dropped, a ball rolled at the mug, the odds and ends pushed, the balls taken away
   if (getPhys) {
     const live = () => getPhys(); // (made once the room is up)

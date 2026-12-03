@@ -526,6 +526,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   async function leave(spec, href) {
     const m = MOVES[spec.id];
     if (busy) return;
+    window.dispatchEvent(new CustomEvent("room-leave", { detail: { id: spec.id, href } })); // (the shell loads the page while the move plays: gl/shell.js)
     if (m.custom === "sheet") return sheet();
     m.before?.(); // (a photo picked up: it developed long ago)
     busy = true;
@@ -642,16 +643,18 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
 
   // ---- the way back: the new document starts with the object posed and the camera in, names its picture, and puts it down when the transition is over
-  function arrive() {
+  // `by`, the object's id, when the page was a frame of this document (gl/shell.js) and there was no other document to come from
+  function arrive(by) {
     if (reduced() || !("navigation" in window)) return false;
-    const from = navigation.activation && navigation.activation.from;
-    let left = null;
-    try {
-      left = JSON.parse(sessionStorage.getItem(FROM));
-    } catch (er) {}
-    if (!from || !left || Date.now() - left.at > 3600000) return false;
+    const from = !by && navigation.activation && navigation.activation.from;
+    let left = by ? { id: by } : null;
+    if (!by)
+      try {
+        left = JSON.parse(sessionStorage.getItem(FROM));
+      } catch (er) {}
+    if (!by && (!from || !left || Date.now() - left.at > 3600000)) return false;
     const m = MOVES[left.id];
-    if (!m || m.custom || file(from.url) !== m.page) return false; // (the customs are made again by the click, not on the way back)
+    if (!m || m.custom || (!by && file(from.url) !== m.page)) return false; // (the customs are made again by the click, not on the way back)
     const mm = { ...m, id: left.id };
     arrivedAt = performance.now();
     const run = ++arrives; // (a later arrival or restore() makes this one stop: the room is kept now, and comes back more than once)
@@ -837,6 +840,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     },
     arrive,
     restore,
+    removePicture,
     // for the debug panel: a move without leaving, and the way back
     async play(id) {
       if (MOVES[id].custom === "spill") return spill();
