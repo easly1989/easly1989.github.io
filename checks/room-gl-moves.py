@@ -80,7 +80,11 @@ try:
                 pass
             time.sleep(0.05)
         arrived = b.js("ROOMGL.moves.arrivedAt") > 0
-        early = away() if arrived else None
+        early = None
+        t1 = time.time()
+        while arrived and time.time() - t1 < 1.5 and not (early or 0) > 40:  # (the room is back at once, kept; the object is raised as the way back starts)
+            early = away()
+            time.sleep(0.03)
         time.sleep(2)
         late = away()
         check(arrived and early is not None and early > 40 and late < 1, f"{name}: back, the room starts with it raised and it goes down ({'' if early is None else round(early)} px off, then {late:.1f})")

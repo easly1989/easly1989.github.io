@@ -769,8 +769,12 @@ async function start() {
   api.ready = true;
   document.documentElement.classList.add("gl-ready");
   setTimeout(() => document.querySelector(".room-loader")?.remove(), 700); // (the outline has faded out: index.html)
-  // from the back/forward cache, the room as it was left (gl/moves.js)
-  addEventListener("pageshow", (e) => e.persisted && (mv.restore(), snaps.land()));
+  // this history entry is the room's: a page the room led to takes a link to the home back to it (site.js), and the browser brings the room it kept
+  try {
+    navigation.updateCurrentEntry({ state: { ...(navigation.currentEntry.getState() || {}), room: 1 } });
+  } catch (e) {} // (no Navigation API: the links stay links)
+  // from the back/forward cache, the room as it was left (gl/moves.js), and then, if it was a page of its own object that it came back from, the way back, as on a fresh load
+  addEventListener("pageshow", (e) => e.persisted && (mv.restore(), snaps.land(), mv.arrive()));
   // Willy (willy-gl.js), drawn into this scene, once the room is up. ?willy=0 leaves him out (the checks that look at the room alone set room-willy to 0 in the browser's storage: an address that says
   // ?willy comes first)
   const asked = param("willy");

@@ -251,6 +251,15 @@ and the preloads in `room-gl.js` just before the compile (the physics engine, Wi
 for what the build asks for one file after another; one left out only loads later. A page the reader points at in
 the room is prefetched ahead (`speculationrules` in the same script, Chrome only). `checks/room-gl-loader.py`.
 
+**Back to the room.** Once the room is up, `room-gl.js` marks its history entry in the Navigation API's state
+(`navigation.updateCurrentEntry`, `room: 1`). On any other page that loads `site.js` (not a home, not under `pro/`), a click on a link to the home is taken as a
+step back to the nearest marked entry (`navigation.traverseTo`), so the browser brings the kept room back at once
+(the back/forward cache) and `pageshow` plays its way back (`mv.arrive()`), instead of building it again; no new
+history entry; Back from the room then goes to what came before it, and Forward to the page just left. A later way back
+or a bfcache return stops an earlier one (`arrives` in `gl/moves.js`). The console is not covered: it leaves with its own
+script, so the room is built again. With no marked entry behind (the professional home, a page opened straight) or no Navigation API,
+the link is a link. This is the stop-gap until the room stays alive across pages. `checks/room-gl-return.py`.
+
 ## The bench's objects, in the room
 
 Each project is one object on the bench, and picking it up plays a move before its page opens

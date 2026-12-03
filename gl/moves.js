@@ -44,7 +44,8 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "gl/sheet.css" }));
   let proxy = null; // (the picture of the object, over it, that carries the pair's name)
   let busy = false,
-    arrivedAt = 0; // (when a way back began: for the checks)
+    arrivedAt = 0, // (when a way back began: for the checks)
+    arrives = 0; // (which way back is the latest: an older one stops)
   const state = new Map(); // object id -> where it stands at rest
 
   const camDir = () => cam.position.clone().normalize();
@@ -653,6 +654,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     if (!m || m.custom || file(from.url) !== m.page) return false; // (the customs are made again by the click, not on the way back)
     const mm = { ...m, id: left.id };
     arrivedAt = performance.now();
+    const run = ++arrives; // (a later arrival or restore() makes this one stop: the room is kept now, and comes back more than once)
     const v = measure(mm);
     applyView(v, 1);
     dim.style.opacity = "0.8";
@@ -661,12 +663,15 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     document.body.inert = true;
     // (the room is drawn like that, with nothing between the page it came from and it; after a moment the object goes down and the camera out)
     setTimeout(async () => {
+      if (run !== arrives) return;
       await tween(700, (k) => {
+        if (run !== arrives) return;
         const p = 1 - ease(k);
         pose(mm, p);
         applyView(v, p);
         dim.style.opacity = String(0.8 * p);
       });
+      if (run !== arrives) return;
       camera.reset();
       pose(mm, 0);
       if (mm.tape) tape(false);
@@ -679,6 +684,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
   }
   // the back/forward cache brings the room back as it was left: the object down, the camera out, the page not inert
   function restore() {
+    arrives++;
     stayed(); // (what went down at the prompt on the way into the console is not there when the room comes back, and the room is as the console left it)
     refill();
     camera.reset();
