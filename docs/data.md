@@ -34,7 +34,7 @@ run `python tools/sync.py` and `python checks/data.py`. Its morph is a pair as w
 (`docs/pages.md`).
 
 **`.label-sheet .state` is the status line.** One sentence, "Shipping, v3.8.1. Open source under
-AGPL-3.0.", "In internal testing. Free, and hosted for you.", "Available to license." It is
+AGPL-3.0.", "In closed testing on Google Play. Free, and hosted for you.", "Available to license." It is
 `status` in the data file.
 
 **CloudBank's version is not written by hand.** Every mention is a `<span data-cloudbank="stable">`

@@ -31,7 +31,7 @@ export async function camera(renderer) {
   group.add(plate);
 
   // what is printed on the front, 160 by 120 (the plate above, the base below), laid just in front of it
-  const COLORS = ["#2f6fd0", "#5b4cf0", "#2f7d32", "#6d59ad", "#c4356a", "#0f766e"]; // (the six products', in the order of the stripe)
+  const COLORS = ["#2f6fd0", "#5b4cf0", "#2f7d32", "#0e6e6b", "#c4356a", "#b45309"]; // (the six products', in the order of the stripe)
   const face = await paint(
     renderer,
     160,

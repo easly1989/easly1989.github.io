@@ -6,7 +6,7 @@
     <title>Planora — Shared activity planner for groups · Carlo Ruggiero</title>
     <meta
       name="description"
-      content="Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize wizard with date voting, events, reminders and feedback. Web, Android and iOS."
+      content="Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize wizard with date voting, events, reminders and feedback. Web and Android, iOS later."
     />
     <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)" />
@@ -14,7 +14,7 @@
     <meta property="og:title" content="Planora — Shared activity planner for groups" />
     <meta
       property="og:description"
-      content="Plan together. Decide less. Do more. A shared activity planner for friends, family, couples and teams — Web, Android and iOS."
+      content="Plan together. Decide less. Do more. A shared activity planner for friends, family, couples and teams — Web and Android, iOS later."
     />
     <meta property="og:type" content="website" />
 
@@ -28,7 +28,7 @@
     <script src="../motion.js"></script>
   </head>
   <body>
-    <div class="wrap" style="--c: #6d59ad">
+    <div class="wrap" style="--c: #0e6e6b">
       <div class="bar">
         <a class="back" href="../index.html">All projects</a>
         <nav class="site" aria-label="Site">
@@ -40,14 +40,15 @@
       <header class="ph">
         <img src="../planora.svg" alt="" width="64" height="64" />
         <div>
-          <p class="st">In internal testing. Free, and hosted for you.</p>
+          <p class="st">In closed testing on Google Play. Free, and hosted for you.</p>
           <h1>Planora</h1>
           <p class="lede">
             Plan together, decide less, do more — a mobile-first shared activity planner that turns
             group indecision into events worth remembering.
           </p>
           <div class="acts">
-            <a class="go" href="mailto:caesar.themaster@gmail.com?subject=Planora">Email me about Planora</a>
+            <a class="go" href="https://getplanora.org" target="_blank" rel="noopener">Visit getplanora.org</a>
+            <a href="mailto:caesar.themaster@gmail.com?subject=Planora">Email me about Planora</a>
           </div>
         </div>
       </header>
@@ -57,8 +58,8 @@
             <h2 id="what-h">What it is</h2>
             <p>
               Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas,
-              a guided Organize wizard with date voting, events, reminders and feedback. Web, Android
-              and iOS.
+              a guided Organize wizard with date voting, events, reminders and feedback. Web and
+              Android, iOS later.
             </p>
           </section>
           <section aria-labelledby="glance-h">
@@ -66,7 +67,7 @@
             <dl class="facts">
               <dt>Backend</dt><dd>Go + Fiber, Clean Architecture, REST API under /api/v1</dd>
               <dt>Database</dt><dd>SQLite (pure-Go modernc.org/sqlite), WAL, foreign keys, auto-migrations</dd>
-              <dt>Frontend</dt><dd>Flutter, Material Design 3, light/dark, responsive — one codebase for Web (PWA), Android and iOS</dd>
+              <dt>Frontend</dt><dd>Flutter, Material Design 3, light/dark, responsive — one codebase for Web (PWA) and Android, iOS later</dd>
               <dt>Auth</dt><dd>Email + password (Argon2id), JWT access + refresh; optional Google / Apple</dd>
               <dt>Delivery</dt><dd>A single multi-arch container (amd64/arm64); the apps point at one backend</dd>
             </dl>

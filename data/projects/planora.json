@@ -1,11 +1,11 @@
 {
   "name": "Planora",
   "tagline": "Shared activity planner for groups",
-  "status": "In internal testing. Free, and hosted for you.",
+  "status": "In closed testing on Google Play. Free, and hosted for you.",
   "lede": "Plan together, decide less, do more — a mobile-first shared activity planner that turns group indecision into events worth remembering.",
-  "about": "A shared activity planner for groups, for web, Android and iOS. Free, and in internal testing.",
-  "description": "Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize wizard with date voting, events, reminders and feedback. Web, Android and iOS.",
-  "summary": "Plan together. Decide less. Do more. A shared activity planner for friends, family, couples and teams — Web, Android and iOS.",
+  "about": "A shared activity planner for groups, for web and Android, with iOS later. Free, and in closed testing.",
+  "description": "Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize wizard with date voting, events, reminders and feedback. Web and Android, iOS later.",
+  "summary": "Plan together. Decide less. Do more. A shared activity planner for friends, family, couples and teams — Web and Android, iOS later.",
   "licence": null,
   "accent": "--planora",
   "mark": "planora.svg",
@@ -20,7 +20,7 @@
     },
     {
       "label": "Frontend",
-      "value": "Flutter, Material Design 3, light/dark, responsive — one codebase for Web (PWA), Android and iOS"
+      "value": "Flutter, Material Design 3, light/dark, responsive — one codebase for Web (PWA) and Android, iOS later"
     },
     {
       "label": "Auth",
@@ -37,10 +37,16 @@
   },
   "links": [
     {
+      "label": "Visit getplanora.org",
+      "href": "https://getplanora.org",
+      "kind": "demo",
+      "primary": true,
+      "new_tab": true
+    },
+    {
       "label": "Email me about Planora",
       "href": "mailto:caesar.themaster@gmail.com?subject=Planora",
-      "kind": "contact",
-      "primary": true
+      "kind": "contact"
     },
     {
       "label": "All projects",

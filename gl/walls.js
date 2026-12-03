@@ -153,7 +153,7 @@ export async function poster(renderer) {
       x += ww + sp;
     }
     // the bar of the six colours along the foot: cloudbank, scs, nutreek, planora, cupid, asf
-    ["#2f6fd0", "#5b4cf0", "#2f7d32", "#6d59ad", "#c4356a", "#0f766e"].forEach((c, i) => {
+    ["#2f6fd0", "#5b4cf0", "#2f7d32", "#0e6e6b", "#c4356a", "#b45309"].forEach((c, i) => {
       g.fillStyle = c;
       g.fillRect((i * 480) / 6, 180, 480 / 6 + 0.5, 10);
     });
