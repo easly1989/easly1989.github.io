@@ -80,6 +80,7 @@ async function start() {
   let hard = true, // (whether the shadows are drawn again in the next frame)
     dirty = false,
     pending = false,
+    compiled = false, // (once the scene's shaders are linked: draw() waits for it)
     drawn = 0;
   const scene = new THREE.Scene();
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 500, 7000);
@@ -551,7 +552,7 @@ async function start() {
   }
   function draw() {
     pending = false;
-    if (!dirty) return;
+    if (!dirty || !compiled) return; // (nothing is drawn before the shaders are: that frame would hold the page while they link)
     dirty = false;
     try {
       render();
@@ -652,6 +653,46 @@ async function start() {
 
   paint();
   resize();
+  // What the room asks for once it is up (the physics engine, Willy's code and his model) is asked for now, while the shaders link, which needs no network: the files are there when they are wanted.
+  const physicsCode = import("./gl/physics.js");
+  physicsCode.catch(() => {}); // (said where it is used)
+  for (const [rel, href, as] of [
+    ["modulepreload", "willy-gl.js"],
+    ["modulepreload", "willy.js"],
+    ["modulepreload", "willy-paths.js"],
+    ["modulepreload", "willy-moves.js"],
+    ["modulepreload", "willy-life.js"],
+    ["modulepreload", "gl/room-api.js"],
+    ["modulepreload", "gl/give.js"],
+    ["modulepreload", "gl/play.js"],
+    ["preload", "assets/willy.glb", "fetch"],
+  ]) {
+    const link = Object.assign(document.createElement("link"), { rel, href });
+    if (as) (link.as = as), (link.crossOrigin = "anonymous");
+    document.head.append(link);
+  }
+  // The scene's shaders are compiled before anything is drawn, all together and without holding the page (drawn first, each stopped it until the driver had linked it: some 11 s on a cold
+  // start, the page empty). Into the buffer the first pass draws into, so that these are the programs the passes ask for; an extra: where it fails, the first frame compiles them as before.
+  try {
+    renderer.setRenderTarget(composer.readBuffer);
+    await renderer.compileAsync(scene, cam);
+    // and what the passes draw besides: the scene again in the occlusion pass's normal material, and their own full-screen materials
+    if (ao) {
+      scene.overrideMaterial = ao.normalMaterial;
+      await renderer.compileAsync(scene, cam);
+    }
+    const screen = new THREE.Scene(),
+      plane = new THREE.PlaneGeometry(2, 2);
+    for (const p of composer.passes) for (const v of Object.values(p)) if (v?.isMaterial && v !== ao?.normalMaterial) screen.add(new THREE.Mesh(plane, v));
+    await renderer.compileAsync(screen, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1));
+  } catch (e) {
+    console.warn("[room-gl] shaders not compiled ahead:", e);
+  } finally {
+    scene.overrideMaterial = null;
+    renderer.setRenderTarget(null);
+  }
+  compiled = true;
+  invalidate();
   // the hanging speaker's cones, which move to the sound that is heard, and the volume wheel beside it (gl/hifi.js)
   try {
     const hf = await import("./gl/hifi.js");
@@ -663,7 +704,7 @@ async function start() {
   snaps.land(); // (the photo About showed goes to its place)
   // What moves by physics: the odds and ends on the desk, the room's solid things round them. An extra, made once the room is up: if the engine cannot load, or one of the room's
   // meshes does not suit it, the room stays as it is.
-  import("./gl/physics.js")
+  physicsCode
     .then((m) => m.physics({ scene, objects, invalidate, reduced, project: (p) => linkLayer.project(p), zoomed: () => view.z !== 1 }))
     .then(async (p) => {
       api.physics = phys = p;
@@ -716,6 +757,7 @@ async function start() {
   dirty = false;
   api.ready = true;
   document.documentElement.classList.add("gl-ready");
+  setTimeout(() => document.querySelector(".room-loader")?.remove(), 700); // (the outline has faded out: index.html)
   // from the back/forward cache, the room as it was left (gl/moves.js)
   addEventListener("pageshow", (e) => e.persisted && (mv.restore(), snaps.land()));
   // Willy (willy-gl.js), drawn into this scene, once the room is up. ?willy=0 leaves him out (the checks that look at the room alone set room-willy to 0 in the browser's storage: an address that says

@@ -239,6 +239,17 @@ box, or the room is drawn smaller at every size: check `checks/room-gl.py` and t
 (`docs/data.md`). `radio.js` is the radio on the shelf (it carries on from page to page in a visit
 to the room), `photos.js` the camera's photos.
 
+**Loading the room.** The scene's shaders are compiled ahead, together and without stopping the page
+(`renderer.compileAsync` in `room-gl.js`, before anything is drawn: `draw()` waits for `compiled`); drawn
+first, each stopped the page until the driver had linked it, some 11 s on a cold start with nothing on
+the screen. While the scene is built the page shows the room's outline, drawn line by line: `gl/loader.js`,
+written into the body by `index.html` only for a reader who has the room, styled and animated there (it appears
+after a third of a second, goes when `html.gl-ready` is set, is whole and still under reduced motion). It is
+generated, not drawn by hand: after a change to the room's look or framing, `python tools/room-loader.py`
+(`tools/README.md`) writes it again from the scene itself. The `modulepreload` links in `index.html`'s head script
+and the preloads at the top of the build in `room-gl.js` (the physics engine, Willy's code and model) ask early
+for what the build asks for one file after another; one left out only loads later. `checks/room-gl-loader.py`.
+
 ## The bench's objects, in the room
 
 Each project is one object on the bench, and picking it up plays a move before its page opens

@@ -106,6 +106,17 @@
             // (the instant photos the camera takes: which one is out, and in their places: gl/photos.js)
             '<script src="photos.js"></scr' + 'ipt>' +
             '<script>addEventListener("pagereveal",function(e){if(e.viewTransition)e.viewTransition.skipTransition()})</scr' + 'ipt>' +
+            // (what the scene asks for one after another as it is built, asked for all at once instead, so that none waits for the one before; one left out only loads later)
+            [
+              "vendor/three/build/three.core.min.js",
+              "vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
+              "gl/objects.js", "gl/computer.js", "gl/window.js", "gl/shelf.js", "gl/furniture.js", "gl/books.js", "gl/jar.js", "gl/camera.js",
+              "gl/things.js", "gl/walls.js", "gl/neon.js", "gl/hifi.js", "gl/desk.js", "gl/box-wear.js", "gl/loose.js",
+            ]
+              .map(function (u) { return '<link rel="modulepreload" href="' + u + '">'; })
+              .join("") +
+            // (a page the reader points at is fetched ahead, where the browser can: the morph into it does not wait for it)
+            '<script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"a[href$=\'.html\']"},"eagerness":"moderate"}]}</scr' + 'ipt>' +
             '<script type="module" src="room-gl.js" onerror="try{sessionStorage.setItem(\'room-gl-failed\',\'1\');location.reload()}catch(e){}"></scr' + 'ipt>',
         );
         addEventListener("resize", function () {
@@ -155,9 +166,83 @@
           opacity: 0;
         }
       }
+      /* the room's outline (gl/loader.js), drawn line by line while the scene is built: it shows only if that takes longer than a third of a second,
+         and goes when the room is up (room-gl.js sets html.gl-ready); under reduced motion it is the finished drawing, still */
+      html.gl .room-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        align-items: end;
+        justify-items: center;
+        padding-bottom: 6vh;
+        color: #ece9e2;
+        background: #1d1a18;
+        pointer-events: none;
+        animation: rl-in 0.5s 0.3s both;
+      }
+      html.gl.gl-ready .room-loader {
+        animation: rl-out 0.5s both;
+      }
+      html.gl .room-loader svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.85;
+      }
+      html.gl .room-loader p {
+        position: relative;
+        margin: 0;
+        font: 12px/1 ui-monospace, monospace;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      @keyframes rl-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes rl-out {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      @keyframes rl-draw {
+        from {
+          stroke-dasharray: 1 1.01;
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dasharray: 1 1.01;
+          stroke-dashoffset: 0;
+        }
+      }
+      html.gl .room-loader path {
+        animation: rl-draw 0.75s ease calc(0.3s + var(--i) * 95ms) both;
+      }
+      /* under reduced motion, unless the reader chose to animate anyway: the drawing is whole and still, and the picture comes and goes without fading (its third of a second stays) */
+      @media (prefers-reduced-motion: reduce) {
+        html.gl:not(.motion-ok) .room-loader {
+          animation-duration: 0.01s;
+        }
+        html.gl:not(.motion-ok) .room-loader path {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body data-page="home">
+    <script>
+      // the room's outline while the scene is built (gl/loader.js): only for a reader who has the room
+      if (document.documentElement.classList.contains("gl")) document.write('<script src="gl/loader.js"></scr' + 'ipt>');
+    </script>
     <!-- The professional home: the page everyone gets, unless they chose the room. Its rows
          are written by tools/sync.py from data/projects/ and lead to pro/<id>.html. -->
     <div class="pro">

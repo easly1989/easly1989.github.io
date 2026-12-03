@@ -47,6 +47,9 @@ of motion that forgets it measures a room in which Willy only sleeps.
   and the screen's light lies on the desk; the poster's words read no worse than in the room lit by day, with the
   light on in both schemes and with it off by day, in every weather (the 4.5:1 of `contrast.py` is of elements; here
   all the words are pictures). The look is judged beside the CSS room on a real GPU.
+- `room-gl-loader.py` — the room's outline while the scene is built (`gl/loader.js`): in the page from the start of a visit, drawn by an
+  animation, or whole and still under reduced motion; gone once the room is up; none of it on the professional home; and the page
+  never without a frame for more than 5 s while it builds (the shaders are compiled ahead, `room-gl.js`).
 - `room-gl-links.py` — the scene's link layer (#160, ticket 11): the 20 elements the scene has of the CSS room's, a link or a
   button, named as it names them, in its Tab order, with the menu's own page marked and the switch, radio and projector saying
   whether they are on; Tab reaches each once in that order with the keyboard's focus shown (its tag); the mug's tag is the CSS

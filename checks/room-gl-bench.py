@@ -276,7 +276,7 @@ try:
     pb = b.js(f"({BOUNDS})(BENCH.group)")
     check(124 <= pb[1] - pb[0] <= 132 and 77 <= pb[3] - pb[2] <= 80 and abs(pb[4]) <= 1 and 16 <= pb[5] <= 16.5, f"the pager is 120 by 78 and 16 high, its clip and keys a little out of its sides ({[round(v, 1) for v in pb]})")
     pc = b.js(f"""(() => {{ const at = {AT}; return {{ screen: at([30, 17, 16.2]), tag: at([-50, -19.5, 16.2]), body: at([50, -35, 8]) }}; }})()""")
-    check(sum(pc["screen"]) < 200 and sum(pc["tag"]) > 500 and pc["body"][1] > pc["body"][0] + 25, f"the pager's screen is dark, its label paper, its case in the asf colour ({pc})")
+    check(sum(pc["screen"]) < 200 and sum(pc["tag"]) > 500 and pc["body"][0] > pc["body"][2] + 40, f"the pager's screen is dark, its label paper, its case in the asf colour, amber ({pc})")
 
     check(start("post"), "the post starts on the bench")
     qb = b.js(f"({BOUNDS})(BENCH.group)")

@@ -11,6 +11,10 @@ python tools/sync.py --check   # write nothing; exit 1 listing every block that 
 python tools/sync.py --versions  # first move each fallback version to what GitHub publishes
 ```
 
+`room-loader.py` is the other tool: it draws the room's outline for the loader (`gl/loader.js`) from the
+scene itself, and is run by hand when the room's look or framing changes (`python tools/room-loader.py`).
+It needs numpy and opencv-python; nothing on the site does.
+
 A generated block sits between `<!-- data:<id>.<block> -->` and `<!-- /data -->` in a page at
 the repo root; everything outside the markers is left byte for byte, and a second run changes
 nothing. A block whose opening marker ends its line is written as lines at that marker's
