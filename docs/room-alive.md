@@ -122,7 +122,7 @@ the weather and light's timers wait, Willy's logic and the physics are held and 
 ## Slices (each a small PR, reviewed live, never merged by me)
 
 1. **Suspend/resume** in the room, with its check (frames and CPU about zero while suspended; resume after 60 s; context loss). No visible change.
-2. **The shell with one page**: frame, router and history, focus, reduced motion, `radio.js` and `site.js` changes, CloudBank only, behind `?shell` (localhost) until the end; no morph yet (a cross-fade).
+2. **The shell with one page**: frame, router and history, focus, reduced motion, `radio.js` and `site.js` changes, CloudBank only, behind `?shell` (localhost) until slice 4 made it the default; no morph yet (a cross-fade).
 3. **The morphs**: all nine objects and their pages, the wrapper pairing, the way back; terminal stays a navigation.
 4. **Links inside pages, deep links, reload, back and forward, fallbacks**; the shell on by default; docs (`docs/homes.md`, `docs/pages.md`).
 5. **Retire the interim** only where the new path covers it (it stays for the console and for pages opened straight).

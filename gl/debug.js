@@ -185,7 +185,7 @@ export function debugPanel(light, linkLayer, pc, mv, snaps, getPhys) {
   const rz = row("Held, as under a page");
   button(rz, "Suspend", () => window.ROOMGL.suspend());
   button(rz, "Resume", () => window.ROOMGL.resume());
-  // a page opened over the room, and put away (gl/shell.js; only with ?shell)
+  // a page opened over the room, and put away (gl/shell.js)
   const rp = row("Page over the room (?shell)");
   button(rp, "Open CloudBank", () => window.ROOMSHELL?.open("cloudbank.html"));
   button(rp, "Close it", () => window.ROOMSHELL?.close());

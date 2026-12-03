@@ -117,6 +117,49 @@ try:
     ok = wait(b, "window.__alive === undefined && location.pathname.endsWith('/cloudbank.html') && document.readyState === 'complete'", 15)
     check(ok and b.js("!window.ROOMGL && window.parent === window"), "Reload gives the page as a document of its own, with no room")
 
+    # Back while the page is still loading (a slow connection): it is given up on, the room is as it was before the click and can be used, and a second Back does not leave it
+    up(b, base, "?shell")
+    time.sleep(2)
+    n0 = b.js("navigation.entries().length")
+    b.call("Network.enable")
+    b.call("Network.emulateNetworkConditions", offline=False, latency=6000, downloadThroughput=-1, uploadThroughput=-1)
+    b.js(f"window.__alive = 'kept'; {LEDGER}.focus(); {LEDGER}.click()")
+    wait(b, "location.pathname.endsWith('/cloudbank.html')", 10)
+    b.js("history.back()")
+    check(wait(b, "!document.querySelector('.room-page') && !document.body.inert && !ROOMSHELL.page", 6) and b.js("window.__alive") == "kept", "Back while the page is still loading gives it up: the room can be used, with no frame left")
+    b.call("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
+    time.sleep(1)
+    check(b.js("location.pathname.endsWith('/index.html') || location.pathname === '/'") and b.js("navigation.entries().length") == n0 + 1, "and it is the room's own entry, the page ahead of it")
+    b.js(f"{LEDGER}.focus(); {LEDGER}.click()")
+    check(wait(b, OPEN, 20), "the object can be picked up again, and opens its page")
+    b.js(f"{FRAME}.contentDocument.querySelector('.crumb').click()")
+    wait(b, "!ROOMSHELL.page && !ROOMGL.frames.suspended", 15)
+    time.sleep(2)
+
+    # from one page to another: a link in the page swaps it for the other one, in the same document; Back goes to the first, and Back again closes
+    up(b, base, "?shell")
+    time.sleep(2)
+    n0 = b.js("navigation.entries().length")
+    b.js("window.__alive = 'kept'")
+    b.js(f"{LEDGER}.focus(); {LEDGER}.click()")
+    wait(b, OPEN, 20)
+    time.sleep(1)
+    b.js(f"{FRAME}.contentDocument.querySelector('header.bar a[href$=\"about.html\"]').click()")
+    check(wait(b, "ROOMSHELL.page && ROOMSHELL.page.file === 'about.html' && document.querySelectorAll('.room-page iframe').length === 1", 15) and b.js("window.__alive") == "kept", "a link to another page opens it in place of this one, in the same document, one frame")
+    check(b.js("navigation.entries().length") == n0 + 2 and b.js("document.title.startsWith('About')"), "a new history entry, and the title is the new page's")
+    b.js("history.back()")
+    check(wait(b, "ROOMSHELL.page && ROOMSHELL.page.file === 'cloudbank.html' && document.querySelectorAll('.room-page iframe').length === 1", 15), "Back swaps the first page back")
+    b.js("history.back()")
+    check(wait(b, "!ROOMSHELL.page && !ROOMGL.frames.suspended && !document.body.inert", 15) and b.js("window.__alive") == "kept", "and Back again closes it: the room, with nothing posed, usable")
+    b.js(f"{LEDGER}.focus(); {LEDGER}.click()")
+    wait(b, OPEN, 20)
+    time.sleep(1)
+    b.js(f"{FRAME}.contentDocument.querySelector('header.bar a[href$=\"about.html\"]').click()")
+    wait(b, "ROOMSHELL.page && ROOMSHELL.page.file === 'about.html'", 15)
+    time.sleep(1)
+    b.js(f"{FRAME}.contentDocument.querySelector('.crumb').click()")
+    check(wait(b, "!ROOMSHELL.page && !ROOMGL.frames.suspended", 15) and b.js("(location.pathname.endsWith('/index.html') || location.pathname === '/') && window.__alive") == "kept", "\"Back to the bench\" from the second page goes to the room itself, however many pages lie between")
+
     # the page as it is alone, and in the frame: the same pixels
     for scheme in ("light", "dark"):
         up(b, base, "?shell", scheme)
@@ -157,12 +200,12 @@ try:
         time.sleep(1.5)
         check(wait(b, "!document.body.inert && ![...document.body.children].some((c) => c.inert)", 6), f"{what}: and the room is the room's again")
 
-    # without ?shell a click is a real navigation
-    up(b, base, "")
+    # ?shell=0 (and the checks' own room-shell = 0) is the real navigation, to a page of its own
+    up(b, base, "?shell=0")
     time.sleep(2)
     b.js(f"{LEDGER}.click()")
     ok = wait(b, "location.pathname.endsWith('/cloudbank.html') && document.readyState === 'complete'", 20)
-    check(ok and b.js("!window.ROOMGL && !document.querySelector('iframe')"), "without ?shell the click is a real navigation, to a page of its own")
+    check(ok and b.js("!window.ROOMGL && !document.querySelector('iframe')"), "with ?shell=0 the click is a real navigation, to a page of its own")
 
     # reduced motion: the link just opens, and closes
     up(b, base, "?shell", "light", "reduce")
@@ -171,6 +214,23 @@ try:
     check(wait(b, OPEN, 15) and b.js("ROOMGL.moves.arrivedAt") == 0, "under reduced motion the page opens with no move")
     b.js(f"{FRAME}.contentDocument.querySelector('.crumb').click()")
     check(wait(b, "!ROOMSHELL.page && !ROOMGL.frames.suspended && !document.body.inert", 10), "and closes, the room usable")
+    # a reader's room has the shell by default: no switch in the address, none in the storage (what the checks set is taken away again)
+    b.call("Page.addScriptToEvaluateOnNewDocument", source="try { localStorage.removeItem('room-shell'); } catch (e) {}")
+    up(b, base, "", "light", "no-preference")
+    time.sleep(2)
+    b.js(f"{LEDGER}.focus(); {LEDGER}.click()")
+    check(wait(b, OPEN, 20) and b.js("!!window.ROOMGL"), "by default, with no switch, a click opens the page over the room")
+    # without the Navigation API the shell is not made: a click is a real navigation, as ever
+    b.call("Page.addScriptToEvaluateOnNewDocument", source="try { delete window.navigation; } catch (e) {}")
+    b.nav(base + "/index.html", 0.3)
+    check(b.js("!('navigation' in window)"), "(the Navigation API is taken away for the next load)")
+    b.nav(base + "/index.html", 0.5)
+    wait(b, "!!(window.ROOMGL && window.ROOMGL.ready)", 90)
+    time.sleep(2)
+    check(b.js("!window.ROOMSHELL"), "without the Navigation API there is no shell")
+    b.js(f"{LEDGER}.focus(); {LEDGER}.click()")
+    ok = wait(b, "location.pathname.endsWith('/cloudbank.html') && document.readyState === 'complete'", 20)
+    check(ok and b.js("!window.ROOMGL && !document.querySelector('iframe')"), "and a click on an object is a real navigation, to a page of its own")
 finally:
     b.close()
     import shutil

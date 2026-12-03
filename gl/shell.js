@@ -2,8 +2,8 @@
 // Willy, the physics and the radio are never built again. The address and the history are the page's own: opening is a navigation the Navigation API lets this document answer itself
 // (`navigate` event, `intercept`), one history entry; Back closes, Forward opens again, Reload loads the page as the document it is. Without the Navigation API, or for a page the shell does not
 // take yet, a link is a link, as ever. The room is held (gl/frames.js) while the page covers it, and its frames start again as the page goes. The page stays a static document at its own address:
-// the frame loads it as it is (radio.js and site.js notice they are framed here: `ROOMSHELL`). For now only CloudBank, and only with ?shell on the owner's machine (gl/gate.js).
-// No morph yet: the page fades in over the room as it was left, and the object's way back plays as it goes (the cross-document transition of the other pages is not made).
+// the frame loads it as it is (radio.js and site.js notice they are framed here: `ROOMSHELL`). On for every reader who has the room; ?shell=0 on the owner's machine turns it off (gl/gate.js).
+// The object morphs into the page's counterpart and back, a page that is a book closes it first; from one page to another it is a cross-fade.
 
 const PAGES = { "cloudbank.html": true, "nutreek.html": true, "social-contacts-sync.html": true, "asf-plugins.html": true, "cupid.html": true, "about.html": true, "planora.html": true, "donate.html": true };
 const HOME = new URL(location.href); // (the room's own address: a page's is judged against its folder)
@@ -30,6 +30,7 @@ export function shell({ api, mv }) {
     pre = null, // the page being loaded ahead (the object's move takes longer than the frame does)
     leaving = null, // the object the reader is leaving by (gl/moves.js tells)
     held = [],
+    loading = null, // the page being waited for (an open or a swap)
     closing = false, // (from the moment a close begins until it is done: the page is still on show, and a Back, a Forward or a click in it is not a new close)
     line = Promise.resolve(), // (opening and closing one at a time: a Back and a Forward in a frame's time would run over each other)
     real = null; // (the page the shell gave up on: its navigation is a real one)
@@ -41,13 +42,15 @@ export function shell({ api, mv }) {
     return document.startViewTransition(change).finished.catch((e) => console.warn("[shell] a transition failed:", e)).finally(() => root.classList.remove("shell-vt"));
   };
 
-  function build(f, withTwin) {
+  function build(f, withTwin, url = f) {
     const box = document.createElement("div");
     box.className = "room-page";
     box.style.visibility = "hidden";
     const frame = document.createElement("iframe");
-    frame.src = f;
+    frame.src = url;
     frame.title = f;
+    let stop;
+    const cancel = new Promise((r) => (stop = r)); // (a page given up on stops being waited for)
     const ready = new Promise((res) =>
       frame.addEventListener("load", () => {
         try {
@@ -64,7 +67,7 @@ export function shell({ api, mv }) {
     );
     box.append(frame);
     document.body.append(box);
-    return { file: f, box, frame, ready, twin: withTwin && morphs() ? twinOf(f) : null };
+    return { file: f, box, frame, ready, cancel, stop, twin: withTwin && morphs() ? twinOf(url) : null };
   }
   // (a second frame of the page: it shows only the pair's rectangle of it, so that the pair can move on its own while the rest of the page, which is the first frame, fades in or out
   // under it, as one cross-document transition does; one frame cannot be drawn in two places)
@@ -119,11 +122,12 @@ export function shell({ api, mv }) {
     p.frame.style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${r.left}px ${r.top}px,${r.left}px ${r.bottom}px,${r.right}px ${r.bottom}px,${r.right}px ${r.top}px,${r.left}px ${r.top}px)`;
   }
   // a link in the framed page navigates the frame, which is wrong for most of them: the way back to the room closes the page; another origin, and mailto, go to the top window, as they leave
-  // the page today (a site that refuses framing would be a blank frame); another page of this site is a navigation of this document (taken here if the shell has it, a real one if not);
+  // the page today (a site that refuses framing would be a blank frame); another page of this site is a navigation of this document (swapped in here if the shell has it, a real one if not);
   // modified clicks, downloads, new tabs and a fragment of the page itself are the browser's
   function own(e) {
     const a = e.target.closest && e.target.closest("a[href]");
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.hasAttribute("download") || a.target === "_blank") return;
+    if (typeof a.href !== "string") return; // (an SVG anchor)
     const u = new URL(a.href, a.ownerDocument.baseURI);
     if (u.origin !== location.origin || !/^https?:$/.test(u.protocol)) return void (a.target = "_top");
     if (u.pathname === a.ownerDocument.location.pathname && u.hash) return;
@@ -135,9 +139,10 @@ export function shell({ api, mv }) {
   // away from the page: the step back in the history that opened it, or, where there is none, to the room's address
   function back() {
     if (closing) return;
-    const prev = navigation.entries()[navigation.currentEntry.index - 1];
-    if (prev && isRoom(new URL(prev.url))) navigation.back();
-    else navigation.navigate(HOME.href);
+    // (the room's own entry, however many pages of the shell lie between: a step to it, not a new entry)
+    const all = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) if (isRoom(new URL(all[i].url))) return void navigation.traverseTo(all[i].key).finished.catch(() => {});
+    navigation.navigate(HOME.href);
   }
   const inert = (on) => {
     if (on) {
@@ -149,14 +154,18 @@ export function shell({ api, mv }) {
     }
   };
 
-  async function open(f) {
+  async function open(f, url) {
     if (page && page.file === f) return;
-    const p = pre && pre.file === f ? pre : build(f, false);
+    const p = pre && pre.file === f && url === f ? pre : build(f, false, url);
     pre = null;
     page = Object.assign(p, { opener: (leaving && leaving.opener) || document.activeElement, title: document.title, by: leaving && here(leaving.href) === here(f) ? leaving.id : null, name: leaving && here(leaving.href) === here(f) ? leaving.name : null });
     leaving = null;
+    loading = p;
     // (a page that does not come in 10 s, or comes as an error page, is left to the browser: a real navigation, as before the shell)
-    if (!(await Promise.race([p.ready, new Promise((r) => setTimeout(() => r(false), 10000))]))) {
+    const ok = await Promise.race([p.ready, p.cancel, new Promise((r) => setTimeout(() => r(false), 10000))]);
+    if (p.cancelled) return;
+    loading = null;
+    if (!ok) {
       if (page !== p) return;
       page = null;
       p.box.remove();
@@ -194,6 +203,59 @@ export function shell({ api, mv }) {
     api.suspend(); // (the page's frame is drawn: the room under it is held)
     p.frame.contentWindow.__reveal?.(); // (the books open now that it is seen)
     if (p.twinOk) p.twin.frame.contentWindow.__reveal?.(); // (and in step in the second)
+    p.frame.contentWindow.focus();
+  }
+  // from one page to another (a link in the page, the bar's About, a Back or a Forward in the shell's history): the new page is loaded behind the old, and then the old goes as the new comes (a cross-fade);
+  // the room under them, which is held, is put as it was before the first page took it (no object stands posed), and what the first page was opened by is forgotten: the last page closes with a fade
+  // a Back (or the tie) while a page is still loading: the page is given up on, and the room is as it was before the click (the move left it posed and inert)
+  function abandon() {
+    const p = loading;
+    if (!p) return false;
+    loading = null;
+    p.cancelled = true;
+    p.stop(false);
+    p.box.remove();
+    p.twin?.wrap.remove();
+    if (page === p) {
+      page = null;
+      mv.removePicture();
+      mv.dropCover();
+      mv.restore();
+      document.body.inert = false;
+    }
+    return true;
+  }
+  async function swap(f, url) {
+    const old = page,
+      p = build(f, false, url);
+    loading = p;
+    const ok = await Promise.race([p.ready, p.cancel, new Promise((r) => setTimeout(() => r(false), 10000))]);
+    if (p.cancelled) return;
+    loading = null;
+    if (page !== old) return void p.box.remove(); // (closed while it loaded)
+    if (!ok) {
+      p.box.remove();
+      real = here(f);
+      return void location.assign(f);
+    }
+    page = Object.assign(p, { opener: old.opener, title: old.title, by: null, name: null });
+    await fade(() => {
+      // (the new page is shown whatever else fails: a room that is inert under a hidden page is the worst of it)
+      try {
+        old.box.remove();
+        old.twin?.wrap.remove();
+        inert(false);
+        mv.removePicture();
+        mv.dropCover();
+        mv.restore();
+      } finally {
+        inert(true);
+        p.box.style.visibility = "";
+        document.title = p.frame.contentDocument.title;
+      }
+    });
+    if (page !== p) return;
+    p.frame.contentWindow.__reveal?.();
     p.frame.contentWindow.focus();
   }
   async function close() {
@@ -257,9 +319,22 @@ export function shell({ api, mv }) {
     if (real === u.pathname) return void (real = null);
     const f = Object.keys(PAGES).find((k) => here(k) === u.pathname);
     const opts = { scroll: "manual", focusReset: "manual" };
-    if (f) e.intercept({ ...opts, handler: () => queue(() => open(f)) });
-    else if ((page || closing) && isRoom(u)) e.intercept({ ...opts, handler: () => queue(() => close()) });
+    if (f) {
+      const url = f + u.search + u.hash;
+      e.intercept({ ...opts, handler: () => queue(() => (page && page.file !== f ? swap(f, url) : open(f, url))) });
+    } else if (isRoom(u) && (page || (closing && e.navigationType === "traverse"))) {
+      // (while a page closes, a Back is not another close, and a push to the room, the tie's, is a real navigation)
+      e.intercept({
+        ...opts,
+        handler: () => {
+          const openPending = loading && page === loading;
+          abandon();
+          return openPending ? undefined : queue(() => close());
+        },
+      });
+    }
   });
+  // (a page the shell has, linked from another: `own` hands it to the navigation, whose handler above swaps it in)
   // the object's move has begun (gl/moves.js): its page is loaded while it plays
   addEventListener("room-leave", (e) => {
     const f = Object.keys(PAGES).find((k) => here(k) === new URL(e.detail.href, HOME).pathname);

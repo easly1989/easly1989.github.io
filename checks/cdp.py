@@ -51,8 +51,8 @@ class Browser:
         self.n = 0
         self.call("Page.enable")
         self.call("Runtime.enable")
-        # the scene is the room (room-gl.js) and Willy comes with it: the checks that look at the room alone leave him out (room-willy = 0; an address with ?willy comes first, as in the checks of his)
-        self.call("Page.addScriptToEvaluateOnNewDocument", source="try { localStorage.setItem('room-willy', '0'); } catch (e) {}")
+        # the scene is the room (room-gl.js) and Willy comes with it: the checks that look at the room alone leave him out (room-willy = 0; an address with ?willy comes first, as in the checks of his); and pages open over the room (gl/shell.js) only in the checks of that (room-shell = 0, the address's ?shell comes first), so that a click on an object is a real navigation, as the checks of the moves and of the links expect
+        self.call("Page.addScriptToEvaluateOnNewDocument", source="try { localStorage.setItem('room-willy', '0'); localStorage.setItem('room-shell', '0'); } catch (e) {}")
 
     def call(self, method, **params):
         self.n += 1
