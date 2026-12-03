@@ -50,6 +50,9 @@ of motion that forgets it measures a room in which Willy only sleeps.
 - `room-gl-loader.py` — the room's outline while the scene is built (`gl/loader.js`): in the page from the start of a visit, drawn by an
   animation, or whole and still under reduced motion; gone once the room is up; none of it on the professional home; and the page
   never without a frame for more than 5 s while it builds (the shaders are compiled ahead, `room-gl.js`).
+- `room-gl-return.py` — back to the room from a page it led to (`site.js`, `room-gl.js`): a link to the home is taken as the Back
+  button is, so the kept room returns at once and plays its way back, with no new history entry; with no room behind the page
+  (the professional home, a page opened straight) the link stays a link.
 - `room-gl-links.py` — the scene's link layer (#160, ticket 11): the 20 elements the scene has of the CSS room's, a link or a
   button, named as it names them, in its Tab order, with the menu's own page marked and the switch, radio and projector saying
   whether they are on; Tab reaches each once in that order with the keyboard's focus shown (its tag); the mug's tag is the CSS
