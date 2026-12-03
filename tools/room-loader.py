@@ -41,14 +41,14 @@ IDS = """(() => {
     let n = 0, add = 0;
     top.traverse((m) => { if (m.isMesh) { n++; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (mt.blending === T.AdditiveBlending) add++; } });
     if (!n) return;
-    if (add === n) { saved.push([top, top.visible]); top.visible = false; return; }
+    if (add === n) { saved.push([top, top.visible, true]); top.visible = false; return; }
     const mat = new T.MeshBasicMaterial({ color: new T.Color().setRGB(++id * 3 / 255, 0, 0, T.LinearSRGBColorSpace), side: T.DoubleSide });
     top.traverse((m) => { if (m.isMesh) { saved.push([m, m.material]); m.material = mat; } });
   });
   cam.updateMatrixWorld(true);
   r.render(scene, cam);
   const url = r.domElement.toDataURL("image/png");
-  saved.forEach(([o, v]) => { if (o.isMesh) o.material = v; else o.visible = v; });
+  saved.forEach(([o, v, hidden]) => { if (hidden) o.visible = v; else o.material = v; });
   scene.background = oldBg; scene.environment = oldEnv; scene.fog = oldFog;
   r.dispose();
   return url;
@@ -105,7 +105,7 @@ def main():
     paths = outlines(render())
     svg = "".join(f'<path style="--i:{i}" pathLength="1" d="{d}"/>' for i, d in enumerate(paths))
     markup = (
-        f'<div class="room-loader" aria-hidden="true"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" fill="none">{svg}</svg>'
+        f'<div class="room-loader" role="status"><svg aria-hidden="true" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" fill="none">{svg}</svg>'
         "<p>Building the room</p></div>"
     )
     out = (

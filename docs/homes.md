@@ -247,8 +247,9 @@ written into the body by `index.html` only for a reader who has the room, styled
 after a third of a second, goes when `html.gl-ready` is set, is whole and still under reduced motion). It is
 generated, not drawn by hand: after a change to the room's look or framing, `python tools/room-loader.py`
 (`tools/README.md`) writes it again from the scene itself. The `modulepreload` links in `index.html`'s head script
-and the preloads at the top of the build in `room-gl.js` (the physics engine, Willy's code and model) ask early
-for what the build asks for one file after another; one left out only loads later. `checks/room-gl-loader.py`.
+and the preloads in `room-gl.js` just before the compile (the physics engine, Willy's code and model) ask early
+for what the build asks for one file after another; one left out only loads later. A page the reader points at in
+the room is prefetched ahead (`speculationrules` in the same script, Chrome only). `checks/room-gl-loader.py`.
 
 ## The bench's objects, in the room
 

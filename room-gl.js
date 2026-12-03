@@ -673,25 +673,32 @@ async function start() {
   }
   // The scene's shaders are compiled before anything is drawn, all together and without holding the page (drawn first, each stopped it until the driver had linked it: some 11 s on a cold
   // start, the page empty). Into the buffer the first pass draws into, so that these are the programs the passes ask for; an extra: where it fails, or takes over 20 s, the first frame
-  // compiles them as before. (compileAsync asks for the programs at once, then waits for them: the override and the buffer are only needed for the asking.)
-  const ahead = [];
+  // compiles them as before. (compileAsync asks for the programs at once, then waits for them: the target and the materials swapped in are only needed for the asking.)
+  const ahead = [],
+    swapped = [];
   try {
     renderer.setRenderTarget(composer.readBuffer);
     ahead.push(renderer.compileAsync(scene, cam));
-    // and what the passes draw besides: the scene again in the occlusion pass's normal material, and their own full-screen materials
+    // and what the passes draw besides: the scene again in the occlusion pass's normal material (each mesh holds it for the asking), and the passes' own full-screen materials, the last
+    // one, which draws to the screen, with no target
     if (ao) {
-      scene.overrideMaterial = ao.normalMaterial;
+      scene.traverse((o) => o.isMesh && (swapped.push([o, o.material]), (o.material = ao.normalMaterial)));
       ahead.push(renderer.compileAsync(scene, cam));
-      scene.overrideMaterial = null;
+      for (const [o, m] of swapped) o.material = m;
     }
-    const screen = new THREE.Scene(),
-      plane = new THREE.PlaneGeometry(2, 2);
-    for (const p of composer.passes) for (const v of Object.values(p)) if (v?.isMaterial && v !== ao?.normalMaterial) screen.add(new THREE.Mesh(plane, v));
-    ahead.push(renderer.compileAsync(screen, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)));
+    const full = (passes) => {
+      const quads = new THREE.Scene(),
+        plane = new THREE.PlaneGeometry(2, 2);
+      for (const p of passes) for (const v of Object.values(p)) if (v?.isMaterial && v !== ao?.normalMaterial) quads.add(new THREE.Mesh(plane, v));
+      return renderer.compileAsync(quads, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1));
+    };
+    ahead.push(full(composer.passes.slice(0, -1)));
+    renderer.setRenderTarget(null);
+    ahead.push(full(composer.passes.slice(-1)));
   } catch (e) {
     console.warn("[room-gl] shaders not compiled ahead:", e);
   } finally {
-    scene.overrideMaterial = null;
+    for (const [o, m] of swapped) o.material = m;
     renderer.setRenderTarget(null);
   }
   await Promise.race([Promise.all(ahead).catch((e) => console.warn("[room-gl] shaders not compiled ahead:", e)), new Promise((done) => setTimeout(done, 20000))]);

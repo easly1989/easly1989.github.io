@@ -171,14 +171,13 @@
       html.gl .room-loader {
         position: fixed;
         inset: 0;
-        z-index: 2;
+        z-index: 20; /* (over the link layer's, which is there while the scene is built: gl/links.js) */
         display: grid;
         align-items: end;
         justify-items: center;
         padding-bottom: 6vh;
         color: #ece9e2;
         background: #1d1a18;
-        pointer-events: none;
         animation: rl-in 0.5s 0.3s both;
       }
       html.gl.gl-ready .room-loader {
@@ -227,7 +226,8 @@
       html.gl .room-loader path {
         animation: rl-draw 0.75s ease calc(0.3s + var(--i) * 95ms) both;
       }
-      /* under reduced motion, unless the reader chose to animate anyway: the drawing is whole and still, and the picture comes and goes without fading (its third of a second stays) */
+      /* under reduced motion, unless the reader chose to animate anyway: the drawing is whole and still, and the picture comes and goes without fading (its third of a second stays);
+         these selectors are as strong as the rules they override, which `:where(html:not(.motion-ok))` would not be */
       @media (prefers-reduced-motion: reduce) {
         html.gl:not(.motion-ok) .room-loader {
           animation-duration: 0.01s;
