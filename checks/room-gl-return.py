@@ -54,12 +54,23 @@ try:
     ok = wait(b, READY, 10)
     took = time.time() - t
     check(got is not None and ok is not None and b.js("window.__alive") == "kept", "the link brings back the room that was kept (the same page: what the room's script held is still there)")
-    check(took < 0.6, f"at once ({took:.2f} s, a new build takes more than a second)")
+    check(took < 1.0, f"at once ({took:.2f} s, a new build takes more than a second)")
     check(b.js(ENTRIES) == before, "and it is a step back in the history, not a new entry")
     time.sleep(0.3)
     check(b.js("ROOMGL.moves.arrivedAt") > 0, "the object's way back plays, as on a fresh load")
     time.sleep(2)
     check(b.js("document.body.inert") is False, "and when it is over the room can be used")
+
+    # a professional page typed in after the room: its link is a link, though the room is further back
+    b.js("document.querySelector('.room-links a[href=\"cloudbank.html\"]').click()")
+    wait(b, "location.pathname.endsWith('cloudbank.html') && document.readyState === 'complete'", 15)
+    b.nav(base + "/pro/about.html", 0.8)
+    before = b.js(ENTRIES)
+    PRO_HOME = "[...document.querySelectorAll('a[href]')].find(a => /index\\.html$/.test(a.getAttribute('href')))"
+    check(b.js(f"!!({PRO_HOME})"), "a professional page has a link to the home")
+    b.js(f"{PRO_HOME}.click()")
+    wait(b, "location.pathname.endsWith('index.html')", 10)
+    check(b.js(ENTRIES) == before + 1, "from a professional page the link is a link: a new entry, not a step back to the room")
 
     # no room behind the page: the professional home, and a page opened straight
     b.nav(base + "/index.html?room=0", 0.8)

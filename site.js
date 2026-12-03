@@ -447,7 +447,7 @@
   // A link to the home, from a page the room led to, is taken as the Back button is: the browser keeps the room as it was left and brings it back at once, to play its way back as it
   // does on a fresh load (gl/moves.js), where a link would build the scene again (some 1.5 s with nothing of the room on the screen). The room marks its own history entry
   // (room-gl.js); with none behind this page, or without the Navigation API, or if the browser refuses, the link is a link.
-  if ("navigation" in window && navigation.traverseTo) {
+  if ("navigation" in window && navigation.traverseTo && !/(^|\/)(index\.html)?$|\/pro\//.test(location.pathname)) { // (a home or a professional page is not a page the room led to)
     document.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a[href]");
       if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || a.target || a.hasAttribute("download")) return;
@@ -459,7 +459,9 @@
       for (var j = now.index - 1; j >= 0; j--) {
         if ((all[j].getState() || {}).room) {
           e.preventDefault();
-          navigation.traverseTo(all[j].key).finished.catch(function () { location.href = a.href; });
+          var go = navigation.traverseTo(all[j].key);
+          go.committed.catch(function () {});
+          go.finished.catch(function (er) { if (!er || er.name !== "AbortError") location.href = a.href; }); // (a traverse the reader overtook with another is theirs)
           return;
         }
         if (/(^|\/)(index\.html)?$/.test(new URL(all[j].url).pathname)) return; // (a home that is not the room's, behind this page: the reader chose it since)
