@@ -3,7 +3,9 @@ room, without the document being left (what the room held in memory is still the
 the frame has the focus; the page is the page: its books open once it is seen, its bar carries the one radio there is (the room's), a link to another origin is sent to the top window, and the
 page looks as the page opened alone does (pixels, both schemes). "Back to the bench" in the page, and Back, close it and the way back plays; Forward opens it again; Reload gives the page as a
 document of its own. Under reduced motion the link just opens it. Without ?shell a click is a real navigation. Opens a visible window (a hidden one throttles its frames); about two minutes, on a real GPU."""
+import os
 import sys
+import tempfile
 import time
 
 from PIL import Image, ImageChops
@@ -21,6 +23,7 @@ GAPS = "window.__gaps = []; (() => { let last = performance.now(), t0 = last; co
 GAP = 120  # ms: the slowest gap between frames in the 1.8 s after the page's way back begins (checks/README.md, room-gl-suspend.py: a few frames after a long hold the driver can take 40 to 95 ms)
 
 failures = []
+PICS = tempfile.mkdtemp(prefix="shell-")  # (the pictures compared: thrown away with the check)
 
 
 def check(ok, what):
@@ -107,11 +110,11 @@ try:
         b.js(f"{LEDGER}.click()")
         wait(b, OPEN, 20)
         time.sleep(3.5)
-        b.shot(f"shell-{scheme}.png")
+        b.shot(os.path.join(PICS, f"shell-{scheme}.png"))
         b.nav(base + "/cloudbank.html", 3.5)
-        b.shot(f"alone-{scheme}.png")
+        b.shot(os.path.join(PICS, f"alone-{scheme}.png"))
         # (but for the scrollbar's column: in the dark scheme the frame's is a darker grey, 139 against 159, the browser's own)
-        d = np.asarray(ImageChops.difference(Image.open(f"shell-{scheme}.png").convert("RGB"), Image.open(f"alone-{scheme}.png").convert("RGB"))).astype(int).sum(axis=2)[:, :-16]
+        d = np.asarray(ImageChops.difference(Image.open(os.path.join(PICS, f"shell-{scheme}.png")).convert("RGB"), Image.open(os.path.join(PICS, f"alone-{scheme}.png")).convert("RGB"))).astype(int).sum(axis=2)[:, :-16]
         share = 100 * (d > 30).mean()
         check(share < 0.5, f"{scheme}: the page in the frame and the page alone are the same picture ({share:.2f}% of the pixels differ, the scrollbar's column apart)")
 
@@ -131,4 +134,7 @@ try:
     check(wait(b, "!ROOMSHELL.page && !ROOMGL.frames.suspended && !document.body.inert", 10), "and closes, the room usable")
 finally:
     b.close()
+    import shutil
+
+    shutil.rmtree(PICS, ignore_errors=True)
 sys.exit(1 if failures else 0)

@@ -7,6 +7,7 @@
 const ask = window.requestAnimationFrame.bind(window);
 const drop = window.cancelAnimationFrame.bind(window);
 let held = null; // id -> callback, while suspended
+const given = new Map(); // the id a held callback was given -> the browser's, once it has been released (until it runs), so that a cancel after the resume still takes it back
 let ids = 0x40000000; // (far above the browser's own)
 window.requestAnimationFrame = (f) => {
   if (!held) return ask(f);
@@ -14,7 +15,11 @@ window.requestAnimationFrame = (f) => {
   return ids;
 };
 window.cancelAnimationFrame = (id) => {
-  if (!held || !held.delete(id)) drop(id);
+  if (held && held.delete(id)) return;
+  if (given.has(id)) {
+    drop(given.get(id));
+    given.delete(id);
+  } else drop(id);
 };
 export const frames = {
   suspend() {
@@ -24,7 +29,14 @@ export const frames = {
     if (!held) return;
     const was = held;
     held = null;
-    for (const f of was.values()) ask(f);
+    for (const [id, f] of was)
+      given.set(
+        id,
+        ask((t) => {
+          given.delete(id);
+          f(t);
+        }),
+      );
   },
   get suspended() {
     return !!held;

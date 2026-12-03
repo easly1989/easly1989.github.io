@@ -244,7 +244,7 @@
     // framed by the room (gl/shell.js), which has the page in its frame while the room is still shown: the book opens when the room says the page is seen (`__reveal`)
     var framed = false;
     try { framed = window.parent !== window && !!window.parent.ROOMSHELL; } catch (e) {}
-    if (framed) window.__reveal = begin; else begin();
+    if (framed) window.__reveal = (function (prev) { return function () { if (prev) prev(); begin(); }; })(window.__reveal); else begin();
   });
 
   // ---- folders with a tab per sheet ---------------------------------------

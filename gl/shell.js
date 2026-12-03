@@ -8,7 +8,8 @@
 const PAGES = { "cloudbank.html": true };
 const HOME = new URL(location.href); // (the room's own address: a page's is judged against its folder)
 const here = (f) => new URL(f, HOME).pathname;
-const isRoom = (u) => /(^|\/)(index\.html)?$/.test(u.pathname);
+const DIR = HOME.pathname.replace(/[^/]*$/, "");
+const isRoom = (u) => u.pathname === HOME.pathname || u.pathname === DIR || u.pathname === DIR + "index.html"; // (the room's own address, however it is written)
 const reduced = () => (window.reducedMotion ? window.reducedMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 export function shell({ api, mv }) {
@@ -21,7 +22,10 @@ export function shell({ api, mv }) {
   let page = null, // the page that is open: { file, box, frame, ready, opener, title, by }
     pre = null, // the page being loaded ahead (the object's move takes longer than the frame does)
     leaving = null, // the object the reader is leaving by (gl/moves.js tells)
-    held = [];
+    held = [],
+    line = Promise.resolve(), // (opening and closing one at a time: a Back and a Forward in a frame's time would run over each other)
+    real = null; // (the page the shell gave up on: its navigation is a real one)
+  const queue = (fn) => (line = line.then(fn, fn));
   const fade = (change) => (!reduced() && document.startViewTransition ? document.startViewTransition(change).finished.catch(() => {}) : (change(), Promise.resolve()));
 
   function build(f) {
@@ -33,12 +37,16 @@ export function shell({ api, mv }) {
     frame.title = f;
     const ready = new Promise((res) =>
       frame.addEventListener("load", () => {
-        const w = frame.contentWindow,
-          d = frame.contentDocument;
-        frame.title = d.title;
-        d.addEventListener("click", own, true);
-        // (the fonts in and a frame drawn, so that it is the page that is shown and not its first paint)
-        (d.fonts ? d.fonts.ready : Promise.resolve()).then(() => w.requestAnimationFrame(() => w.requestAnimationFrame(res)));
+        try {
+          const w = frame.contentWindow,
+            d = frame.contentDocument;
+          frame.title = d.title;
+          d.addEventListener("click", own, true);
+          // (the fonts in and a frame drawn, so that it is the page that is shown and not its first paint)
+          (d.fonts ? d.fonts.ready : Promise.resolve()).then(() => w.requestAnimationFrame(() => w.requestAnimationFrame(() => res(true))));
+        } catch (e) {
+          res(false); // (an error page in the frame, which is not ours to read)
+        }
       }, { once: true }),
     );
     box.append(frame);
@@ -81,7 +89,15 @@ export function shell({ api, mv }) {
     pre = null;
     page = Object.assign(p, { opener: (leaving && leaving.opener) || document.activeElement, title: document.title, by: leaving && here(leaving.href) === here(f) ? leaving.id : null });
     leaving = null;
-    await p.ready;
+    // (a page that does not come in 10 s, or comes as an error page, is left to the browser: a real navigation, as before the shell)
+    if (!(await Promise.race([p.ready, new Promise((r) => setTimeout(() => r(false), 10000))]))) {
+      if (page !== p) return;
+      page = null;
+      p.box.remove();
+      document.body.inert = false;
+      real = here(f);
+      return void location.assign(f);
+    }
     if (page !== p) return; // (closed while it loaded)
     document.title = p.frame.contentDocument.title;
     document.body.inert = false; // (the move holds the whole body: from here the room's own parts are inert and the page is not)
@@ -115,16 +131,24 @@ export function shell({ api, mv }) {
     if (!e.canIntercept || e.navigationType === "reload" || e.hashChange || e.downloadRequest != null || e.formData) return;
     const u = new URL(e.destination.url);
     if (u.origin !== location.origin) return;
+    if (real === u.pathname) return void (real = null);
     const f = Object.keys(PAGES).find((k) => here(k) === u.pathname);
     const opts = { scroll: "manual", focusReset: "manual" };
-    if (f) e.intercept({ ...opts, handler: () => open(f) });
-    else if (page && isRoom(u)) e.intercept({ ...opts, handler: () => close() });
+    if (f) e.intercept({ ...opts, handler: () => queue(() => open(f)) });
+    else if (page && isRoom(u)) e.intercept({ ...opts, handler: () => queue(() => close()) });
   });
   // the object's move has begun (gl/moves.js): its page is loaded while it plays
   addEventListener("room-leave", (e) => {
     const f = Object.keys(PAGES).find((k) => here(k) === new URL(e.detail.href, HOME).pathname);
     leaving = { ...e.detail, opener: document.activeElement }; // (what has the focus now: the move makes the room inert, which takes it away)
     if (f && !page && !(pre && pre.file === f)) pre = build(f);
+    // (a move that never gets to its page leaves nothing behind)
+    const mine = pre,
+      lv = leaving;
+    setTimeout(() => {
+      if (mine && pre === mine) (pre.box.remove(), (pre = null));
+      if (leaving === lv) leaving = null;
+    }, 6000);
   });
   const api2 = {
     open: (f) => navigation.navigate(f),

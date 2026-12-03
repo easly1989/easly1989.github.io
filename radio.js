@@ -40,7 +40,7 @@
     show();
     R.onChange(show);
     // (a radio that outlives the page, the room's: it does not keep a page that is gone)
-    if (framed) addEventListener("pagehide", function () { R.offChange(show); });
+    if (framed) addEventListener("pagehide", function (e) { if (!e.persisted) R.offChange(show); });
   }
   // Framed by the room (gl/shell.js), the page is on show while the room's own radio plays: there is one radio, the room's, and this page only carries its face on the bar, so
   // the music does not start again in the frame, seek, or play twice.
