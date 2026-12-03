@@ -672,25 +672,29 @@ async function start() {
     document.head.append(link);
   }
   // The scene's shaders are compiled before anything is drawn, all together and without holding the page (drawn first, each stopped it until the driver had linked it: some 11 s on a cold
-  // start, the page empty). Into the buffer the first pass draws into, so that these are the programs the passes ask for; an extra: where it fails, the first frame compiles them as before.
+  // start, the page empty). Into the buffer the first pass draws into, so that these are the programs the passes ask for; an extra: where it fails, or takes over 20 s, the first frame
+  // compiles them as before. (compileAsync asks for the programs at once, then waits for them: the override and the buffer are only needed for the asking.)
+  const ahead = [];
   try {
     renderer.setRenderTarget(composer.readBuffer);
-    await renderer.compileAsync(scene, cam);
+    ahead.push(renderer.compileAsync(scene, cam));
     // and what the passes draw besides: the scene again in the occlusion pass's normal material, and their own full-screen materials
     if (ao) {
       scene.overrideMaterial = ao.normalMaterial;
-      await renderer.compileAsync(scene, cam);
+      ahead.push(renderer.compileAsync(scene, cam));
+      scene.overrideMaterial = null;
     }
     const screen = new THREE.Scene(),
       plane = new THREE.PlaneGeometry(2, 2);
     for (const p of composer.passes) for (const v of Object.values(p)) if (v?.isMaterial && v !== ao?.normalMaterial) screen.add(new THREE.Mesh(plane, v));
-    await renderer.compileAsync(screen, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1));
+    ahead.push(renderer.compileAsync(screen, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)));
   } catch (e) {
     console.warn("[room-gl] shaders not compiled ahead:", e);
   } finally {
     scene.overrideMaterial = null;
     renderer.setRenderTarget(null);
   }
+  await Promise.race([Promise.all(ahead).catch((e) => console.warn("[room-gl] shaders not compiled ahead:", e)), new Promise((done) => setTimeout(done, 20000))]);
   compiled = true;
   invalidate();
   // the hanging speaker's cones, which move to the sound that is heard, and the volume wheel beside it (gl/hifi.js)
