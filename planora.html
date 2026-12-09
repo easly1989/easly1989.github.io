@@ -7,7 +7,7 @@
     <title>Planora — Shared activity planner for groups · Carlo Ruggiero</title>
     <meta
       name="description"
-      content="Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize wizard with date voting, events, reminders and feedback. Web and Android, iOS later."
+      content="Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize flow that starts from an idea, date voting, events, reminders and feedback. Web and Android, iOS later."
     />
     <!-- /data -->
     <meta name="theme-color" content="#22594b" media="(prefers-color-scheme: light)" />
@@ -423,8 +423,8 @@
               Planora is a shared activity planner for groups of friends, family, couples and teams.
               It exists to <strong>eliminate indecision</strong>: instead of endlessly asking what to
               do this weekend, a group continuously builds a shared backlog of ideas. When someone is
-              ready to make one happen, they hit <strong>Organize</strong> and a guided wizard drives
-              the whole group through the full lifecycle of an outing.
+              ready to make one happen, they hit <strong>Organize</strong> and a guided flow, which starts
+              from an idea, drives the whole group through the full lifecycle of an outing.
             </p>
             <ol class="thread" aria-label="Activity lifecycle">
               <li style="--r: -3deg"><span>Idea</span></li>
@@ -451,10 +451,9 @@
           </section>
 
           <figure class="shot wide" style="--r: -0.6deg">
-            <img width="1208" height="812" src="assets/planora-preview.png" alt="Planora UI: onboarding, the activity backlog and the Organize date-voting screen" loading="lazy" />
+            <img width="1208" height="812" src="assets/planora-screens.png" alt="Planora on a phone: choosing an idea to organize, voting on dates in the dark theme, and a confirmed event with its cost share" loading="lazy" />
             <figcaption>
-              Onboarding, the shared activity backlog, and the Organize date-voting flow — Material 3,
-              light and dark, responsive from phone to desktop web.
+              Choose an idea to organize, vote on the date, then see the confirmed event and your share of the cost. Light and dark, on a phone.
             </figcaption>
           </figure>
 
@@ -470,33 +469,65 @@
               <ul class="slips" id="slips">
                 <li class="slip" style="--c: #f6e7a8; --r: -1.2deg">
                   <h3>Groups and roles</h3>
-                  <p>Create groups with Owner, Admin and Member roles, invite links and codes, transfer ownership, and leave or remove members.</p>
+                  <p>Create groups with Owner, Admin and Member roles, invite links and codes, transfer ownership, and leave or remove members. Pin a group to the top and choose the name the group sees you by.</p>
                 </li>
                 <li class="slip" style="--c: #d9e9f6; --r: 0.8deg">
-                  <h3>Activity backlog</h3>
-                  <p>Rich activities with category, tags, difficulty, links, address and map, cost and photos — plus global search and filtering.</p>
+                  <h3>Ideas backlog</h3>
+                  <p>Rich ideas with category, tags, difficulty, links, address (with an optional map place search), cost and photos, plus search and filters.</p>
                 </li>
                 <li class="slip" style="--c: #e6dcf5; --r: -0.4deg">
-                  <h3>Organize wizard</h3>
-                  <p>Pick participants, propose dates, and collect live Available, Maybe and Not votes with automatic winner and tie handling. A suggestion engine and a Surprise Mode keep the details hidden until the reveal.</p>
+                  <h3>Organize, from an idea</h3>
+                  <p>Start from one of the group's ideas, or decide later. One date fixes the event with no vote; several dates start a live Available, Maybe and Not available vote with automatic winner and tie handling. A suggestion engine and Surprise Mode keep the details hidden until the reveal.</p>
                 </li>
                 <li class="slip" style="--c: #dcefdc; --r: 1.1deg">
+                  <h3>First-run guides</h3>
+                  <p>Coach-mark bubbles over the real screens walk through the group page, an idea, the Organize flow and an event, once per account. Switch them off, or bring them back from About.</p>
+                </li>
+                <li class="slip" style="--c: #f6dcd9; --r: -0.9deg">
                   <h3>Events and calendar</h3>
                   <p>Confirm events, get day-before and two-hours-before reminders, browse a month or week calendar, and export to ICS or Google and Apple calendars.</p>
                 </li>
-                <li class="slip" style="--c: #f6dcd9; --r: -0.9deg">
-                  <h3>After the event</h3>
-                  <p>Add photos and notes, leave star feedback on whether you'd do it again, and keep a history with completion counts and average ratings — or duplicate an outing to run it again.</p>
-                </li>
                 <li class="slip" style="--c: #f6e7a8; --r: 0.6deg">
+                  <h3>Repeating events</h3>
+                  <p>Weekly, every-two-weeks, monthly or yearly series that you can edit, stop and resume.</p>
+                </li>
+                <li class="slip" style="--c: #d9e9f6; --r: -1deg">
+                  <h3>Costs and payments</h3>
+                  <p>Split an event's cost into shares and track who paid. Members can add PayPal.me, Revolut, Satispay or IBAN details, shown only in shared private groups. Planora moves no money.</p>
+                </li>
+                <li class="slip" style="--c: #e6dcf5; --r: 1.3deg">
+                  <h3>Planning aids</h3>
+                  <p>Backlog search, date clash warnings across your groups, opt-in busy counts per group, and a personal date and time format.</p>
+                </li>
+                <li class="slip" style="--c: #dcefdc; --r: -1.2deg">
+                  <h3>Invitations</h3>
+                  <p>Share an expiring link, invite by WhatsApp or SMS, or send an event guest link to someone without an account. On Android, invite and guest links open in the app.</p>
+                </li>
+                <li class="slip" style="--c: #f6dcd9; --r: 0.8deg">
+                  <h3>After the event</h3>
+                  <p>Add photos and notes, leave star feedback on whether you'd do it again, and keep a history with completion counts and average ratings, or duplicate an outing to run it again.</p>
+                </li>
+                <li class="slip" style="--c: #f6e7a8; --r: -0.4deg">
                   <h3>Dashboard and stats</h3>
                   <p>Totals, most active member, favourite category, average monthly events, average rating, estimated spend and places visited.</p>
                 </li>
-                <li class="slip" style="--c: #d9e9f6; --r: -1deg">
+                <li class="slip" style="--c: #d9e9f6; --r: 1.1deg">
                   <h3>Notifications</h3>
-                  <p>In-app notification centre with an unread badge, plus optional email (SMTP) and web push (VAPID), gated by per-user preferences.</p>
+                  <p>An in-app centre with an unread badge, plus email and push (web push, and Firebase on Android), set by type, channel and group. Organizers get a notice for each "Are you going?" answer and a daily email with the day's answers.</p>
                 </li>
-                <li class="slip" style="--c: #e6dcf5; --r: 1.3deg">
+                <li class="slip" style="--c: #e6dcf5; --r: -0.9deg">
+                  <h3>Account and security</h3>
+                  <p>Passkeys, two-step verification, Google sign-in (Facebook is coming soon), password reset, and account deletion in the app or on the web.</p>
+                </li>
+                <li class="slip" style="--c: #dcefdc; --r: 0.6deg">
+                  <h3>Privacy and safety</h3>
+                  <p>A public privacy policy, report and block for people and content, and your profile and personal data deleted with the account.</p>
+                </li>
+                <li class="slip" style="--c: #f6dcd9; --r: -1deg">
+                  <h3>Free, paid by donations</h3>
+                  <p>Donations pay for the server: through Google Play on Android, once or every month, with a supporters wall on getplanora.org for donors who want to appear. The iOS app has no donate link.</p>
+                </li>
+                <li class="slip" style="--c: #f6e7a8; --r: 1.3deg">
                   <h3>Works offline</h3>
                   <p>A local cache of core data lets you read offline, while an outbox queues your changes and syncs them when you reconnect.</p>
                 </li>
@@ -510,7 +541,7 @@
               <tr><th scope="row">Backend</th><td>Go + Fiber, Clean Architecture, REST API under /api/v1</td></tr>
               <tr><th scope="row">Database</th><td>SQLite (pure-Go modernc.org/sqlite), WAL, foreign keys, auto-migrations</td></tr>
               <tr><th scope="row">Frontend</th><td>Flutter, Material Design 3, light/dark, responsive — one codebase for Web (PWA) and Android, iOS later</td></tr>
-              <tr><th scope="row">Auth</th><td>Email + password (Argon2id), JWT access + refresh; optional Google / Apple</td></tr>
+              <tr><th scope="row">Auth</th><td>Email + password (Argon2id), JWT access + refresh, passkeys and two-step verification; optional Google and Apple sign-in, Facebook coming soon</td></tr>
               <tr><th scope="row">Delivery</th><td>A single multi-arch container (amd64/arm64); the apps point at one backend</td></tr>
             </table>
           </section>
