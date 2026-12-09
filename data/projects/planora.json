@@ -4,7 +4,7 @@
   "status": "In closed testing on Google Play. Free, and hosted for you.",
   "lede": "Plan together, decide less, do more — a mobile-first shared activity planner that turns group indecision into events worth remembering.",
   "about": "A shared activity planner for groups, for web and Android, with iOS later. Free, and in closed testing.",
-  "description": "Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize wizard with date voting, events, reminders and feedback. Web and Android, iOS later.",
+  "description": "Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize flow that starts from an idea, date voting, events, reminders and feedback. Web and Android, iOS later.",
   "summary": "Plan together. Decide less. Do more. A shared activity planner for friends, family, couples and teams — Web and Android, iOS later.",
   "licence": null,
   "accent": "--planora",
@@ -24,7 +24,7 @@
     },
     {
       "label": "Auth",
-      "value": "Email + password (Argon2id), JWT access + refresh; optional Google / Apple"
+      "value": "Email + password (Argon2id), JWT access + refresh, passkeys and two-step verification; optional Google, Apple and Facebook sign-in"
     },
     {
       "label": "Delivery",
@@ -56,11 +56,11 @@
   ],
   "screenshots": [
     {
-      "file": "assets/planora-preview.png",
+      "file": "assets/planora-screens.png",
       "width": 1208,
       "height": 812,
-      "alt": "Planora UI: onboarding, the activity backlog and the Organize date-voting screen",
-      "caption": "Onboarding, the shared activity backlog, and the Organize date-voting flow — Material 3, light and dark, responsive from phone to desktop web."
+      "alt": "Planora on a phone: choosing an idea to organize, voting on dates in the dark theme, and a confirmed event with its cost share",
+      "caption": "Choose an idea to organize, vote on the date, then see the confirmed event and your share of the cost. Light and dark, on a phone."
     }
   ]
 }

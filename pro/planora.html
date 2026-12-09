@@ -6,7 +6,7 @@
     <title>Planora — Shared activity planner for groups · Carlo Ruggiero</title>
     <meta
       name="description"
-      content="Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize wizard with date voting, events, reminders and feedback. Web and Android, iOS later."
+      content="Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas, a guided Organize flow that starts from an idea, date voting, events, reminders and feedback. Web and Android, iOS later."
     />
     <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)" />
@@ -58,8 +58,8 @@
             <h2 id="what-h">What it is</h2>
             <p>
               Planora is a mobile-first shared activity planner for groups: a shared backlog of ideas,
-              a guided Organize wizard with date voting, events, reminders and feedback. Web and
-              Android, iOS later.
+              a guided Organize flow that starts from an idea, date voting, events, reminders and
+              feedback. Web and Android, iOS later.
             </p>
           </section>
           <section aria-labelledby="glance-h">
@@ -68,15 +68,15 @@
               <dt>Backend</dt><dd>Go + Fiber, Clean Architecture, REST API under /api/v1</dd>
               <dt>Database</dt><dd>SQLite (pure-Go modernc.org/sqlite), WAL, foreign keys, auto-migrations</dd>
               <dt>Frontend</dt><dd>Flutter, Material Design 3, light/dark, responsive — one codebase for Web (PWA) and Android, iOS later</dd>
-              <dt>Auth</dt><dd>Email + password (Argon2id), JWT access + refresh; optional Google / Apple</dd>
+              <dt>Auth</dt><dd>Email + password (Argon2id), JWT access + refresh, passkeys and two-step verification; optional Google, Apple and Facebook sign-in</dd>
               <dt>Delivery</dt><dd>A single multi-arch container (amd64/arm64); the apps point at one backend</dd>
             </dl>
           </section>
         </div>
         <div class="shots">
           <figure class="shot">
-            <img src="../assets/planora-preview.png" alt="Planora UI: onboarding, the activity backlog and the Organize date-voting screen" width="1208" height="812" loading="lazy" />
-            <figcaption>Onboarding, the shared activity backlog, and the Organize date-voting flow — Material 3, light and dark, responsive from phone to desktop web.</figcaption>
+            <img src="../assets/planora-screens.png" alt="Planora on a phone: choosing an idea to organize, voting on dates in the dark theme, and a confirmed event with its cost share" width="1208" height="812" loading="lazy" />
+            <figcaption>Choose an idea to organize, vote on the date, then see the confirmed event and your share of the cost. Light and dark, on a phone.</figcaption>
           </figure>
         </div>
       </main>
