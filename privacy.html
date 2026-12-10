@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy: easly1989 social — Carlo Ruggiero</title>
+    <meta
+      name="description"
+      content="What the easly1989 social automation does with Google and YouTube data: it uploads my own videos to my own channel, and keeps nothing about anyone else."
+    />
+    <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="logo.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="pro.css" />
+  </head>
+  <body>
+    <div class="wrap pg" style="--c: var(--ink)">
+      <a class="skip" href="#main">Skip to the content</a>
+      <div class="bar">
+        <a class="back" href="index.html">All projects</a>
+      </div>
+      <header class="ph plain">
+        <div>
+          <p class="st">Last updated 10 December 2026.</p>
+          <h1>Privacy policy</h1>
+          <p class="lede">
+            This page covers one small private tool, easly1989 social. It is not the policy of any
+            other app of mine.
+          </p>
+        </div>
+      </header>
+      <main id="main" tabindex="-1">
+        <section aria-labelledby="what-h">
+          <h2 class="sec" id="what-h">What the tool is</h2>
+          <p>
+            easly1989 social is an automation I run on my own home server. I put a finished video, a
+            cover image and a text file with the title, description and publish time into a folder.
+            At the chosen time the tool posts that video to my own accounts. For YouTube it uses the
+            YouTube Data API to upload the video to my own channel, @easly1989. Only I can sign in
+            to it, and nobody else uses it.
+          </p>
+        </section>
+        <section aria-labelledby="data-h">
+          <h2 class="sec" id="data-h">What data it touches</h2>
+          <p>
+            When I connect the tool to my Google account, Google asks for one permission: to upload
+            videos to my YouTube channel (the <code>youtube.upload</code> scope). The tool keeps the
+            sign-in token Google gives back, on my own server, so that it can upload at the scheduled
+            time. That is the only Google user data it stores.
+          </p>
+          <p>
+            It does not read anyone's channel, comments, subscribers or viewing history. It does not
+            search or download videos. It collects nothing about viewers or other people, and it has
+            no accounts, cookies or analytics.
+          </p>
+        </section>
+        <section aria-labelledby="share-h">
+          <h2 class="sec" id="share-h">Sharing, selling, retention</h2>
+          <p>
+            I do not share, sell or transfer Google user data to anyone, and I do not use it for
+            advertising or to train any model. The sign-in token stays on my server until I revoke
+            it. The videos I upload are my own content and are as public or private as I set them on
+            YouTube.
+          </p>
+        </section>
+        <section aria-labelledby="google-h">
+          <h2 class="sec" id="google-h">Google's rules</h2>
+          <p>
+            The tool's use of information received from Google APIs follows the
+            <a
+              href="https://developers.google.com/youtube/terms/api-services-terms-of-service"
+              rel="noopener"
+              >YouTube API Services Terms of Service</a
+            >
+            and the
+            <a
+              href="https://developers.google.com/terms/api-services-user-data-policy"
+              rel="noopener"
+              >Google API Services User Data Policy</a
+            >, including the Limited Use requirements. YouTube's own handling of data is covered by the
+            <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.
+          </p>
+        </section>
+        <section aria-labelledby="revoke-h">
+          <h2 class="sec" id="revoke-h">Revoking access and contact</h2>
+          <p>
+            I can remove the tool's access at any time from my
+            <a href="https://myaccount.google.com/permissions" rel="noopener">Google account permissions</a>
+            page, which also invalidates the stored token. Questions about this policy:
+            <a href="mailto:caesar.themaster@gmail.com?subject=easly1989%20social%20privacy">email me</a>.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
