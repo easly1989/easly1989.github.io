@@ -24,7 +24,7 @@
     },
     {
       "label": "Auth",
-      "value": "Email + password (Argon2id), JWT access + refresh, passkeys and two-step verification; optional Google and Apple sign-in, Facebook coming soon"
+      "value": "Email + password (Argon2id), JWT access + refresh, passkeys and two-step verification; optional Google sign-in"
     },
     {
       "label": "Delivery",
