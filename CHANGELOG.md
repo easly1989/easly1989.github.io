@@ -5,6 +5,9 @@ a deploy, and a release is a tag on the `main` that was live at that moment.
 
 ## Unreleased
 
+- **CloudBank:** the page follows what 3.17 and 3.18 shipped and what is on `main` for 3.19: the
+  Base dashboard and Custom, the new chart motion, the phone layout, merging two rows, hover tips
+  in the register, linking accounts again after a bank reconnect. The fallback version is 3.18.0.
 - **Nutreek 3.0.0:** the page and its professional page follow the release: new screenshots of the
   rebuilt interface, and the features now cover Household, Stores, reminders, workouts of your
   own and the shopping list's new groupings.
