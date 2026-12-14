@@ -159,7 +159,7 @@
       <main>
         <section class="paper label-sheet" style="--c: var(--cloudbank)">
           <img class="mark" src="logo.svg" alt="" width="56" height="56" />
-          <p class="state"><!-- data:cloudbank.state -->Shipping, <span data-cloudbank="stable">v3.16.0</span>. Open source under AGPL-3.0.<!-- /data --></p>
+          <p class="state"><!-- data:cloudbank.state -->Shipping, <span data-cloudbank="stable">v3.19.0</span>. Open source under AGPL-3.0.<!-- /data --></p>
           <h1><!-- data:cloudbank.name -->CloudBank<!-- /data --></h1>
           <p class="lede">
             <!-- data:cloudbank.lede -->
@@ -257,7 +257,7 @@
                 </p>
                 <figure class="shot" style="--r: -1.5deg">
                   <img width="1980" height="1290" src="assets/cloudbank-dashboard.png" alt="CloudBank dashboard with today's balance, what was earned, spent and kept, and an income versus expense chart" loading="lazy" />
-                  <figcaption>The dashboard — a fully customizable, free-form grid of widgets.</figcaption>
+                  <figcaption>The dashboard in its classic grid of widgets.</figcaption>
                 </figure>
                 <span class="folio">2</span>
               </section>
@@ -268,7 +268,7 @@
                 <h2>Features</h2>
                 <ul class="rows">
                   <li id="every-account-type"><b>Every account type</b><span>Bank, cash, checking, savings, credit card, liability, asset and investment — each with its own currency, payment mode, and today's and a projected balance.</span></li>
-                  <li id="transactions"><b>Transactions</b><span>12 payment types, the cleared/reconciled lifecycle, category splits, free tags, internal and cross-currency transfers, bulk edit and duplicate detection.</span></li>
+                  <li id="transactions"><b>Transactions</b><span>12 payment types, the cleared/reconciled lifecycle, category splits, free tags, internal and cross-currency transfers, bulk edit, duplicate detection and merging two rows.</span></li>
                   <li id="powerful-register"><b>Powerful register</b><span>Running balance, rich filtering, full-text search, per-user columns, a live selection total and reconciliation. New entries go in a sheet beside the ledger.</span></li>
                   <li id="bills-on-a-calendar"><b>Bills on a calendar</b><span>Scheduled transactions with automatic posting, on the day each falls: still to pay, overdue, and what needs you. It also finds payments that repeat on their own, shows what each costs in a year, and puts them in your phone's calendar.</span></li>
                   <li id="budgets-and-reports-that-answer-first"><b>Budgets and reports that answer first</b><span>Planned next to spent, and reports for where the money went, cash flow, balances and what a car costs, with saved views and CSV/PNG downloads.</span></li>
@@ -291,8 +291,9 @@
               <section class="page front" data-label="Features">
                 <h2>And the rest</h2>
                 <ul class="rows">
-                  <li id="automatic-bank-sync"><b>Automatic bank sync</b><span>New transactions straight from your bank, merged with what you entered and run through your rules — via SimpleFIN, Enable Banking or, experimentally, Pluggy. A review page settles the rest.</span></li>
-                  <li id="multi-currency-multi-user"><b>Multi-currency, multi-user</b><span>Manual and online (ECB, frankfurter.app) exchange rates, admin-managed users and a responsive UI.</span></li>
+                  <li id="automatic-bank-sync"><b>Automatic bank sync</b><span>New transactions straight from your bank, merged with what you entered and run through your rules — via SimpleFIN, Enable Banking or, experimentally, Pluggy. A review page settles the rest. After a reconnect, an account with one new candidate links again by itself.</span></li>
+                  <li id="multi-currency-multi-user"><b>Multi-currency, multi-user</b><span>Manual and online (ECB, frankfurter.app) exchange rates and admin-managed users.</span></li>
+                  <li id="on-a-phone"><b>On a phone</b><span>Below 768 pixels a bottom bar holds Menu, Search, the page's main action, Filters and More, as each page needs them. Lists become cards, Settings a screen per group.</span></li>
                   <li id="six-languages"><b>Six languages</b><span>English and Italian, plus Spanish, French, German and Brazilian Portuguese in beta, picked from the browser on a first visit.</span></li>
                   <li id="privacy-mode"><b>Privacy mode</b><span>One eye beside the ? of every page, or Shift+H, blurs amounts, balances, memos and payees, charts included.</span></li>
                 </ul>
@@ -301,18 +302,18 @@
               <section class="page back" id="yours" data-label="Make it yours">
                 <h2>Make it yours</h2>
                 <p>
-                  The dashboard is a free-form grid: place and resize widgets anywhere, and add any
-                  of them more than once — balances, quick-add, spending donut, budget gauge,
-                  upcoming, recent transactions, key figures and notes.
+                  The dashboard opens on Base: the month's four figures, cash flow, spending beside
+                  its budget, your accounts and what is due next. Custom hides sections, moves them
+                  and adds goals, net worth, a spending map, a note, one account or one category.
+                  Pin up to six accounts, budget lines, goals or reports from their own pages.
                 </p>
                 <p>
-                  Light, dark or auto themes with an accent colour that follows you across devices,
-                  a reorderable sidebar, HomeBank-style smart amount entry, and a short tour on each
-                  page.
+                  Charts draw in and move with the period, whole under reduced motion. Light, dark or
+                  auto themes, an accent colour that follows you, and a short tour behind each ?.
                 </p>
                 <figure class="shot" style="--r: 1.2deg; --tr: -3deg">
                   <img width="1980" height="1290" src="assets/cloudbank-dashboard-customize.png" alt="Customizing the CloudBank dashboard by placing and resizing widgets on a grid" loading="lazy" />
-                  <figcaption>Drag, resize and add widgets from a palette.</figcaption>
+                  <figcaption>The classic grid: drag, resize and add widgets from a palette.</figcaption>
                 </figure>
                 <span class="folio">6</span>
               </section>
@@ -503,7 +504,7 @@ volumes:
                 <pre>docker compose up -d
 # open http://localhost:8080</pre>
                 <table>
-                  <tr><th scope="row">Stable, <code>:main</code></th><td><span data-cloudbank="stable">v3.16.0</span>, published <span data-cloudbank-date="stable">1 December 2026</span></td></tr>
+                  <tr><th scope="row">Stable, <code>:main</code></th><td><span data-cloudbank="stable">v3.19.0</span>, published <span data-cloudbank-date="stable">14 December 2026</span></td></tr>
                   <tr><th scope="row">Nightly, <code>:latest</code></th><td><span data-cloudbank="nightly">built from main</span>, published <span data-cloudbank-date="nightly">on every change</span></td></tr>
                 </table>
                 <span class="folio">19</span>
