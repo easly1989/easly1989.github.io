@@ -11,7 +11,7 @@
   "mark": "asf-notifier.svg",
   "stack": [
     {
-      "label": "Built against",
+      "label": "Requires",
       "value": "ArchiSteamFarm 7.0.0.12 or later (both plugins), with the .NET runtime ASF ships with"
     }
   ],
