@@ -93,14 +93,14 @@
 
         <div class="fam-folder" data-tabs>
           <nav class="fam-tabs" aria-label="The plugins">
-            <a class="fam-tab" href="#asf-notifier" style="--c: var(--asf)"><!-- data:asf-notifier.tab --><b>ASF-Notifier</b><small><span data-release="easly1989/ASF-Notifier">Shipping, 2.0.0.0</span></small><!-- /data --></a>
+            <a class="fam-tab" href="#asf-notifier" style="--c: var(--asf)"><!-- data:asf-notifier.tab --><b>ASF-Notifier</b><small><span data-release="easly1989/ASF-Notifier">Shipping, 2.1.0.0</span></small><!-- /data --></a>
             <a class="fam-tab" href="#asf-pluginconfig" style="--c: var(--asf-pc)"><!-- data:asf-pluginconfig.tab --><b>ASF-PluginConfig</b><small><span data-release="easly1989/ASF-PluginConfig">Shipping, 2.0.0.0</span></small><!-- /data --></a>
           </nav>
 
           <section class="fam-sheet" id="asf-notifier" aria-labelledby="asf-notifier-name" style="--c: var(--asf)">
             <header class="fam-head">
               <img class="mark" src="asf-notifier.svg" alt="" width="48" height="48" />
-              <p class="state"><!-- data:asf-notifier.state --><span data-release="easly1989/ASF-Notifier">Shipping, 2.0.0.0</span>. Open source under Apache-2.0.<!-- /data --></p>
+              <p class="state"><!-- data:asf-notifier.state --><span data-release="easly1989/ASF-Notifier">Shipping, 2.1.0.0</span>. Open source under Apache-2.0.<!-- /data --></p>
               <h2 id="asf-notifier-name"><!-- data:asf-notifier.name -->ASF-Notifier<!-- /data --></h2>
               <p class="lede">
                 <!-- data:asf-notifier.lede -->
@@ -162,16 +162,27 @@
 
               <article class="fam-card" style="--r: -0.4deg">
                 <h3>Global and per bot</h3>
-                <small>ASF's own config files</small>
+                <small>One settings file</small>
                 <p>
-                  The settings live in an <code>ASFNotifier</code> block in <code>ASF.json</code>.
-                  A bot can have its own block in its config file to silence it or to change which
-                  events it reports. A per-bot value wins over the global one, and ASF applies an edit
-                  when the bot config reloads, with no restart.
+                  All the settings live in <code>config/plugins/ASFNotifier.json</code>, with or without
+                  ASF-PluginConfig installed. A <code>bots</code> entry in the same file can silence
+                  a bot or change which events it reports. A per-bot value wins over the global one,
+                  and an edit needs an ASF restart.
                 </p>
-                <pre>{ "ASFNotifier": {
+                <pre>{ "formatVersion": 1,
+  "global": {
     "Events": { "FarmingFinished": false }
-} }</pre>
+  },
+  "bots": {
+    "bot1": { "Enabled": false }
+  }
+}</pre>
+                <p class="quiet">
+                  Coming from 1.x or 2.0? Move the <code>ASFNotifier</code> object from <code>ASF.json</code>
+                  under <code>global</code> and each bot's under <code>bots</code>, then delete the old
+                  keys. They are ignored now, and a token left in <code>ASF.json</code> is still served by
+                  ASF's IPC.
+                </p>
                 <p class="quiet">
                   The room is global: there is no per-bot room.
                 </p>
@@ -190,10 +201,11 @@
                     On your Matrix homeserver, create a bot user and an <b>unencrypted</b> room,
                     invite the bot and join it. Note its access token and the room ID.
                   </li>
-                  <li>Add the room to <code>ASF.json</code>:</li>
+                  <li>Add the room to <code>config/plugins/ASFNotifier.json</code>:</li>
                 </ol>
                 <pre>{
-  "ASFNotifier": {
+  "formatVersion": 1,
+  "global": {
     "Matrix": {
       "HomeserverUrl": "https://matrix.example.org",
       "RoomId": "!abc123:example.org"
@@ -202,7 +214,7 @@
 }</pre>
                 <ol start="4">
                   <li>
-                    Put the token in the environment of the ASF process, not in <code>ASF.json</code>:
+                    Put the token in the environment of the ASF process, not in the file:
                     <code>ASF_NOTIFIER_MATRIX_ACCESS_TOKEN</code>.
                   </li>
                   <li>

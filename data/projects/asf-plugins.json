@@ -50,7 +50,7 @@
       "name": "ASF-Notifier",
       "status": "{release}. Open source under {licence}.",
       "status_short": "{release}",
-      "version": "2.0.0.0",
+      "version": "2.1.0.0",
       "release": { "repo": "easly1989/ASF-Notifier" },
       "prerelease": false,
       "lede": "Hear about it when a bot stops. An ArchiSteamFarm plugin that posts to a Matrix room when a bot is stopped, loses its connection and comes back, finishes farming, or ASF is updated.",
