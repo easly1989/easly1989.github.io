@@ -172,8 +172,17 @@
                 <pre>{ "formatVersion": 1,
   "global": {
     "Events": { "FarmingFinished": false }
+  },
+  "bots": {
+    "bot1": { "Enabled": false }
   }
 }</pre>
+                <p class="quiet">
+                  Coming from 1.x or 2.0? Move the <code>ASFNotifier</code> object from <code>ASF.json</code>
+                  under <code>global</code> and each bot's under <code>bots</code>, then delete the old
+                  keys. They are ignored now, and a token left in <code>ASF.json</code> is still served by
+                  ASF's IPC.
+                </p>
                 <p class="quiet">
                   The room is global: there is no per-bot room.
                 </p>
