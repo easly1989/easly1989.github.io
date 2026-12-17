@@ -86,22 +86,21 @@
           <small>ArchiSteamFarm plugins</small>
           <p>
             Each is installed by extracting its release zip into <code>plugins/&lt;Name&gt;/</code>,
-            and ASF's plugin updater can keep it current. ASF-Notifier is built and tested against
-            ArchiSteamFarm 6.3.10.6, with the .NET runtime ASF ships with; ASF-PluginConfig needs
-            ASF 6.3.11.7 or later, with IPC enabled.
+            and ASF's plugin updater can keep it current. Both need ArchiSteamFarm 7.0.0.12 or
+            later, with the .NET runtime ASF ships with; ASF-PluginConfig also needs IPC enabled.
           </p>
         </article>
 
         <div class="fam-folder" data-tabs>
           <nav class="fam-tabs" aria-label="The plugins">
-            <a class="fam-tab" href="#asf-notifier" style="--c: var(--asf)"><!-- data:asf-notifier.tab --><b>ASF-Notifier</b><small><span data-release="easly1989/ASF-Notifier">Shipping, 1.2.0.0</span></small><!-- /data --></a>
-            <a class="fam-tab" href="#asf-pluginconfig" style="--c: var(--asf-pc)"><!-- data:asf-pluginconfig.tab --><b>ASF-PluginConfig</b><small><span data-release="easly1989/ASF-PluginConfig">Shipping, 1.1.0.0</span></small><!-- /data --></a>
+            <a class="fam-tab" href="#asf-notifier" style="--c: var(--asf)"><!-- data:asf-notifier.tab --><b>ASF-Notifier</b><small><span data-release="easly1989/ASF-Notifier">Shipping, 2.0.0.0</span></small><!-- /data --></a>
+            <a class="fam-tab" href="#asf-pluginconfig" style="--c: var(--asf-pc)"><!-- data:asf-pluginconfig.tab --><b>ASF-PluginConfig</b><small><span data-release="easly1989/ASF-PluginConfig">Shipping, 2.0.0.0</span></small><!-- /data --></a>
           </nav>
 
           <section class="fam-sheet" id="asf-notifier" aria-labelledby="asf-notifier-name" style="--c: var(--asf)">
             <header class="fam-head">
               <img class="mark" src="asf-notifier.svg" alt="" width="48" height="48" />
-              <p class="state"><!-- data:asf-notifier.state --><span data-release="easly1989/ASF-Notifier">Shipping, 1.2.0.0</span>. Open source under Apache-2.0.<!-- /data --></p>
+              <p class="state"><!-- data:asf-notifier.state --><span data-release="easly1989/ASF-Notifier">Shipping, 2.0.0.0</span>. Open source under Apache-2.0.<!-- /data --></p>
               <h2 id="asf-notifier-name"><!-- data:asf-notifier.name -->ASF-Notifier<!-- /data --></h2>
               <p class="lede">
                 <!-- data:asf-notifier.lede -->
@@ -217,7 +216,7 @@
                 <h3>Requirements</h3>
                 <small>Matrix only, unencrypted rooms only</small>
                 <p>
-                  Built and tested against ArchiSteamFarm 6.3.10.6. The .NET runtime is the one ASF ships with, so
+                  It needs ArchiSteamFarm 7.0.0.12 or later. The .NET runtime is the one ASF ships with, so
                   there is nothing else to install. You need a Matrix homeserver, a dedicated bot user
                   and an unencrypted room, addressed by its room ID rather than an alias.
                 </p>
@@ -285,7 +284,7 @@
           <section class="fam-sheet" id="asf-pluginconfig" aria-labelledby="asf-pluginconfig-name" style="--c: var(--asf-pc)">
             <header class="fam-head">
               <img class="mark" src="asf-pluginconfig.svg" alt="" width="48" height="48" />
-              <p class="state"><!-- data:asf-pluginconfig.state --><span data-release="easly1989/ASF-PluginConfig">Shipping, 1.1.0.0</span>. Open source under Apache-2.0.<!-- /data --></p>
+              <p class="state"><!-- data:asf-pluginconfig.state --><span data-release="easly1989/ASF-PluginConfig">Shipping, 2.0.0.0</span>. Open source under Apache-2.0.<!-- /data --></p>
               <h2 id="asf-pluginconfig-name"><!-- data:asf-pluginconfig.name -->ASF-PluginConfig<!-- /data --></h2>
               <p class="lede">
                 <!-- data:asf-pluginconfig.lede -->
@@ -349,7 +348,7 @@
                 <h3>Getting it</h3>
                 <small>From the release zip</small>
                 <p>
-                  It needs ASF 6.3.11.7 or later, with IPC enabled. Download the release zip, unzip
+                  It needs ASF 7.0.0.12 or later, with IPC enabled. Download the release zip, unzip
                   it into <code>plugins/ASFPluginConfig/</code>, restart ASF and open
                   <code>/plugin-config/</code> on ASF's IPC address. The steps are in its
                   <a href="https://github.com/easly1989/ASF-PluginConfig#install" rel="noopener">README</a>.
