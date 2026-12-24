@@ -5,6 +5,9 @@ a deploy, and a release is a tag on the `main` that was live at that moment.
 
 ## Unreleased
 
+- **Planora 1.19.1:** the page follows what 1.14 to 1.19 shipped: sign-in by email link and with
+  Microsoft, Discord and Telegram, guest accounts that start with only a name, ideas with a fixed
+  day or period, and the idea's links on the event page.
 - **CloudBank 3.19.0:** the page follows what 3.17 to 3.19 shipped: the Base dashboard and
   Custom with sections to add and pinned items, the new chart motion, the phone layout, merging
   two rows, linking accounts again after a bank reconnect. The
