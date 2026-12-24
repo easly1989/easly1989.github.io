@@ -24,7 +24,7 @@
     },
     {
       "label": "Auth",
-      "value": "Email + password (Argon2id), JWT access + refresh, passkeys and two-step verification; optional Google sign-in"
+      "value": "Email + password (Argon2id) or passkey, sign-up by emailed link, JWT access + refresh, two-step verification; optional Google, Microsoft, Discord or Telegram sign-in; guest accounts with only a name, which can later link Google or an email and password"
     },
     {
       "label": "Delivery",
