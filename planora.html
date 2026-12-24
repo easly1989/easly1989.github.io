@@ -485,7 +485,7 @@
                 </li>
                 <li class="slip" style="--c: #f6dcd9; --r: -0.9deg">
                   <h3>Events and calendar</h3>
-                  <p>Confirm events, get day-before and two-hours-before reminders, browse a month or week calendar, and export to ICS or Google and Apple calendars. The event page shows the idea's website, booking, map and phone links.</p>
+                  <p>Confirm events, get day-before and two-hours-before reminders, browse a month or week calendar, and export to ICS or Google and Apple calendars. For group members, the event page shows the idea's website, booking, map, phone and other saved links.</p>
                 </li>
                 <li class="slip" style="--c: #f6e7a8; --r: 0.6deg">
                   <h3>Repeating events</h3>
@@ -517,7 +517,7 @@
                 </li>
                 <li class="slip" style="--c: #e6dcf5; --r: -0.9deg">
                   <h3>Account and security</h3>
-                  <p>Email and password, an email sign-up link, optional Google, Microsoft, Discord or Telegram sign-in, passkeys, two-step verification, password reset, and account deletion in the app or on the web. Guests start with only a name and can later link an email and password.</p>
+                  <p>Email and password or a passkey, sign-up by emailed link, optional Google, Microsoft, Discord or Telegram sign-in, two-step verification, password reset, and account deletion in the app or on the web. Guests start with only a name and can later link Google or an email and password.</p>
                 </li>
                 <li class="slip" style="--c: #dcefdc; --r: 0.6deg">
                   <h3>Privacy and safety</h3>
@@ -541,7 +541,7 @@
               <tr><th scope="row">Backend</th><td>Go + Fiber, Clean Architecture, REST API under /api/v1</td></tr>
               <tr><th scope="row">Database</th><td>SQLite (pure-Go modernc.org/sqlite), WAL, foreign keys, auto-migrations</td></tr>
               <tr><th scope="row">Frontend</th><td>Flutter, Material Design 3, light/dark, responsive — one codebase for Web (PWA) and Android, iOS later</td></tr>
-              <tr><th scope="row">Auth</th><td>Email + password (Argon2id) or an email sign-up link, JWT access + refresh, passkeys and two-step verification; optional Google, Microsoft, Discord or Telegram sign-in; guest accounts with only a name, which can later link an email and password</td></tr>
+              <tr><th scope="row">Auth</th><td>Email + password (Argon2id) or passkey, sign-up by emailed link, JWT access + refresh, two-step verification; optional Google, Microsoft, Discord or Telegram sign-in; guest accounts with only a name, which can later link Google or an email and password</td></tr>
               <tr><th scope="row">Delivery</th><td>A single multi-arch container (amd64/arm64); the apps point at one backend</td></tr>
             </table>
           </section>
