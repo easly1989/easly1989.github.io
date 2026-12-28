@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- data:homelab-control.title -->
+    <title>Homelab Control — Self-hosted dashboard for a home lab · Carlo Ruggiero</title>
+    <meta
+      name="description"
+      content="Homelab Control is a self-hosted dashboard for a home lab: Proxmox, a NAS, an outside server and a PC on one page, with containers, updates, scheduled jobs, media services, alerts and backups. It shows what needs you first, and lets you act on it. Plugins add tiles, pages and actions. It installs on the phone as an app."
+    />
+    <!-- /data -->
+    <meta name="theme-color" content="#22594b" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12352d" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="homelab-control.svg" />
+    <!-- data:homelab-control.og -->
+    <meta property="og:title" content="Homelab Control — Self-hosted dashboard for a home lab" />
+    <meta
+      property="og:description"
+      content="See how the home lab is doing, fix what is wrong and update it, from the PC or the phone."
+    />
+    <!-- /data -->
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="motion.js"></script>
+    <style>
+      /* The rack: one unit for each thing the dashboard does, pulled out to read it. */
+      .hl-rack,
+      .hl-foot {
+        position: relative;
+        z-index: 4;
+        width: min(70rem, calc(100% - 3rem));
+        margin: 0 auto 3rem;
+      }
+      .hl-rack {
+        box-sizing: border-box;
+        padding: 16px 40px;
+        border-radius: 8px;
+        background-color: #20262a;
+        background-image: radial-gradient(circle at 20px 12px, #0c0f11 4px, #485157 4.5px 5.5px, transparent 6px),
+          radial-gradient(circle at calc(100% - 20px) 12px, #0c0f11 4px, #485157 4.5px 5.5px, transparent 6px);
+        background-size: 100% 25px;
+        box-shadow: var(--shadow);
+      }
+      .hl-unit + .hl-unit {
+        margin-top: 5px;
+      }
+      .hl-unit summary {
+        min-height: 66px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 1.1rem;
+        padding: 0 1.2rem;
+        list-style: none;
+        cursor: pointer;
+        background: #39434a;
+        color: #fff;
+        border-radius: 3px;
+        box-shadow: inset 0 1px 0 #59656d, inset 0 -2px 0 #22292d;
+      }
+      .hl-unit summary::-webkit-details-marker {
+        display: none;
+      }
+      .hl-unit summary h2 {
+        margin: 0;
+        font: 700 1.25rem "Bricolage Grotesque", sans-serif;
+      }
+      .hl-unit[open] summary {
+        background: #17607f;
+        margin: 0 -14px;
+      }
+      .hl-led {
+        display: flex;
+        gap: 6px;
+      }
+      .hl-led i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #6fce8c;
+      }
+      .hl-unit:nth-child(3) .hl-led i:first-child {
+        background: #ffbe4d;
+      }
+      .hl-vent {
+        width: min(34vw, 340px);
+        height: 26px;
+        background: repeating-linear-gradient(90deg, #20262a 0 5px, transparent 5px 11px);
+      }
+      .hl-inside {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+        gap: 2rem;
+        align-items: start;
+        margin: 0 -14px 14px;
+        padding: 1.6rem 1.8rem;
+        border: solid #39434a;
+        border-width: 0 10px 10px;
+        background: var(--paper);
+        color: var(--paper-ink);
+      }
+      .hl-inside p {
+        margin: 0 0 0.8rem;
+      }
+      .hl-inside ul {
+        margin: 0;
+        padding-left: 1.1rem;
+      }
+      .hl-inside .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .hl-foot {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.6rem;
+      }
+      .hl-foot section {
+        padding: 1.5rem 1.7rem;
+      }
+      .hl-foot h2 {
+        margin: 0 0 0.7rem;
+        font: 700 1.35rem "Bricolage Grotesque", sans-serif;
+      }
+      .hl-foot ol {
+        margin: 0;
+        padding-left: 1.2rem;
+      }
+      .hl-foot li {
+        margin-bottom: 0.4rem;
+      }
+      .hl-foot dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.35rem 1rem;
+        margin: 0;
+      }
+      .hl-foot dt {
+        font-weight: 700;
+      }
+      .hl-foot dd {
+        margin: 0;
+      }
+      @media (max-width: 899px) {
+        .hl-rack {
+          width: calc(100% - 2rem);
+          padding: 14px 18px;
+        }
+        .hl-vent {
+          display: none;
+        }
+        .hl-inside,
+        .hl-foot {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .hl-inside {
+          gap: 1.2rem;
+          padding: 1.2rem;
+        }
+        .hl-foot {
+          width: calc(100% - 2rem);
+        }
+      }
+    </style>
+  </head>
+  <body data-page="homelab-control">
+    <div class="mat">
+      <svg class="guides" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
+        <line x1="0" y1="100" x2="100" y2="0" vector-effect="non-scaling-stroke" />
+      </svg>
+      <header class="bar">
+        <a href="index.html">Projects</a>
+        <a href="about.html">About</a>
+        <a href="donate.html">Donate</a>
+        <a href="https://github.com/easly1989" rel="noopener">GitHub</a>
+      </header>
+      <a class="crumb" href="index.html">Back to the bench</a>
+
+      <main>
+        <section class="paper label-sheet" style="--c: var(--homelab)">
+          <img class="mark" src="homelab-control.svg" alt="" width="56" height="56" />
+          <p class="state"><!-- data:homelab-control.state -->Shipping, v1.0.0. Open source under AGPL-3.0. Self-hosted.<!-- /data --></p>
+          <h1><!-- data:homelab-control.name -->Homelab Control<!-- /data --></h1>
+          <p class="lede">
+            <!-- data:homelab-control.lede -->
+            One page for the whole home lab: see how it is doing, fix what is wrong, and update it,
+            from the PC or the phone.
+            <!-- /data -->
+          </p>
+          <div class="actions" style="--c: var(--homelab)">
+            <!-- data:homelab-control.actions -->
+            <a class="btn" href="https://github.com/easly1989/homelab-control/tree/main/docs/guide" rel="noopener">Install it</a>
+            <a class="btn quiet" href="https://github.com/easly1989/homelab-control" rel="noopener">Source code</a>
+            <a class="btn quiet" href="https://github.com/easly1989/homelab-control/tree/main/docs/guide" rel="noopener">Guide</a>
+            <a class="btn quiet" href="https://github.com/easly1989/homelab-control/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+            <a class="btn quiet" href="donate.html">Donate</a>
+            <a class="btn quiet" href="index.html">All projects</a>
+            <!-- /data -->
+          </div>
+        </section>
+
+        <div class="hl-rack">
+          <details class="hl-unit" id="overview" open>
+            <summary><span class="hl-led" aria-hidden="true"><i></i><i></i></span><h2>Overview</h2><span class="hl-vent" aria-hidden="true"></span></summary>
+            <div class="hl-inside">
+              <div>
+                <p>Everything the home runs, on one page: power, machines, internet, services, and first of all what needs you.</p>
+                <ul>
+                  <li>Two styles, arranged as you like</li>
+                  <li>Your own panels and pages</li>
+                  <li>Light and dark, on the phone too</li>
+                </ul>
+              </div>
+              <figure class="shot">
+                <img src="assets/homelab-control-overview.png" alt="The Overview: a line from the power to the outside server, then the services" width="1280" height="800" loading="lazy" />
+                <figcaption>The Overview, with what needs you first.</figcaption>
+              </figure>
+            </div>
+          </details>
+          <details class="hl-unit" id="machines" open>
+            <summary><span class="hl-led" aria-hidden="true"><i></i><i></i></span><h2>Machines</h2><span class="hl-vent" aria-hidden="true"></span></summary>
+            <div class="hl-inside">
+              <div>
+                <p>Proxmox, a NAS, an outside server and a PC, each with its load, disks and containers.</p>
+                <ul>
+                  <li>Start, stop and restart, with five seconds to undo</li>
+                  <li>Memory advice for each guest</li>
+                  <li>An optional small agent for each machine</li>
+                </ul>
+              </div>
+              <figure class="shot">
+                <img src="assets/homelab-control-infrastructure.png" alt="The Infrastructure page: a Proxmox host with its load, memory and containers" width="1280" height="800" loading="lazy" />
+                <figcaption>A Proxmox host and its containers.</figcaption>
+              </figure>
+            </div>
+          </details>
+          <details class="hl-unit" id="updates" open>
+            <summary><span class="hl-led" aria-hidden="true"><i></i><i></i></span><h2>Updates</h2><span class="hl-vent" aria-hidden="true"></span></summary>
+            <div class="hl-inside">
+              <div>
+                <p>What can be updated on every machine, in one list. Pick, update, and go back if it breaks.</p>
+                <ul>
+                  <li>Containers, system packages and guests</li>
+                  <li>A health check after each update</li>
+                  <li>The page waits by itself through a restart</li>
+                </ul>
+              </div>
+              <figure class="shot">
+                <img src="assets/homelab-control-updates.png" alt="The Updates page: machines that need a restart and containers to update" width="1280" height="800" loading="lazy" />
+                <figcaption>Machines that need a restart and containers to update.</figcaption>
+              </figure>
+            </div>
+          </details>
+          <details class="hl-unit" id="media" open>
+            <summary><span class="hl-led" aria-hidden="true"><i></i><i></i></span><h2>Media</h2><span class="hl-vent" aria-hidden="true"></span></summary>
+            <div class="hl-inside">
+              <div>
+                <p>What was asked for, what is on its way and what is stuck.</p>
+                <ul>
+                  <li>Radarr, Sonarr, Bazarr, qBittorrent, Jellyfin</li>
+                  <li>Search again or pick another release</li>
+                  <li>Who is watching, and how</li>
+                </ul>
+              </div>
+              <figure class="shot">
+                <img src="assets/homelab-control-media.png" alt="The Media page: downloads, this week and the media services" width="1280" height="800" loading="lazy" />
+                <figcaption>Downloads, the week ahead and the media services.</figcaption>
+              </figure>
+            </div>
+          </details>
+          <details class="hl-unit" id="jobs" open>
+            <summary><span class="hl-led" aria-hidden="true"><i></i><i></i></span><h2>Jobs</h2><span class="hl-vent" aria-hidden="true"></span></summary>
+            <div class="hl-inside">
+              <div>
+                <p>Backups, checks and every other scheduled job, on one timeline.</p>
+                <ul>
+                  <li>See what ran, what failed and why</li>
+                  <li>Run one now, or change what time it runs</li>
+                  <li>An alert when one does not run</li>
+                </ul>
+              </div>
+              <figure class="shot">
+                <img src="assets/homelab-control-jobs.png" alt="The Scheduled jobs page: a timeline with the jobs of the night" width="1280" height="800" loading="lazy" />
+                <figcaption>The jobs of the night on a timeline.</figcaption>
+              </figure>
+            </div>
+          </details>
+          <details class="hl-unit" id="plugins" open>
+            <summary><span class="hl-led" aria-hidden="true"><i></i><i></i></span><h2>Plugins</h2><span class="hl-vent" aria-hidden="true"></span></summary>
+            <div class="hl-inside">
+              <div>
+                <p>A plugin adds a tile, a page or an action. It runs in a sandbox and gets only what you allow.</p>
+                <ul>
+                  <li>Added without a restart</li>
+                  <li>Written in any language that compiles to WebAssembly</li>
+                  <li>It asks before it reaches an address</li>
+                </ul>
+              </div>
+              <figure class="shot">
+                <img src="assets/homelab-control-services.png" alt="The dashboard with a page that a plugin added" width="1280" height="800" loading="lazy" />
+                <figcaption>A page added by a plugin.</figcaption>
+              </figure>
+            </div>
+          </details>
+        </div>
+
+        <div class="hl-foot">
+          <section class="paper" aria-labelledby="run-h">
+            <h2 id="run-h">Run it</h2>
+            <ol>
+              <li>Start the container and open the page.</li>
+              <li>Tell it where your machines are, in one file.</li>
+              <li>Add the small agent where you want more detail.</li>
+            </ol>
+          </section>
+          <section class="paper" aria-labelledby="glance-h">
+            <h2 id="glance-h">At a glance</h2>
+            <dl>
+              <dt>Server</dt>
+              <dd>Rust, one container</dd>
+              <dt>Database</dt>
+              <dd>SQLite, one file</dd>
+              <dt>Page</dt>
+              <dd>Svelte, installs as an app</dd>
+              <dt>Sign-in</dt>
+              <dd>Your own OpenID Connect provider</dd>
+              <dt>Licence</dt>
+              <dd>AGPL-3.0</dd>
+            </dl>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Wide: one unit out at a time. Narrow, or without this script: every unit is open.
+      (function () {
+        var units = document.querySelectorAll(".hl-unit");
+        var wide = matchMedia("(min-width: 900px)");
+        function fit() {
+          var named = document.getElementById(location.hash.slice(1));
+          var out = named && named.matches(".hl-unit") ? named : units[0];
+          units.forEach(function (u) {
+            u.removeAttribute("name");
+            u.open = !wide.matches || u === out;
+            if (wide.matches) u.setAttribute("name", "hl-rack");
+          });
+        }
+        fit();
+        wide.addEventListener("change", fit);
+        addEventListener("hashchange", fit);
+      })();
+    </script>
+    <script src="radio.js"></script>
+    <script src="site.js" defer></script>
+  </body>
+</html>

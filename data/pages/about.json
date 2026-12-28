@@ -40,7 +40,7 @@
     {
       "id": "built",
       "heading": "What I've built",
-      "projects": ["planora", "cloudbank", "social-contacts-sync", "asf-plugins", "nutreek", "cupid"]
+      "projects": ["planora", "cloudbank", "social-contacts-sync", "asf-plugins", "nutreek", "cupid", "homelab-control"]
     },
     {
       "id": "touch",

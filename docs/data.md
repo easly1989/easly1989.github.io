@@ -1,7 +1,7 @@
 # Data, versions and the things that are coupled
 
 **The product accents live once**, in `:root` in `styles.css` (`--cloudbank`, `--scs`,
-`--planora`, `--nutreek`, `--cupid`, `--asf`, `--asf-pc`); a page or a
+`--planora`, `--nutreek`, `--cupid`, `--asf`, `--asf-pc`, `--homelab`); a page or a
 button takes one as `--c`, and `tools/sync.py` writes them into the professional pages. Light
 accents clear 4.5:1 against white, because a button puts white text on `--c`.
 
