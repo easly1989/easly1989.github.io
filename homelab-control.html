@@ -66,6 +66,9 @@
         border-radius: 3px;
         box-shadow: inset 0 1px 0 #59656d, inset 0 -2px 0 #22292d;
       }
+      .hl-unit summary:hover {
+        filter: brightness(1.15);
+      }
       .hl-unit summary::-webkit-details-marker {
         display: none;
       }
@@ -106,6 +109,9 @@
         border-width: 0 10px 10px;
         background: var(--paper);
         color: var(--paper-ink);
+      }
+      .hl-inside > :only-child {
+        grid-column: 1 / -1;
       }
       .hl-inside p {
         margin: 0 0 0.8rem;
@@ -149,6 +155,8 @@
       }
       .hl-foot dd {
         margin: 0;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.9em;
       }
       @media (max-width: 899px) {
         .hl-rack {
@@ -215,7 +223,7 @@
               <div>
                 <p>Everything the home runs, on one page: power, machines, internet, services, and first of all what needs you.</p>
                 <ul>
-                  <li>Two styles, arranged as you like</li>
+                  <li>Show the machines as a line or as a board, and move, resize or hide the panels</li>
                   <li>Your own panels and pages</li>
                   <li>Light and dark, on the phone too</li>
                 </ul>
@@ -305,10 +313,6 @@
                   <li>It asks before it reaches an address</li>
                 </ul>
               </div>
-              <figure class="shot">
-                <img src="assets/homelab-control-services.png" alt="The dashboard with a page that a plugin added" width="1280" height="800" loading="lazy" />
-                <figcaption>A page added by a plugin.</figcaption>
-              </figure>
             </div>
           </details>
         </div>
@@ -356,6 +360,17 @@
           });
         }
         fit();
+        // a unit opened by the reader goes into the address, and keeps its front in view
+        // when the one above closes
+        units.forEach(function (u) {
+          u.querySelector("summary").addEventListener("click", function () {
+            setTimeout(function () {
+              if (!u.open) return;
+              history.replaceState(history.state, "", "#" + u.id);
+              if (u.getBoundingClientRect().top < 0) u.scrollIntoView();
+            });
+          });
+        });
         wide.addEventListener("change", fit);
         addEventListener("hashchange", fit);
       })();
