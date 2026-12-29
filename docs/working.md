@@ -53,7 +53,8 @@ command during an earlier redesign; nothing was committed, so they had to be reb
   by `cat-src/` from a licensed model whose sources stay out of the repo (`cat-src/README.md`);
   three.js in `vendor/three`.
 - `about.html`, `archive.html`, `asf-plugins.html`, `cloudbank.html`, `cupid.html`,
-  `donate.html`, `nutreek.html`, `planora.html`, `social-contacts-sync.html`: the playful
+  `donate.html`, `homelab-control.html`, `nutreek.html`, `planora.html`,
+  `social-contacts-sync.html`: the playful
   pages. `asf-notifier.html` is only a redirect to `asf-plugins.html#asf-notifier`. Each links
   `styles.css` and keeps its own layout in a small inline `<style>`, and any behaviour only it
   has in one inline script.

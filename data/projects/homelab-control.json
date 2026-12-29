@@ -1,0 +1,101 @@
+{
+  "name": "Homelab Control",
+  "tagline": "Self-hosted dashboard for a home lab",
+  "status": "Shipping, v1.0.0. Open source under {licence}. Self-hosted.",
+  "lede": "One page for the whole home lab: see how it is doing, fix what is wrong, and update it, from the PC or the phone.",
+  "about": "A self-hosted dashboard for a home lab: machines, updates, media services and scheduled jobs on one page.",
+  "description": "Homelab Control is a self-hosted dashboard for a home lab: Proxmox, a NAS, an outside server and a PC on one page, with containers, updates, scheduled jobs, media services, alerts and backups. It shows what needs you first, and lets you act on it. Plugins add tiles, pages and actions. It installs on the phone as an app.",
+  "summary": "See how the home lab is doing, fix what is wrong and update it, from the PC or the phone.",
+  "licence": "AGPL-3.0",
+  "accent": "--homelab",
+  "mark": "homelab-control.svg",
+  "stack": [
+    {
+      "label": "Server",
+      "value": "Rust (axum), one container"
+    },
+    {
+      "label": "Database",
+      "value": "SQLite, one file"
+    },
+    {
+      "label": "Frontend",
+      "value": "Svelte; installable as a PWA"
+    },
+    {
+      "label": "Agent",
+      "value": "One small Rust program for Linux, NAS and Windows, optional"
+    },
+    {
+      "label": "Plugins",
+      "value": "WebAssembly, in a sandbox"
+    },
+    {
+      "label": "Sign-in",
+      "value": "Your own OpenID Connect provider"
+    }
+  ],
+  "home": {
+    "line": "The whole home lab, one page",
+    "aria": "{name}, a self-hosted dashboard for a home lab. Pull out the rack"
+  },
+  "links": [
+    {
+      "label": "Install it",
+      "href": "https://github.com/easly1989/homelab-control/tree/main/docs/guide",
+      "kind": "docs",
+      "primary": true
+    },
+    {
+      "label": "Source code",
+      "href": "https://github.com/easly1989/homelab-control",
+      "kind": "repo"
+    },
+    {
+      "label": "Guide",
+      "href": "https://github.com/easly1989/homelab-control/tree/main/docs/guide",
+      "kind": "docs"
+    },
+    {
+      "label": "Changelog",
+      "href": "https://github.com/easly1989/homelab-control/blob/main/CHANGELOG.md",
+      "kind": "changelog"
+    },
+    {
+      "label": "Donate",
+      "href": "donate.html",
+      "kind": "donate"
+    },
+    {
+      "label": "All projects",
+      "href": "index.html",
+      "kind": "nav"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "assets/homelab-control-overview.png",
+      "pro_only": true,
+      "width": 1280,
+      "height": 800,
+      "alt": "The Overview: a line from the power to the outside server, then the services",
+      "caption": "The Overview, with what needs you first."
+    },
+    {
+      "file": "assets/homelab-control-updates.png",
+      "pro_only": true,
+      "width": 1280,
+      "height": 800,
+      "alt": "The Updates page: machines that need a restart and containers to update",
+      "caption": "Machines that need a restart and containers to update."
+    },
+    {
+      "file": "assets/homelab-control-media-dark.png",
+      "width": 1280,
+      "height": 800,
+      "alt": "The Media page in dark mode",
+      "caption": "Media, in dark mode.",
+      "pro_only": true
+    }
+  ]
+}

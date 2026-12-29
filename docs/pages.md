@@ -43,6 +43,7 @@ The pairs are made by `view-transition-name`, one per page and unique on it; in 
 | `jar` (its idea) | `planora.html` `.label-sheet` | `planora` |
 | `envelope` | `cupid.html` `.env` | `cupid` |
 | `pager` | `asf-plugins.html` `.label-sheet` | `asf` |
+| `rack` (its unit) | `homelab-control.html` `.label-sheet` | `hlc` |
 | `mug`, the coffee | `donate.html` `.spill .puddle` | `puddle` |
 | `camera` (its print) | `about.html` `.instant` | `photo` |
 | `pc` (the glass) | `terminal.html` `.crt` | `crt` |

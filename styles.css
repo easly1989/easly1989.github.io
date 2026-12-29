@@ -22,6 +22,7 @@
   --cupid: #c4356a;
   --asf: #b45309;
   --asf-pc: #4b5bb8;
+  --homelab: #1c6c8f;
   --kraft: #e6d2a4;
   --focus: #ffd84a;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -978,7 +979,8 @@ header.bar {
   animation: 0.45s ease 0.12s both vt-in;
 }
 /* An object whose counterpart has another shape (the letter and its envelope, the idea
-   and Planora's label, the cards and their sheet): both pictures fill the moving box,
+   and Planora's label, the cards and their sheet, the rack's unit and its label): both
+   pictures fill the moving box,
    cropped rather than spilling out of it, and the one swaps for the other at the start */
 ::view-transition-old(cupid),
 ::view-transition-new(cupid),
@@ -986,6 +988,8 @@ header.bar {
 ::view-transition-new(planora),
 ::view-transition-old(scs),
 ::view-transition-new(scs),
+::view-transition-old(hlc),
+::view-transition-new(hlc),
 ::view-transition-old(sheet),
 ::view-transition-new(sheet) {
   height: 100%;

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Homelab Control — Self-hosted dashboard for a home lab · Carlo Ruggiero</title>
+    <meta
+      name="description"
+      content="Homelab Control is a self-hosted dashboard for a home lab: Proxmox, a NAS, an outside server and a PC on one page, with containers, updates, scheduled jobs, media services, alerts and backups. It shows what needs you first, and lets you act on it. Plugins add tiles, pages and actions. It installs on the phone as an app."
+    />
+    <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="../homelab-control.svg" />
+    <meta property="og:title" content="Homelab Control — Self-hosted dashboard for a home lab" />
+    <meta
+      property="og:description"
+      content="See how the home lab is doing, fix what is wrong and update it, from the PC or the phone."
+    />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../pro.css" />
+    <script src="../motion.js"></script>
+  </head>
+  <body>
+    <div class="wrap" style="--c: #1c6c8f">
+      <div class="bar">
+        <a class="back" href="../index.html">All projects</a>
+        <nav class="site" aria-label="Site">
+          <a href="../index.html">Projects</a>
+          <a href="about.html">About</a>
+          <a href="donate.html">Donate</a>
+        </nav>
+      </div>
+      <header class="ph">
+        <img src="../homelab-control.svg" alt="" width="64" height="64" />
+        <div>
+          <p class="st">Shipping, v1.0.0. Open source under AGPL-3.0. Self-hosted.</p>
+          <h1>Homelab Control</h1>
+          <p class="lede">
+            One page for the whole home lab: see how it is doing, fix what is wrong, and update it,
+            from the PC or the phone.
+          </p>
+          <div class="acts">
+            <a class="go" href="https://github.com/easly1989/homelab-control/tree/main/docs/guide" rel="noopener">Install it</a>
+            <a href="https://github.com/easly1989/homelab-control" rel="noopener">Source code</a>
+            <a href="https://github.com/easly1989/homelab-control/tree/main/docs/guide" rel="noopener">Guide</a>
+            <a href="https://github.com/easly1989/homelab-control/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div class="cols">
+          <section aria-labelledby="what-h">
+            <h2 id="what-h">What it is</h2>
+            <p>
+              Homelab Control is a self-hosted dashboard for a home lab: Proxmox, a NAS, an outside
+              server and a PC on one page, with containers, updates, scheduled jobs, media services,
+              alerts and backups. It shows what needs you first, and lets you act on it. Plugins add
+              tiles, pages and actions. It installs on the phone as an app.
+            </p>
+          </section>
+          <section aria-labelledby="glance-h">
+            <h2 id="glance-h">At a glance</h2>
+            <dl class="facts">
+              <dt>Server</dt><dd>Rust (axum), one container</dd>
+              <dt>Database</dt><dd>SQLite, one file</dd>
+              <dt>Frontend</dt><dd>Svelte; installable as a PWA</dd>
+              <dt>Agent</dt><dd>One small Rust program for Linux, NAS and Windows, optional</dd>
+              <dt>Plugins</dt><dd>WebAssembly, in a sandbox</dd>
+              <dt>Sign-in</dt><dd>Your own OpenID Connect provider</dd>
+              <dt>Licence</dt><dd>AGPL-3.0</dd>
+            </dl>
+          </section>
+        </div>
+        <div class="shots">
+          <figure class="shot">
+            <img src="../assets/homelab-control-overview.png" alt="The Overview: a line from the power to the outside server, then the services" width="1280" height="800" loading="lazy" />
+            <figcaption>The Overview, with what needs you first.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/homelab-control-updates.png" alt="The Updates page: machines that need a restart and containers to update" width="1280" height="800" loading="lazy" />
+            <figcaption>Machines that need a restart and containers to update.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/homelab-control-media-dark.png" alt="The Media page in dark mode" width="1280" height="800" loading="lazy" />
+            <figcaption>Media, in dark mode.</figcaption>
+          </figure>
+        </div>
+      </main>
+      <footer>
+        <span>Carlo Ruggiero.</span>
+        <nav class="foot" aria-label="More">
+          <a href="about.html">About</a>
+          <a href="donate.html">Donate</a>
+          <a href="archive.html">Archive</a>
+          <a href="https://github.com/easly1989" rel="noopener">GitHub</a>
+        </nav>
+        <div class="motion" hidden>
+          <button type="button" aria-pressed="false">Your browser asks for less motion. Animate anyway.</button>
+        </div>
+      </footer>
+    </div>
+    <script src="../site.js" defer></script>
+  </body>
+</html>

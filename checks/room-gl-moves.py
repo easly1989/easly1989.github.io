@@ -89,7 +89,7 @@ try:
         late = away()
         check(arrived and early is not None and early > 40 and late < 1, f"{name}: back, the room starts with it raised and it goes down ({'' if early is None else round(early)} px off, then {late:.1f})")
     # ---- the moves that make their own objects or spill: they go to their page within the former CSS room's 1.7 s (the camera's flash and print, the jar's idea, the mug's coffee), and the bin's papers bounce first
-    for name, page, limit in [("About me: take a photo", "/about.html", 2.3), ("Planora", "/planora.html", 2.3), ("Buy me a coffee", "/donate.html", 2.3), ("Archive", "/archive.html", 1.8)]:
+    for name, page, limit in [("About me: take a photo", "/about.html", 2.3), ("Planora", "/planora.html", 2.3), ("Buy me a coffee", "/donate.html", 2.3), ("Homelab Control", "/homelab-control.html", 2.3), ("Archive", "/archive.html", 1.8)]:
         b.js(f"{link(b, name)}.click()")
         t0 = time.time()
         while time.time() - t0 < 5 and b.js("location.pathname") != page:
@@ -101,6 +101,17 @@ try:
         wait(b, "location.pathname === '/index.html' && !!(window.ROOMGL && ROOMGL.moves)", 10)
         time.sleep(2)
         check(not b.js("document.body.inert") and not b.js("document.querySelector('.coffee-cover')"), f"{name}: back, the room is as it was (not inert, no coffee over it)")
+    # ---- the rack's unit: out of the rack while its move is posed, back in its place (nothing left in the scene) once it is undone, or the room restored
+    UNIT = "(() => { const u = ROOMGL.objects.rack.getObjectByName('rack-unit'); return [u ? u.position.toArray() : null, ROOMGL.scene.children.length]; })()"
+    home = b.js(UNIT)
+    for put_back in ("ROOMGL.moves.undo('rack')", "ROOMGL.moves.restore()"):
+        b.js("void ROOMGL.moves.play('rack'); 0")
+        time.sleep(1.6)
+        out = b.js(UNIT)
+        b.js(f"void {put_back}; 0")
+        time.sleep(1.2)
+        now = b.js(UNIT)
+        check(home[0] is not None and out[0] is None and out[1] == home[1] + 1 and now == home, f"the rack's unit comes out of it and is back after {put_back} ({home} -> {out} -> {now})")
     # ---- the back/forward cache: as it was left
     before = b.js("[ROOMGL.objects.ledger.position.z, ROOMGL.camera.left]")
     b.js("window.__cached = 1")  # (a mark a fresh document would not have)

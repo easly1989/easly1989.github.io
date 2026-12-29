@@ -5,7 +5,7 @@
 // the frame loads it as it is (radio.js and site.js notice they are framed here: `ROOMSHELL`). On for every reader who has the room; ?shell=0 on the owner's machine turns it off (gl/gate.js).
 // The object morphs into the page's counterpart and back, a page that is a book closes it first; from one page to another it is a cross-fade.
 
-const PAGES = { "cloudbank.html": true, "nutreek.html": true, "social-contacts-sync.html": true, "asf-plugins.html": true, "cupid.html": true, "about.html": true, "planora.html": true, "donate.html": true };
+const PAGES = { "cloudbank.html": true, "nutreek.html": true, "social-contacts-sync.html": true, "asf-plugins.html": true, "cupid.html": true, "about.html": true, "planora.html": true, "donate.html": true, "homelab-control.html": true };
 const HOME = new URL(location.href); // (the room's own address: a page's is judged against its folder)
 const here = (f) => new URL(f, HOME).pathname;
 const DIR = HOME.pathname.replace(/[^/]*$/, "");
@@ -22,8 +22,8 @@ export function shell({ api, mv }) {
         ":root.shell-vt::view-transition-group(*){animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}" +
         ":root.shell-vt::view-transition-old(root){animation:.28s ease both shell-out}:root.shell-vt::view-transition-new(root){animation:.45s ease .12s both shell-in}" +
         "@keyframes shell-out{to{opacity:0}}@keyframes shell-in{from{opacity:0}}" +
-        // (an object whose counterpart has another shape, the letter and its envelope, the cards and their sheet: both pictures fill the moving box, cropped rather than stretched, and the one swaps for the other at the start, as styles.css has it)
-        ":root.shell-vt::view-transition-old(cupid),:root.shell-vt::view-transition-new(cupid),:root.shell-vt::view-transition-old(scs),:root.shell-vt::view-transition-new(scs),:root.shell-vt::view-transition-old(planora),:root.shell-vt::view-transition-new(planora){height:100%;object-fit:cover;object-position:50% 0;animation-duration:.2s}",
+        // (an object whose counterpart has another shape, the letter and its envelope, the cards and their sheet, the rack's unit and its: both pictures fill the moving box, cropped rather than stretched, and the one swaps for the other at the start, as styles.css has it)
+        ":root.shell-vt::view-transition-old(cupid),:root.shell-vt::view-transition-new(cupid),:root.shell-vt::view-transition-old(scs),:root.shell-vt::view-transition-new(scs),:root.shell-vt::view-transition-old(planora),:root.shell-vt::view-transition-new(planora),:root.shell-vt::view-transition-old(hlc),:root.shell-vt::view-transition-new(hlc){height:100%;object-fit:cover;object-position:50% 0;animation-duration:.2s}",
     }),
   );
   let page = null, // the page that is open: { file, box, frame, ready, opener, title, by }

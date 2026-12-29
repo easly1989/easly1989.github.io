@@ -176,10 +176,10 @@ try:
         check(share < 0.5, f"{scheme}: the page in the frame and the page alone are the same picture ({share:.2f}% of the pixels differ, the scrollbar's column apart)")
 
     # the other pages whose object is a plain one: each opens over the room with its pair, the book (where there is one) closes, and the object comes down
-    for href, name, what in (("nutreek.html", "nutreek", "the agenda"), ("social-contacts-sync.html", "scs", "the cards"), ("asf-plugins.html", "asf", "the pager"), ("cupid.html", "cupid", "the envelope"), ("about.html", "photo", "the camera"), ("planora.html", "planora", "the jar"), ("donate.html", "puddle", "the mug")):
+    for href, name, what in (("nutreek.html", "nutreek", "the agenda"), ("social-contacts-sync.html", "scs", "the cards"), ("asf-plugins.html", "asf", "the pager"), ("cupid.html", "cupid", "the envelope"), ("about.html", "photo", "the camera"), ("planora.html", "planora", "the jar"), ("donate.html", "puddle", "the mug"), ("homelab-control.html", "hlc", "the rack")):
         up(b, base, "?shell")
         time.sleep(2)
-        own = {"about.html": "camera", "planora.html": "jar", "donate.html": "mug"}.get(href)  # (the objects with a move of their own: the link layer's element by the object's id)
+        own = {"about.html": "camera", "planora.html": "jar", "donate.html": "mug", "homelab-control.html": "rack"}.get(href)  # (the objects with a move of their own: the link layer's element by the object's id)
         link = f"ROOMGL.links.specs.find((s) => s.id === '{own}').el" if own else f"document.querySelector('.room-links a[href$=\"{href}\"]')"
         b.js(WATCH.replace("cloudbank", name))
         n0 = b.js("ROOMGL.scene.children.length")
@@ -193,7 +193,7 @@ try:
         wait(b, "window.__pairs.length > 1", 12)
         rv = b.js("window.__pairs[1]")
         check(bool(rv) or href == "donate.html", f"{what}: its counterpart morphs into the object" + (" (not the mug's: its coffee has no picture to go back into, the page fades and the mug stands up)" if href == "donate.html" else ""))
-        if own:  # (a move of its own: the print, the idea, the spill's puddle are put away, the camera out)
+        if own:  # (a move of its own: the print, the idea, the spill's puddle are put away, the rack's unit is back in it, the camera out)
             check(wait(b, f"ROOMGL.scene.children.length === {n0}", 8), f"{what}: what its move made is put away, the object comes down")
         else:
             check(wait(b, "ROOMGL.moves.arrivedAt > 0", 6), f"{what}: the object comes down")
