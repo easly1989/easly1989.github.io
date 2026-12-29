@@ -136,6 +136,10 @@ try:
         # the chair is turned 300 degrees clockwise from above (the CSS room's is 28): facing the room's left and a little towards the reader, its seat showing
         turn = b.js("ROOMGL.objects.chair.rotation.z * 180 / Math.PI")
         check(abs(turn + 300) < 0.01, f"{w} x {h}: the chair is turned 300 degrees clockwise, for its seat to show ({turn:.2f})")
+        # the rack, which the CSS room did not have: at the desk's back, left of the ledger, turned 14 degrees, its link whole in the window
+        rk = b.js("(() => { const g = ROOMGL.objects.rack, s = ROOMGL.links.specs.find((s) => s.id === 'rack'); return [g.position.x, g.position.y, g.position.z, g.rotation.z * 180 / Math.PI, s.box]; })()")
+        x, y, bw, bh = rk[4]
+        check(rk[:3] == [-380, 415, 0] and abs(rk[3] + 14) < 0.01 and x >= 0 and y >= 0 and x + bw <= w and y + bh <= h, f"{w} x {h}: the rack stands at the desk's back, turned, whole in the window ({rk})")
         # the tie is thrown over the chair's near armrest where it stands: its origin is at (-155, 25, 472.5) of the chair's frame, and it is turned as the chair is
         # and a quarter back, to hang on the outer side of the arm
         tie_off = b.js("(() => { const O = ROOMGL.objects, p = O.chair.localToWorld(new ROOMGL.THREE.Vector3(-155, 25, 472.5)); return Math.hypot(p.x - O.tie.position.x, p.y - O.tie.position.y, p.z - O.tie.position.z) + Math.abs(O.tie.rotation.z - O.chair.rotation.z + Math.PI / 2); })()")

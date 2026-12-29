@@ -33,7 +33,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
   1920×1080 and 2560×1080 (and at 1200×1000, bound by width, and at 2560×1440, the largest scale), and again
   after a resize; the old computer, its keyboard and its mouse (#164) are where the CSS room has them,
   nine points of their own frame within 1.5 px at each size, and the chair, the tie on its headrest, the
-  window, the shelf, the plant, the radio, the wastebasket, the two books, the mug, the jar, the camera, the pager, the cards and the post (#165 to #167) at theirs
+  window, the shelf, the plant, the radio, the wastebasket, the two books, the mug, the jar, the camera, the pager, the cards and the post (#165 to #167) at theirs, the rack at the desk's back and whole in the window
   (the computer and the post on it are brought 170 px forward in the scene, on the owner's word, `ROOMGL.shifts`: the check takes that off);
   three to five of the seven odds and ends are drawn on a visit (all seven with `?odds`), clear of each other, of every solid thing, and on the desk; the box it keeps for the head is the CSS room's; the
   mat, the desk, a wall and the floor are drawn in their own colours, darker in the dark scheme; without
@@ -66,7 +66,7 @@ of motion that forgets it measures a room in which Willy only sleeps.
   envelope, a click raises the object and makes the room inert, goes to the page within the CSS room's 1.7 s, and a second
   click mid-move is ignored; back, the room starts with it raised and puts it down; the back/forward cache brings the room
   back not inert; a click with a modifier key opens a new tab and moves nothing; under reduced motion the link just opens.
-  The camera, the jar, the mug and the bin go to their pages within the time each takes, and back the room is as it was.
+  The camera, the jar, the mug, the rack and the bin go to their pages within the time each takes, and back the room is as it was.
   The morph into the page and the look are judged on a real GPU (headless skips view transitions at random).
 - `room-gl-physics.py` — what moves by physics in the scene (#160, ticket 13, slice A): the room is built as colliders; the odds and
   ends on the desk are bodies, asleep and not run until pushed; a ball dropped on the mat comes to rest on it and sleeps; one rolled at the

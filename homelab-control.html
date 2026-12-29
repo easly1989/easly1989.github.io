@@ -31,6 +31,10 @@
     <link rel="stylesheet" href="styles.css" />
     <script src="motion.js"></script>
     <style>
+      /* the last cards' bottom margin stays inside the mat, not below it */
+      main {
+        display: flow-root;
+      }
       /* The rack: one unit for each thing the dashboard does, pulled out to read it. */
       .hl-rack,
       .hl-foot {
@@ -55,7 +59,7 @@
       .hl-unit summary {
         min-height: 66px;
         display: grid;
-        grid-template-columns: auto 1fr auto;
+        grid-template-columns: auto 1fr auto auto;
         align-items: center;
         gap: 1.1rem;
         padding: 0 1.2rem;
@@ -65,6 +69,18 @@
         color: #fff;
         border-radius: 3px;
         box-shadow: inset 0 1px 0 #59656d, inset 0 -2px 0 #22292d;
+      }
+      /* a chevron, down on a closed unit and up on an open one: borders only, so nothing is read out */
+      .hl-unit summary::after {
+        content: "";
+        width: 9px;
+        height: 9px;
+        border: solid;
+        border-width: 0 2.5px 2.5px 0;
+        transform: translateY(-3px) rotate(45deg);
+      }
+      .hl-unit[open] summary::after {
+        transform: translateY(3px) rotate(225deg);
       }
       .hl-unit summary:hover {
         filter: brightness(1.15);
@@ -77,7 +93,7 @@
         font: 700 1.25rem "Bricolage Grotesque", sans-serif;
       }
       .hl-unit[open] summary {
-        background: #17607f;
+        background: var(--homelab);
         margin: 0 -14px;
       }
       .hl-led {
@@ -166,6 +182,9 @@
         .hl-vent {
           display: none;
         }
+        .hl-unit summary {
+          grid-template-columns: auto 1fr auto;
+        }
         .hl-inside,
         .hl-foot {
           grid-template-columns: minmax(0, 1fr);
@@ -194,7 +213,7 @@
       <a class="crumb" href="index.html">Back to the bench</a>
 
       <main>
-        <section class="paper label-sheet" style="--c: var(--homelab)">
+        <section class="paper label-sheet" style="--c: var(--homelab); view-transition-name: hlc">
           <img class="mark" src="homelab-control.svg" alt="" width="56" height="56" />
           <p class="state"><!-- data:homelab-control.state -->Shipping, v1.0.0. Open source under AGPL-3.0. Self-hosted.<!-- /data --></p>
           <h1><!-- data:homelab-control.name -->Homelab Control<!-- /data --></h1>

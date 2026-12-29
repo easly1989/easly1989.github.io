@@ -26,6 +26,7 @@ EXPECTED = [
     ("B", "Radio"), ("B", "Next station"), ("B", "Projector"), ("B", "Room light"),
     ("A", "About me: take a photo"), ("A", "CloudBank, a personal finance manager. Open the ledger"), ("A", "Planora, a shared activity planner for groups"),
     ("A", "Nutreek, a weekly nutrition planner. Open the agenda"), ("A", "ASF Plugins, plugins for ArchiSteamFarm: ASF-Notifier reports to a Matrix room"),
+    ("A", "Homelab Control, a self-hosted dashboard for a home lab. Pull out the rack"),
     ("A", "Buy me a coffee: ways to support my work"), ("A", "Cupid, a management system for matchmaking agencies"),
     ("B", "Write to me: a project, a licence, or just to talk shop"), ("B", "Sound effects"), ("B", "Volume"), ("B", "Old computer's power switch"),
 ]

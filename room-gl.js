@@ -267,6 +267,7 @@ async function start() {
     await put("jar", 365, 295, 0);
     await put("camera", -400, -195, 0, (-12 * Math.PI) / 180);
     await put("pager", 550, 21, 0, (7 * Math.PI) / 180);
+    await put("rack", -380, 415, 0, (-14 * Math.PI) / 180); // (at the desk's back, left of the ledger, on the mat, clear of the way Willy takes past the ledger; the CSS room had no such thing)
     await put("post", -908.76 + shifts.post[0], 79.94 + shifts.post[1], 320);
     await put("cards", 706, 240.56, 170.33);
     // what is on the walls and under the desk, measured on the CSS room: the neon name and the poster on the back wall (2 px proud of its face, at y = 638),
@@ -381,7 +382,7 @@ async function start() {
 
   // ---- where the loose things go, on every visit (the former CSS room's put, faults, tallOnes) ----------------------------------
   // Three to five of the seven (all of them with ?odds), anywhere on the desk where they go into no solid thing and are not hidden, on the screen,
-  // behind the computer, the jar or the mug; a turn up to 40 degrees either way; the next is judged against the ones before it.
+  // behind the computer, the jar, the mug or the rack; a turn up to 40 degrees either way; the next is judged against the ones before it.
   async function scatter(objects, scene, renderer) {
     const { LOOSE } = await import("./gl/loose.js");
     const names = Object.keys(LOOSE);
@@ -396,7 +397,7 @@ async function start() {
       const b = new THREE.Box3().setFromObject(g);
       return { name, x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z, box: b };
     };
-    for (const n of ["pc", "ledger", "agenda", "camera", "jar", "mug", "pager", "nest"]) if (objects[n]) solids.push(rectOf(objects[n], n));
+    for (const n of ["pc", "ledger", "agenda", "camera", "jar", "mug", "pager", "rack", "nest"]) if (objects[n]) solids.push(rectOf(objects[n], n));
     // where the mug lies once it has tipped and its coffee has spread (gl/moves.js, `spill`): it falls away from the reader, its puddle 92 px across beyond it; nothing is put there (a toy or an odd thing under it would be gone through)
     if (objects.mug) {
       const m = rectOf(objects.mug, "mug-spill");
@@ -414,7 +415,7 @@ async function start() {
       }
       return o;
     };
-    const tall = solids.filter((s) => ["pc", "jar", "mug", "nest"].includes(s.name)).map((s) => screenBox(s.box));
+    const tall = solids.filter((s) => ["pc", "jar", "mug", "rack", "nest"].includes(s.name)).map((s) => screenBox(s.box));
     const placed = [];
     // one thing put down: anywhere it goes into nothing, in the room's key and not hidden; the next is judged against it
     const lay = async (o, key, name, into) => {

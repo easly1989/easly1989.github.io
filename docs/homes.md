@@ -104,7 +104,7 @@ tests and opens only on request, `?debug` (kept in the browser as `room-debug` =
 
 The scene's links (#171, `gl/links.js`) are real, invisible elements, a link or a button, with its name,
 role and place in the Tab order (skip link, the four words of the menu, the tie, the bin, the neon name, the cards, the
-radio's power, tuning and projector, the light's switch, the camera, the ledger, the jar, the agenda, the pager, the mug,
+radio's power, tuning and projector, the light's switch, the camera, the ledger, the jar, the agenda, the pager, the rack, the mug,
 the envelope), each placed over its object's projected bounds. Their names, addresses and tags are read from `.room-data` in
 index.html (hidden: the menu's words and each object's link, name and tag), the one place they are written. What is under the pointer is picked in the scene (a
 raycast, so what stands in front hides what is behind): the object rises 18 px, eased (at once under reduced motion), and
@@ -155,7 +155,8 @@ second puts it down and the camera out (`room:from` in the session says which ob
 back as it was left (`pageshow`: `restore()`). Under reduced motion, with a modified click or without cross-document view
 transitions, the link just opens. The camera is zoomed about a point in room-gl.js (`view`, `camera.set`).
 The debug panel's Opening moves plays a move without leaving and puts it back.
-The jar, the camera and the mug have a move of their own: the jar's idea is taken out above the glass, turned to the reader and
+The jar, the camera, the mug and the rack have a move of their own: the rack (Homelab Control's, `gl/things.js`, at the desk's back left of the ledger) stays put and the blue unit that sticks out of it slides
+forward out, rises out and up clear of it, turns to face the reader and morphs into the page's label sheet, and on the way back comes down and slides in again; the jar's idea is taken out above the glass, turned to the reader and
 unfolds (1.25 s, the longest: it is not to look hurried), a little crumpled as a slip folded small is (two halves, one hinged, creased); the camera sets off its flash and a print slides out of its front, and the print is what rises
 and morphs into About's photo; the mug tips over about the edge of its foot on the side it falls to, it goes over away from the reader so that its inside is not seen, and a glossy puddle with a wavering edge spreads from its mouth, and a circle
 of coffee floods the view (a `div` named `puddle`, as the CSS room's). The bin's click makes the papers in it bounce and then goes to
@@ -265,7 +266,7 @@ callback asked for is kept and none runs, so the draw, Willy, the physics, the f
 so what resumes goes on from where it stopped); `ROOMGL.resume()` hands the callbacks over for the next frame and asks for a frame of light. The audio is the radio's and is not held. The design
 for pages that open over the room without a reload, and what this is for, is `docs/room-alive.md`; the debug panel's "Suspended" section holds and lets go. `checks/room-gl-suspend.py`.
 
-**A page over the room** (`gl/shell.js`, on for every reader who has the room, `?shell=0` or `room-shell` = `0` in the owner's storage turns it off; CloudBank, Nutreek, Social Contacts Sync, ASF Plugins, Cupid, About, Planora and Donate; the console and the archive stay real navigations). The camera's print, the jar's idea and the mug's coffee are the pictures that morph into About's, Planora's and Donate's counterparts; back, the print and the idea come down by their own way (`down`) and the mug's coffee has no picture to go back into, so its page fades and the mug stands up. A link to the page, or the object's move that ends in one, is answered by this document: the
+**A page over the room** (`gl/shell.js`, on for every reader who has the room, `?shell=0` or `room-shell` = `0` in the owner's storage turns it off; CloudBank, Nutreek, Social Contacts Sync, ASF Plugins, Cupid, About, Planora, Donate and Homelab Control; the console and the archive stay real navigations). The camera's print, the jar's idea and the mug's coffee are the pictures that morph into About's, Planora's and Donate's counterparts; back, the print and the idea come down by their own way (`down`) and the mug's coffee has no picture to go back into, so its page fades and the mug stands up. A link to the page, or the object's move that ends in one, is answered by this document: the
 Navigation API's `navigate` event is intercepted, CloudBank is loaded in a frame over the room (while the move plays, so that it is there when the move ends), the room's own parts are made `inert`, the room is
 held (`ROOMGL.suspend()`) and the page's books open (`__reveal`, which `site.js` waits for when framed). One history entry, with the page's address and title; Back closes (the room's frames start as it goes, and
 the object's way back plays: `arrive(by)`), Forward opens it again, Reload loads the page alone, as a document, with no room. In the frame a click belongs to the shell (`own`): the way back to the room closes the page, another

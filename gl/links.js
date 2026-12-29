@@ -199,6 +199,7 @@ export function links({ scene, cam, canvas, objects, light, outline, invalidate,
   thing("jar", objects.jar, { lift: V(0, 0, LIFT), move: true });
   thing("agenda", objects.agenda, { lift: V(0, 0, LIFT), move: true });
   thing("pager", objects.pager, { lift: V(0, 0, LIFT), move: true });
+  thing("rack", objects.rack, { lift: V(0, 0, LIFT), move: true });
   thing("mug", objects.mug, { lift: V(0, 0, LIFT), move: true });
   thing("envelope", objects.post, { move: true });
   // the yellow note on the computer: it peels off the case and the sheet to write to Carlo opens on it (the bench's own note opens the sheet: site.js); under reduced motion the sheet just opens

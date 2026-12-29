@@ -262,6 +262,7 @@ export function roomApi({ objects, project, light }) {
     add("Planora", objects.jar);
     add("Buy me a coffee", objects.mug);
     add("ASF Plugins", objects.pager);
+    add("Homelab Control", objects.rack);
     add("Archive", objects.bin);
     if (objects.chair) {
       // (the chair part by part, each with its own height: as one solid it would fill the room above the seat and below it, between its arms and under its

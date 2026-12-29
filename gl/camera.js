@@ -1,7 +1,7 @@
 // The instant camera (issue #160, ticket 07), as the former CSS room built it from boxes: a black base with the slot the print
 // comes out of and "About me" on its front; behind a tall white front plate a black body whose top slopes down to the back, with the eyepiece
 // standing out of it; the plate carries the lens (left of centre, standing out), the red shutter button, the finder window, the light meter
-// and a stripe in the six products' colours. The origin is the middle of its foot on the mat, x east, y north, z up; its front (the plate) is to
+// and a stripe in the seven products' colours. The origin is the middle of its foot on the mat, x east, y north, z up; its front (the plate) is to
 // the south, 160 wide, 150 deep and 120 high. The room puts it down turned 12 degrees clockwise from above, its front nearly square to the reader.
 
 import { THREE, mesh, roundedBox, profile, paint } from "./kit.js";
@@ -31,7 +31,7 @@ export async function camera(renderer) {
   group.add(plate);
 
   // what is printed on the front, 160 by 120 (the plate above, the base below), laid just in front of it
-  const COLORS = ["#2f6fd0", "#5b4cf0", "#2f7d32", "#0e6e6b", "#c4356a", "#b45309"]; // (the six products', in the order of the stripe)
+  const COLORS = ["#2f6fd0", "#5b4cf0", "#2f7d32", "#0e6e6b", "#c4356a", "#b45309", "#1c6c8f"]; // (the seven products', in the order of the stripe)
   const face = await paint(
     renderer,
     160,
@@ -57,7 +57,7 @@ export async function camera(renderer) {
       g.beginPath();
       g.arc(135, 52, 8, 0, Math.PI * 2);
       g.fill();
-      // the stripe in the six colours, 16 wide, from 68 down to the foot of the plate
+      // the stripe in the seven colours, 16 wide, from 68 down to the foot of the plate
       COLORS.forEach((c, i) => {
         g.fillStyle = c;
         g.fillRect(67 + (i * 16) / 6, 68, 16 / 6 + 0.2, 18);

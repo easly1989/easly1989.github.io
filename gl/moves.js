@@ -3,7 +3,7 @@
 // drawn alone into a picture and laid over where it is, carry the pair's `view-transition-name`, and the page's counterpart morphs from them. Coming back is the reverse: the new
 // document starts with the object raised and the camera in, names that picture, and when the transition is over the object goes down and the camera out. Under reduced motion (and
 // with a modified click, or a browser without cross-document view transitions) the link just opens, as it did in the CSS room.
-// The pairs' names and which object has which move are in `MOVES`. The jar, the camera and the mug have a move of their own, the bin's papers bounce and the tie comes undone and falls.
+// The pairs' names and which object has which move are in `MOVES`. The jar, the camera, the mug and the rack have a move of their own, the bin's papers bounce and the tie comes undone and falls.
 
 import { THREE } from "./kit.js";
 
@@ -15,6 +15,8 @@ export const MOVES = {
   cards: { page: "social-contacts-sync.html", name: "scs", object: "cards", normal: [0, 0, 1], up: [0, 1, 0], out: true, tape: true },
   pager: { page: "asf-plugins.html", name: "asf", object: "pager", normal: [0, 0, 1], up: [0, 1, 0] },
   envelope: { page: "cupid.html", name: "cupid", object: "post", normal: [0, 0, 1], up: [0, 1, 0] },
+  // (the rack stays: the unit that sticks out slides out of it, and is what rises)
+  rack: { page: "homelab-control.html", name: "hlc", object: "rack", custom: "pull" },
   // (the mug spills instead of rising: it tips over, and its coffee floods the view)
   mug: { page: "donate.html", name: "puddle", object: "mug", custom: "spill" },
   // the camera ejects its print and the print is what rises; the jar's idea comes out of the glass and unfolds
@@ -421,9 +423,42 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     during(0);
     return { ...m, obj: g, rest: { p: g.position.clone(), q: g.quaternion.clone() }, normal: [0, 0, 1], up: [0, 1, 0], extraLift: 200, during };
   }
+  // ---- the rack: the unit that sticks out slides forward out of it (0.35 s), in a group of its own, and is what then rises, out and up, clear of the rack; back, it slides in again
+  let pulled = null; // (the unit out of the rack: its group, and where in the rack it goes back)
+  async function pull(m) {
+    stow();
+    linkLayer.freeze("rack", true);
+    objects.rack.position.copy(linkLayer.base("rack")); // (pointed at, it had risen)
+    const unit = objects.rack.getObjectByName("rack-unit");
+    unit.updateWorldMatrix(true, false);
+    const g = new THREE.Group();
+    unit.getWorldPosition(g.position);
+    unit.getWorldQuaternion(g.quaternion);
+    scene.add(g);
+    pulled = { g, unit, home: unit.parent, at: unit.position.clone(), q: unit.quaternion.clone() };
+    g.attach(unit);
+    const from = g.position.clone(),
+      to = new THREE.Vector3(0, -100, 0).applyQuaternion(g.quaternion).add(from); // (100 px: the back of its case is then well clear of the rack's front)
+    const slide = (a, b) => tween(350, (k) => g.position.lerpVectors(a, b, smooth(k)));
+    await slide(from, to);
+    return { ...m, obj: g, rest: { p: to, q: g.quaternion.clone() }, normal: [0, -1, 0], up: [0, 0, 1], out: true, extraLift: 60, after: () => slide(to, from) };
+  }
+  // the unit back in the rack, at once
+  function stow() {
+    if (!pulled) return;
+    const { g, unit, home, at, q } = pulled;
+    pulled = null;
+    home.add(unit);
+    unit.position.copy(at);
+    unit.quaternion.copy(q);
+    g.removeFromParent();
+    linkLayer.freeze("rack", false);
+    invalidate();
+  }
   // the room as it was: the mug up, the puddle and the coffee gone
   function refill() {
     noteBack();
+    stow();
     const i = objects.jar.getObjectByName("idea");
     const free = (o) =>
       o.traverse((c) => {
@@ -460,6 +495,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
     if (m.custom === "shoot") mm = await shoot(mm);
     else if (m.custom === "idea") mm = idea(mm);
     else if (m.custom === "sheet") mm = peelNote(mm);
+    else if (m.custom === "pull") mm = await pull(mm);
     mm.during?.(1);
     const v = measure(mm);
     mm.during?.(0);
@@ -665,6 +701,7 @@ export function moves({ scene, cam, renderer, canvas, objects, linkLayer, camera
       applyView(mm.v, p);
       dim.style.opacity = String(0.8 * p);
     });
+    await mm.after?.(); // (the rack's unit slides in again)
     camera.reset();
     noteBack();
     dim.style.opacity = "0";

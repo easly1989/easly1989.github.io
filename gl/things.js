@@ -1,8 +1,10 @@
 // The small things of the desk and the wall (issue #160, ticket 07), as the former CSS room had them in size, place and look: ASF Plugins' pager, the post
-// that lies on top of the old computer (a letter, an envelope and Cupid's sealed envelope), and Social Contacts Sync's cards taped to the right wall.
+// that lies on top of the old computer (a letter, an envelope and Cupid's sealed envelope), and Social Contacts Sync's cards taped to the right wall;
+// and Homelab Control's rack, which the CSS room did not have.
 // Each has its own origin, said at its head, and is put in the room by room-gl.js.
 
-import { THREE, mesh, roundedBox, roundedRect, paint, warp } from "./kit.js";
+import { THREE, mesh, roundedBox, roundedRect, paint, warp, onFace } from "./kit.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const std = (color, roughness = 0.6, extra) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 const decal = (map, extra) => new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...extra });
@@ -202,6 +204,66 @@ export async function pager(renderer) {
     return Math.max(30, wait);
   };
   return { group, height: H };
+}
+
+// ---- the rack: Homelab Control's, a small 10" open rack, 125 by 115 and 180 high, with six 1U units as its page has them, the fourth from the bottom in the project's colour and pulled out 26 px ----
+// The origin is the middle of its foot; the front is -y. The unit that is pulled out is a group of its own, "rack-unit": it is what the opening move takes (gl/moves.js).
+export async function rack(renderer) {
+  const group = new THREE.Group();
+  const metal = std("#22272a", 0.42, { metalness: 0.55 }),
+    dark = std("#0c0f11", 0.7),
+    steel = std("#aab1b6", 0.3, { metalness: 1 }),
+    rubber = std("#17191a", 0.9);
+  const led = (color) => std(color, 0.35, { emissive: color, emissiveIntensity: 0.7 });
+  const green = led("#6fce8c"),
+    amber = led("#ffbe4d");
+  const box = (w, d, h, r, x, y, z) => roundedBox(w, d, h, r, 2).translate(x, y, z);
+  const merged = (parts, material) => mesh(mergeGeometries(parts), material, { cast: false });
+  // the frame: rubber feet, the bottom and top plates (slots in the top), four posts with their rail holes on the sides
+  for (const x of [-50, 50]) for (const y of [-45, 45]) group.add(mesh(box(14, 14, 4, 1.5, x, y, 0), rubber));
+  for (const z of [4, 172]) group.add(mesh(box(125, 115, 8, 2.5, 0, 0, z), metal));
+  group.add(merged([-30, -20, -10, 0, 10, 20, 30].map((x) => box(4, 62, 0.6, 0.3, x, 4, 179.8)), dark));
+  for (const x of [-56.5, 56.5])
+    for (const y of [-47.5, 52.5]) {
+      group.add(mesh(box(10, 10, 160, 1.8, x, y, 12), metal));
+      group.add(merged([0, 1, 2, 3, 4, 5].map((i) => box(0.6, 3.6, 3.6, 0.3, x + Math.sign(x) * 4.9, y, 24 + 26.5 * i)), dark));
+    }
+  // the units, bottom to top: a front plate with its ears over the posts, two screws in each, two LEDs, the vent slots, and the case behind it
+  const plate = new THREE.ExtrudeGeometry(roundedRect(119.4, 22.4, 2), { depth: 3.4, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelSegments: 2, curveSegments: 8 });
+  plate.translate(0, 0, 0.8);
+  for (let i = 0; i < 6; i++) {
+    const accent = i === 3,
+      back = accent ? -78.5 : -52.5, // (where the back of its front plate is: at the posts' front, the pulled one 26 px further out)
+      face = back - 5;
+    const unit = new THREE.Group();
+    unit.position.z = 13.75 + 26.5 * i;
+    unit.add(mesh(onFace(plate.clone(), "front", [0, back, 12]), std(accent ? "#1c6c8f" : "#39434a", 0.45, { metalness: 0.05, ...(accent && { emissive: "#1c6c8f", emissiveIntensity: 0.35 }) })));
+    unit.add(mesh(box(96, 92, 21, 1.5, 0, back + 46, 1.5), std(accent ? "#10475f" : "#2b3338", 0.5, { metalness: 0.4 })));
+    const screws = [];
+    for (const x of [-55.5, 55.5]) for (const z of [5, 19]) screws.push(new THREE.CylinderGeometry(1.9, 1.9, 1.4, 14).translate(x, face - 0.3, z));
+    unit.add(merged(screws, steel));
+    [-44, -35].forEach((x, n) => {
+      const lamp = mesh(new THREE.SphereGeometry(2.5, 14, 10).scale(1, 0.55, 1), accent && n === 0 ? amber : green, { cast: false });
+      lamp.position.set(x, face - 0.2, 12);
+      unit.add(lamp);
+    });
+    if (!accent) unit.add(merged([0, 1, 2, 3, 4, 5, 6, 7].map((n) => box(2.6, 0.8, 13, 0.35, -4 + 6 * n, face, 5.5)), dark));
+    if (accent) {
+      unit.name = "rack-unit";
+      // (the project's name where its vents would be: the other objects on the desk say what they are)
+      const map = await paint(renderer, 80, 16, (g) => {
+        g.fillStyle = "#ffffff";
+        g.font = '700 9.5px "Bricolage Grotesque", sans-serif';
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText("Homelab Control", 40, 8.5, 78);
+      }, { k: 6 });
+      unit.add(mesh(onFace(new THREE.PlaneGeometry(80, 16), "front", [11, face - 0.15, 12]), decal(map, { emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.3 }), { cast: false }));
+    }
+    group.add(unit);
+  }
+  plate.dispose();
+  return { group, height: 180 };
 }
 
 // ---- the post on the old computer: a letter, an envelope, and on them Cupid's sealed envelope (736 by 192 on its page, here 0.4 of that) ----

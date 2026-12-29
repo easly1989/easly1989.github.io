@@ -83,6 +83,7 @@ export const OBJECTS = {
   camera: { label: "The camera", ground: 700, near: 900, build: (r) => import("./camera.js").then((m) => m.camera(r)) },
   jar: { label: "The jar (Planora)", ground: 700, near: 900, build: (r) => import("./jar.js").then((m) => m.jar(r)) },
   pager: { label: "The pager (ASF Plugins)", ground: 400, near: 330, build: (r) => import("./things.js").then((m) => m.pager(r)) },
+  rack: { label: "The rack (Homelab Control)", ground: 500, near: 600, build: (r) => import("./things.js").then((m) => m.rack(r)) },
   post: { label: "The post on the computer", ground: 500, near: 600, build: (r) => import("./things.js").then((m) => m.post(r)) },
   cards: { label: "The cards on the wall", ground: 700, near: 1000, hangs: 130, build: (r) => import("./things.js").then((m) => m.cards(r)) },
   // the odds and ends, Willy's box and the cable (ticket 08: gl/loose.js, gl/desk.js), and what hangs on the walls (gl/walls.js)

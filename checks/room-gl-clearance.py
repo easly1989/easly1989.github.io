@@ -1,5 +1,5 @@
 """Nothing clips through the desk, a wall or another object in any of the opening moves (gl/moves.js), out or back. For each object with a move (the ledger, the agenda, the cards, the pager, the envelope,
-the jar, the camera, the mug) the move is played and put back, and at every frame the points of what moves (a sample of the vertices of its meshes, and of what the move adds to the room: the print, the
+the jar, the camera, the mug, the rack's unit) the move is played and put back, and at every frame the points of what moves (a sample of the vertices of its meshes, and of what the move adds to the room: the print, the
 idea, the puddle) are tested against the desk's top and the two walls, and against every mesh of every other object (its box in the world, shrunk by a pixel): how deep a point goes in is measured, and it
 must not be deeper than at rest (the books sit 1.8 px into the mat, the envelope lies on the computer) by more than DEPTH px. Prints the worst of each. A visible window; about a minute, on a real GPU."""
 import json
@@ -11,14 +11,16 @@ from serve import serve
 
 DEPTH = 3  # px a point may go into a neighbour, beyond what it does at rest
 WALL = 0.5  # px past a wall's face, beyond rest
-SAMPLE = """(async (id, name) => {
+SAMPLE = """(async (id, name, part) => {
   const T = ROOMGL.THREE, O = ROOMGL.objects, scene = ROOMGL.scene, V = new T.Vector3();
-  const subject = () => [O[name], ...scene.children.filter((c) => !start.has(c) && c.isObject3D && !c.isLight)].filter(Boolean);
+  const own = part ? O[name].getObjectByName(part) : O[name];  // (the rack's move takes a part of it, which is tested against the rest of it too)
+  const subject = () => [own, ...scene.children.filter((c) => !start.has(c) && c.isObject3D && !c.isLight)].filter(Boolean);
   const start = new Set(scene.children);
   const skip = new Set([name, 'cable', 'hifi', 'volume']);
   // every other object's meshes, as boxes (the room's own walls, floor and desk are planes below)
   const others = [];
-  for (const [k, v] of Object.entries(O)) if (v && v.isObject3D && !skip.has(k)) v.traverse((m) => { if (m.isMesh && m.geometry && m.visible) { const b = new T.Box3().setFromObject(m); if (isFinite(b.min.x)) others.push([k, b.expandByScalar(-Math.min(1, Math.max(0, Math.min(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) / 4)))]); } });
+  const inOwn = (m) => { while (m && m !== own) m = m.parent; return !!m; };
+  for (const [k, v] of Object.entries(O)) if (v && v.isObject3D && (!skip.has(k) || (part && k === name))) v.traverse((m) => { if (m.isMesh && m.geometry && m.visible && !inOwn(m)) { const b = new T.Box3().setFromObject(m); if (isFinite(b.min.x)) others.push([k, b.expandByScalar(-Math.min(1, Math.max(0, Math.min(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) / 4)))]); } });
   const points = (roots) => { const out = []; for (const r of roots) r.traverse((m) => { if (!m.isMesh || !m.geometry || !m.visible) return; const p = m.geometry.attributes.position; if (!p) return; const step = Math.max(1, Math.floor(p.count / 120)); m.updateWorldMatrix(true, false);
     for (let i = 0; i < p.count; i += step) out.push(V.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray()); }); return out; };
   const depthIn = (pt, [, b]) => { const dx = Math.min(pt[0] - b.min.x, b.max.x - pt[0]), dy = Math.min(pt[1] - b.min.y, b.max.y - pt[1]), dz = Math.min(pt[2] - b.min.z, b.max.z - pt[2]); const d = Math.min(dx, dy, dz); return d > 0 ? d : 0; };
@@ -38,7 +40,7 @@ SAMPLE = """(async (id, name) => {
   await ROOMGL.moves.undo(id); go = false; await new Promise((r) => setTimeout(r, 150));
   const fix = (v) => +v.toFixed(1);
   return { rest: out.rest, frames: out.frames, desk: fix(out.worst.desk), wallx: fix(out.worst.wallx), wally: fix(out.worst.wally), hit: Object.fromEntries(Object.entries(out.worst.hit).map(([k, d]) => [k, fix(d)])) }; })"""
-MOVES = (("ledger", "ledger"), ("agenda", "agenda"), ("cards", "cards"), ("pager", "pager"), ("envelope", "post"), ("jar", "jar"), ("camera", "camera"), ("mug", "mug"))
+MOVES = (("ledger", "ledger"), ("agenda", "agenda"), ("cards", "cards"), ("pager", "pager"), ("envelope", "post"), ("jar", "jar"), ("camera", "camera"), ("mug", "mug"), ("rack", "rack", "rack-unit"))
 failures = []
 
 
@@ -66,8 +68,8 @@ try:
             pass
         time.sleep(0.3)
     time.sleep(3)
-    for id_, name in MOVES:
-        r = b.js(f"{SAMPLE}('{id_}', '{name}')")
+    for id_, name, *part in MOVES:
+        r = b.js(f"{SAMPLE}('{id_}', '{name}', '{part[0] if part else ''}')")
         rest = r["rest"]
         check(r["frames"] > 20, f"{id_}: measured at {r['frames']} frames")
         hits = {k: d for k, d in r["hit"].items() if d > rest["hit"].get(k, 0) + DEPTH}

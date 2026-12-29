@@ -316,7 +316,7 @@ try:
 
     check(start("poster"), "the poster starts on the bench")
     bar = b.js(f"""(() => {{ const at = {AT}; return {{ bar: at([-270, -122, 3.2]), paper: at([260, 30, 3.2]) }}; }})()""")
-    check(bar["bar"][2] > bar["bar"][0] + 40 and sum(bar["paper"]) > 380, f"the poster is paper with the bar of the six colours at its foot, blue first ({bar})")
+    check(bar["bar"][2] > bar["bar"][0] + 40 and sum(bar["paper"]) > 380, f"the poster is paper with the bar of the seven colours at its foot, blue first ({bar})")
 
     check(start("nav"), "the navigation starts on the bench")
     nv = b.js(SCAN.format(AT=AT, x0=-320, x1=320, dx=10, y0=-20, y1=20, dy=6, z=3.2))

@@ -6,7 +6,8 @@ a deploy, and a release is a tag on the `main` that was live at that moment.
 ## Unreleased
 
 - **Homelab Control:** a new project, with its page (a rack with one unit for each thing the
-  dashboard does), its professional page, and its place on the home and on About.
+  dashboard does), its professional page, and its place on the home and on About. In the room it
+  is a small rack on the desk: its blue unit slides out, comes up to you and opens into the page.
 - **Planora 1.19.1:** the page follows what 1.14 to 1.19 shipped: sign-up by email link, sign-in
   with Microsoft, Discord and Telegram, guest accounts that start with only a name, ideas with a
   fixed day or period, and the idea's links on the event page.

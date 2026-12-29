@@ -123,7 +123,7 @@ export async function sign(renderer) {
   return { group, height: H };
 }
 
-// ---- the poster: the note, 480 by 190 and shown at 1.35 (648 by 256.5), turned a degree, taped at its two top corners, a bar of the six colours at its foot ----
+// ---- the poster: the note, 480 by 190 and shown at 1.35 (648 by 256.5), turned a degree, taped at its two top corners, a bar of the seven colours at its foot ----
 export async function poster(renderer) {
   const inner = new THREE.Group();
   const S = 1.35;
@@ -152,8 +152,8 @@ export async function poster(renderer) {
       g.fillText(w, x, y);
       x += ww + sp;
     }
-    // the bar of the six colours along the foot: cloudbank, scs, nutreek, planora, cupid, asf
-    ["#2f6fd0", "#5b4cf0", "#2f7d32", "#0e6e6b", "#c4356a", "#b45309"].forEach((c, i) => {
+    // the bar of the seven colours along the foot: cloudbank, scs, nutreek, planora, cupid, asf, homelab
+    ["#2f6fd0", "#5b4cf0", "#2f7d32", "#0e6e6b", "#c4356a", "#b45309", "#1c6c8f"].forEach((c, i) => {
       g.fillStyle = c;
       g.fillRect((i * 480) / 6, 180, 480 / 6 + 0.5, 10);
     });

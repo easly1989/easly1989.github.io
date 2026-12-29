@@ -19,6 +19,10 @@
     --rule: #27332d;
     --focus: #ffd84a;
   }
+  /* Homelab Control's mark is drawn in a deep blue that is dim on this ground */
+  img[src$="homelab-control.svg"] {
+    filter: brightness(1.7);
+  }
 }
 
 * {
