@@ -258,7 +258,7 @@ export async function rack(renderer) {
         g.textBaseline = "middle";
         g.fillText("Homelab Control", 40, 8.5, 78);
       }, { k: 6 });
-      unit.add(mesh(onFace(new THREE.PlaneGeometry(80, 16), "front", [11, face - 0.15, 12]), decal(map, { emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.3 }), { cast: false }));
+      unit.add(mesh(onFace(new THREE.PlaneGeometry(80, 16), "front", [11, face - 0.15, 12]), decal(map, { emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.6 }), { cast: false }));
     }
     group.add(unit);
   }
